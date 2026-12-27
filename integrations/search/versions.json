@@ -1,0 +1,12 @@
+{
+  "verified_date": "2026-11-09",
+  "repositories": {
+    "web-search-mcp": {"url": "https://github.com/mrkrsl/web-search-mcp", "commit": "eeb03f88525cbf74c4019e59a3fea45a537a760b"},
+    "web-search-fast": {"url": "https://github.com/uk0/web-search-fast", "commit": "8e2dcc1f731e945629131323ed6e86e41438b2cd"},
+    "firecrawl": {"url": "https://github.com/firecrawl/firecrawl", "commit": "9965df2b1d4e2bef848feee475b61124cea7902d"}
+  },
+  "searxng": {"version": "2026.11.8-3a3dd15bf", "image_digest": "sha256:bed9946e14c009da4efdb477545eb48eb8d1d87af25e9738ff8b8584cb89a311"},
+  "camoufox": {"version": "158.0.1-beta.41", "archive_sha256": "2644bd14f1cc345c768f6a70b576bcc87eb3d0bf0df54856d6fe0bbc3027515f"},
+  "platform": "Windows host with Linux amd64 Docker containers",
+  "note": "Container digests are pinned in compose files. A different CPU architecture requires matching official image digests. No hosted Tavily or Firecrawl API is called."
+}

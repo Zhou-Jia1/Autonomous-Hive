@@ -1,0 +1,10 @@
+Autonomous Hive
+Original Hive runtime, Alveary console and Hive workspace, Apache License 2.0.
+
+This distribution selects the Hive components of the original project.
+The scope of the API and client navigation is adjusted to the included components.
+The pinned Swarm engine includes upstream third-party code and local changes.
+For its copyright and terms see integrations/swarm/LICENSE, upstream.json,
+upstream-patches.json and docs/swarm-integration.md.
+See THIRD_PARTY.md, licenses/frontend.txt and console/public/licenses/ for
+dependency notices. Third-party terms are preserved.

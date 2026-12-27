@@ -1,0 +1,58 @@
+{
+  "repository": "https://github.com/macong0420/swarm-mvp",
+  "revision": "633eab4696cc977f7a489350544a006a4a725395",
+  "license": "MIT",
+  "patches": [
+    {
+      "path": "src/core/run.ts",
+      "upstream_sha256": "4d28b05cc826a9ca429782b224e36304695a51c4a69d838d54da1f1857ecdbd4",
+      "local_sha256": "3385bd3269e0f785b27e36b1074e80d0b92c266d7e00f898e03c0dbb8899bc3a"
+    },
+    {
+      "path": "src/core/scheduler.ts",
+      "upstream_sha256": "3adf5e674c9a2738c54c854eafd8752221a7d2e442c3539004c3f71cfdebb981",
+      "local_sha256": "396edab207f633f0c1cc9595fbc8ad58bb615b477926f8e8c51e0525ca567f2d"
+    },
+    {
+      "path": "src/core/state.ts",
+      "upstream_sha256": "3956e68cac80ce535020040f16c16d1f03a519c6d5125d6b929388ee39bc6189",
+      "local_sha256": "05cd8734008b174190bd80232dc072bcdbe9aaa2c908bbb141e00fa21b78872c"
+    },
+    {
+      "path": "src/schema/config.ts",
+      "upstream_sha256": "6e5132d44a55ec4c37b08dfa25dca589e2f90b4b95ab18b9033826b7ee8fc828",
+      "local_sha256": "b4ea54f9b3127764672f24a63306e3d4cf592c139ed6e665cb081d3e0b308cb8"
+    },
+    {
+      "path": "src/worker/runtime.ts",
+      "upstream_sha256": "a925d9935067ddcb37c055053cf207160da08a9ddb86401b72bafcf220168c7b",
+      "local_sha256": "61d507a2cc3aaa1637c42baf98bbdc93df6a0c0ff7e95cbb6a92789812aaf734"
+    },
+    {
+      "path": "src/worker/spawn.ts",
+      "upstream_sha256": "b96435819a655236ef5837615111e043a4fbcd3b7908667c61970b130b7a71d0",
+      "local_sha256": "0c42cfa098c98198bf31a4d00558f48b3b2c97be41d4f743477cad82a90a7a8a"
+    },
+    {
+      "path": "test/paths.test.ts",
+      "upstream_sha256": "689582f6edd5f70e307a6be51871bf31a4d3673b6330e0845e490ba8479f2171",
+      "local_sha256": "b31a1b3ab19d732d9f4ce380298f5fde9b06062ff8c8d08d023206528350b9a5"
+    },
+    {
+      "path": "test/config-ui.test.ts",
+      "upstream_sha256": "1c48cfe1eec865a41f42818ce291da59344c47bde7724f1d5e8a5d3cf8942ad1",
+      "local_sha256": "f75764f6ec2f6cd1783bea197c4edddde621c297a804e8c786665c8c7f298a80"
+    },
+    {
+      "path": "test/run.test.ts",
+      "upstream_sha256": "b6223edcbf6311827d5f16c7a4cb8e94d738d8a0b532af2d84ade0e81c380a5e",
+      "local_sha256": "9edefd084bb2b21b83d22f6fcf7940eedf25aded25dcb0e88857455d0f6b8309"
+    }
+  ],
+  "adapter_files": [
+    "Dockerfile",
+    ".dockerignore",
+    "hive-runner.mjs"
+  ],
+  "notes": "Nullable token/cost guards and replay semantics. Wait for worker process and IPC close before settling. Test native config paths, directory junctions on Windows, and no transient failures during the scripted dry run."
+}

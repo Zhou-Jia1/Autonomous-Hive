@@ -1,0 +1,86 @@
+/*
+ * Alveary design tokens.
+ * Identity: warm honey light on burnt-umber black ("night") or on warm paper
+ * ("day"), hexagonal motifs, grotesque display type + plex mono for data.
+ * Canvas colours mirror these in src/render/palette.ts.
+ */
+:root,
+:root[data-theme='night'] {
+  color-scheme: dark;
+  --bg: #0b0907;
+  --surface: rgba(21, 17, 12, 0.74);
+  --surface-solid: #17130e;
+  --surface-2: rgba(255, 214, 150, 0.045);
+  --surface-3: rgba(255, 214, 150, 0.08);
+  --line: rgba(255, 214, 150, 0.1);
+  --line-strong: rgba(255, 214, 150, 0.2);
+  --text: #f6ecda;
+  --text-2: #bdae96;
+  --text-3: #85785f;
+  --honey: #ffb23f;
+  --honey-deep: #ff8a1f;
+  --honey-ink: #1d1306;
+  --honey-soft: rgba(255, 178, 63, 0.14);
+  --pollen: #ffe7a3;
+  --ok: #79e2a6;
+  --warn: #ffc857;
+  --err: #ff5d4a;
+  --vote: #c49bff;
+  --c-orchestrator: #ffb23f;
+  --c-scout: #7cb7ff;
+  --c-forager: #ffd66b;
+  --c-builder: #ff8f4d;
+  --c-guard: #c49bff;
+  --c-keeper: #6fdcb0;
+  --chart-queue: rgba(255, 214, 150, 0.16);
+  --shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.25);
+  --inner: inset 0 1px 0 rgba(255, 230, 190, 0.05);
+  --backdrop: rgba(5, 4, 3, 0.5);
+  --blur: saturate(150%) blur(16px);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--honey);
+}
+
+:root[data-theme='day'] {
+  color-scheme: light;
+  --bg: #f4eee2;
+  --surface: rgba(255, 252, 245, 0.82);
+  --surface-solid: #fffcf5;
+  --surface-2: rgba(90, 64, 20, 0.045);
+  --surface-3: rgba(90, 64, 20, 0.085);
+  --line: rgba(90, 64, 20, 0.13);
+  --line-strong: rgba(90, 64, 20, 0.24);
+  --text: #261e14;
+  --text-2: #5f5240;
+  --text-3: #8d7f68;
+  --honey: #c47a00;
+  --honey-deep: #a85f00;
+  --honey-ink: #fffaf0;
+  --honey-soft: rgba(196, 122, 0, 0.12);
+  --pollen: #8a5a00;
+  --ok: #10925a;
+  --warn: #b57800;
+  --err: #d23020;
+  --vote: #7648ce;
+  --c-orchestrator: #be7000;
+  --c-scout: #2268ce;
+  --c-forager: #a07400;
+  --c-builder: #c84e12;
+  --c-guard: #7648ce;
+  --c-keeper: #12865e;
+  --chart-queue: rgba(90, 64, 20, 0.14);
+  --shadow: 0 16px 44px -14px rgba(80, 56, 20, 0.28), 0 0 0 1px rgba(80, 56, 20, 0.05);
+  --inner: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --backdrop: rgba(80, 60, 30, 0.18);
+}
+
+:root {
+  --font-ui: 'Space Grotesk', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Microsoft YaHei', 'PingFang SC', ui-monospace, Menlo, Consolas, monospace;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --radius-xs: 6px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out-back: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --t-fast: 140ms;
+  --t-med: 260ms;
+}

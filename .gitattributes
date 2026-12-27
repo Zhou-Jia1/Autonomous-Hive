@@ -1,0 +1,6 @@
+# A release includes exact source and third-party digests. Keep those bytes on all platforms.
+* -text
+*.woff2 binary
+*.woff binary
+*.png binary
+

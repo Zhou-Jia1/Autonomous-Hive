@@ -1,0 +1,58 @@
+# Apply after the pinned upstream .hive/integrations/firecrawl/docker-compose.yaml.
+name: hive-firecrawl
+services:
+  api:
+    image: ghcr.io/firecrawl/firecrawl@sha256:07ceaa063dc616fa91e72b448a2ff95e9d9ff1764795ebb986a6e40f2213fff9
+    build: !reset null
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:3002:3002"]
+    environment:
+      SEARXNG_ENDPOINT: "http://host.docker.internal:8889"
+      SEARXNG_ENGINES: "bing,google,duckduckgo,brave,sogou,baidu"
+      SEARXNG_CATEGORIES: general
+      USE_DB_AUTHENTICATION: "false"
+      NUM_WORKERS_PER_QUEUE: "1"
+      CRAWL_CONCURRENT_REQUESTS: "2"
+      MAX_CONCURRENT_JOBS: "2"
+      BROWSER_POOL_SIZE: "2"
+      NUQ_WORKER_COUNT: "1"
+      NODE_OPTIONS: "--max-old-space-size=384"
+      HARNESS_STARTUP_TIMEOUT_MS: "120000"
+    depends_on:
+      nuq-postgres:
+        condition: service_healthy
+    mem_limit: 3G
+    memswap_limit: 4G
+    cpus: 2.0
+  playwright-service:
+    image: ghcr.io/firecrawl/playwright-service@sha256:1bc396438d3e2b4b20c3bff1a19d008e1c2649b54232d496ed54b804e8ab5772
+    build: !reset null
+    restart: unless-stopped
+    mem_limit: 1G
+    memswap_limit: 2G
+    environment:
+      MAX_CONCURRENT_PAGES: "2"
+      HIVE_PUBLIC_DNS_FALLBACK: "1"
+      NODE_OPTIONS: "--require=/hive/dns-compat.cjs"
+    volumes:
+      - ../../../integrations/search:/hive:ro
+  redis:
+    image: redis@sha256:5b816bb37d9707a70f10ef5002ecf8ee431750d397010fc4314c93dca887962f
+    restart: unless-stopped
+    mem_limit: 256m
+  rabbitmq:
+    image: rabbitmq@sha256:e1763bfb4a15f9646f9bad2fbae857f4499614577d1165450331189efdb6ea3b
+    restart: unless-stopped
+    mem_limit: 512m
+    healthcheck:
+      start_period: 30s
+      retries: 12
+  nuq-postgres:
+    image: ghcr.io/firecrawl/nuq-postgres@sha256:5a0be88215431b8dd57ae5d701ee191521cd1ac8e882a65558ae95c4587c57cb
+    build: !reset null
+    restart: unless-stopped
+    mem_limit: 512m
+  foundationdb:
+    profiles: [fdb]
+  foundationdb-init:
+    profiles: [fdb]
