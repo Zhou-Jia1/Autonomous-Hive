@@ -31,11 +31,11 @@
     },
     "README.en.md": {
       "kind": "release",
-      "sha256": "228b313f241f5eb7078fd6fc8b2f1554ae4e79e71a90da5ecae0536c1e7ae39a"
+      "sha256": "121eb6cdeacb57546d8839567ba8caef727e127943b05e4f16575c0cfd1fc48f"
     },
     "README.md": {
       "kind": "release",
-      "sha256": "d2bd2e25883273c079bd71ac8512557551beb2dea19d733ad0022fc21c3321f5"
+      "sha256": "4d484de8a59dc08490a641d564269f537b8564e4b2ac65dd9aafc157f3e4ce1f"
     },
     "SECURITY.md": {
       "kind": "release",
@@ -644,9 +644,77 @@
         "eec50003bcdf71f7795855651d33434ced8cda3eb4097fd94091bf30b6c836bb"
       ]
     },
+    "docs/features.en.md": {
+      "kind": "release",
+      "sha256": "64dd15304703995163a0c1ad828110c51c660b876b6b9bebca1b07f313345ee5"
+    },
+    "docs/features.md": {
+      "kind": "release",
+      "sha256": "426ec22a5eee4b89473f036289716938087b7e94184fa56a0d07bc2968a5d8f3"
+    },
     "docs/images/alveary.png": {
       "kind": "release",
       "sha256": "3e0fc36b2d5d5f69019023e5867168fb28c633d23cb905bc6880c8b6379721b6"
+    },
+    "docs/images/coding.png": {
+      "kind": "release",
+      "sha256": "fbf8d29d80f5b0301139fe529e3d7395e8f1b5c24918025268c42b72209113e5"
+    },
+    "docs/images/connection.png": {
+      "kind": "release",
+      "sha256": "c71e27dd5153f63cfa2f2485020060d24ac5ff3fc6214c0312c25d8b05982faa"
+    },
+    "docs/images/hive.svg": {
+      "kind": "release",
+      "sha256": "d52bcc46f716ae85d71abcbb98c3bb9202b1cd06f7fe80b9aec0829da87caab0"
+    },
+    "docs/images/overview.png": {
+      "kind": "release",
+      "sha256": "417b138ceb7c880038668d49a0347a0151f310bcf5a20663e0b2d3b15524e218"
+    },
+    "docs/images/phone-board.png": {
+      "kind": "release",
+      "sha256": "8395e0102f08171110bfd82d26315fb08e615c613b9310149d1f6904e1a24032"
+    },
+    "docs/images/phone-done.png": {
+      "kind": "release",
+      "sha256": "0cd1e21d5ef119cdd3974705c1927810e90dd5064e064d977c51224d4119196e"
+    },
+    "docs/images/phone-new.png": {
+      "kind": "release",
+      "sha256": "616134f76792cf59790cd6ce268ac49bd0ea3f1a7b732d24f79df12414bc525c"
+    },
+    "docs/images/phone-queue.png": {
+      "kind": "release",
+      "sha256": "e93048b3223b75c92ec2abbf5ee31cf43ae3440f54623a80bee0a6ada4b6b1b0"
+    },
+    "docs/images/phone-reports.png": {
+      "kind": "release",
+      "sha256": "adc167e7598da5dbc6ea57ce52db5956fdb4789dd8d7dd3dcfd7a4486b7c7a35"
+    },
+    "docs/images/report.png": {
+      "kind": "release",
+      "sha256": "be218fc9db6d846d8511f399f08db28968e94b51a2df39e689e7a2045c4a1411"
+    },
+    "docs/images/reports.png": {
+      "kind": "release",
+      "sha256": "d8a0628c50cc05fd6a0a784d24d8ad8d85948f7b1b8073bd093700cad3bc071a"
+    },
+    "docs/images/revised.png": {
+      "kind": "release",
+      "sha256": "51aace6374ba8624353d5e547eb97e50cf99fa074eabc5d16718c3adba3d0b4e"
+    },
+    "docs/images/vote.png": {
+      "kind": "release",
+      "sha256": "423f5890512fc3274489c2319dc64cb477d616d5e82abc688bf1bbf1e3c0f1e1"
+    },
+    "docs/images/worker.png": {
+      "kind": "release",
+      "sha256": "a68c3d231dc641b56627a06bd3de7345b6927f58139eaa7734c109bc0d288a20"
+    },
+    "docs/images/workspace.png": {
+      "kind": "release",
+      "sha256": "432df6cd06da205f51cf71205a00ee84c89869de0ccd79a29e0a816539c064cf"
     },
     "docs/local-search-stack.md": {
       "kind": "scoped",
@@ -669,6 +737,14 @@
       "input_sha256": [
         "1e2e124ebbb4fa88e4a39c150e128fab5a309246249d7ae0c3d91c93fc33163e"
       ]
+    },
+    "docs/tour.en.md": {
+      "kind": "release",
+      "sha256": "852c92019a093d0093590465b45f3dcd6941ae671a4da194f18b2acf739597d1"
+    },
+    "docs/tour.md": {
+      "kind": "release",
+      "sha256": "e8002b4834268f3f98a83dcfa5d92965c6f33ad990420946a9bab3359f9f30db"
     },
     "hive/__init__.py": {
       "kind": "original",

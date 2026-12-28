@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="204" viewBox="0 0 1200 204" role="img" aria-labelledby="name description">
+  <title id="name">Autonomous Hive</title>
+  <desc id="description">The six worker glyphs from the Alveary console surround the Hive mark.</desc>
+  <defs>
+    <linearGradient id="base">
+      <stop stop-color="#0b0907"/><stop offset=".69" stop-color="#191108"/><stop offset="1" stop-color="#0e0c0a"/>
+    </linearGradient>
+    <radialGradient id="honey">
+      <stop stop-color="#ffbe53" stop-opacity=".34"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dusk">
+      <stop stop-color="#0b0907"/><stop offset=".35" stop-color="#0b0907" stop-opacity=".90"/>
+      <stop offset=".71" stop-color="#0b0907" stop-opacity="0"/>
+    </linearGradient>
+    <path id="cell" d="M0-36 31.18-18V18L0 36-31.18 18V-18Z"/>
+    <pattern id="comb" x="863.5" y="-10" width="129" height="112" patternUnits="userSpaceOnUse">
+      <path d="M32.25-18.67V18.67L0 37.33V74.67L32.25 93.33V130.67 M0 37.33-32.25 18.67 M32.25 18.67 64.5 37.33V74.67L32.25 93.33 M64.5 37.33 96.75 18.67V-18.67 M96.75 18.67 129 37.33V74.67L96.75 93.33 64.5 74.67 M96.75 93.33V130.67" fill="none" stroke="#604422" stroke-width="1.1"/>
+    </pattern>
+    <clipPath id="bounds"><rect width="1200" height="204" rx="17"/></clipPath>
+  </defs>
+  <g clip-path="url(#bounds)">
+    <rect width="1200" height="204" fill="url(#base)"/>
+    <rect width="1200" height="204" fill="url(#comb)" opacity=".55"/>
+    <rect width="1200" height="204" fill="url(#dusk)"/>
+    <ellipse cx="928" cy="102" rx="233" ry="149" fill="url(#honey)"/>
+    <path d="M58 57H104" stroke="#ffb23f" stroke-width="4"/>
+    <text x="122" y="63" fill="#f4c98a" font-family="Consolas,monospace" font-size="17" letter-spacing="3.1">OPEN SOURCE  /  MULTI-AGENT RUNTIME</text>
+    <text x="53" y="145" font-family="'Segoe UI',Arial,Helvetica,sans-serif" font-size="78" font-weight="700" letter-spacing="-3.3" fill="#fff4df">Autonomous <tspan fill="#ffb23f">Hive</tspan></text>
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <g fill="none" stroke="#eaa842" stroke-width="1.7">
+        <path d="M670 158H734.5L766.75 102H805" opacity=".5"/>
+        <path d="M1198 46H1089.25L1057 102H1025" opacity=".44"/>
+        <path d="M767 0 799 46H832 M1024.75 158H1089.25L1117 204" opacity=".55"/>
+      </g>
+      <g fill="#ffc76e">
+        <circle cx="734.5" cy="158" r="3.4"/><circle cx="766.75" cy="102" r="2.6"/>
+        <circle cx="1089.25" cy="46" r="3.4"/><circle cx="1057" cy="102" r="2.6"/>
+        <circle cx="799" cy="46" r="2.8"/><circle cx="1089.25" cy="158" r="2.8"/>
+      </g>
+      <!-- The shapes below follow console/src/ui/CasteGlyph.tsx. -->
+      <g transform="translate(928 102)">
+        <use href="#cell" fill="#22180c" stroke="#ffb23f" stroke-width="2"/>
+        <g transform="scale(1.48) translate(-16 -16)">
+          <polygon points="16,2 28.1,9 28.1,23 16,30 3.9,23 3.9,9" fill="none" stroke="#fff3d9" stroke-width="2"/>
+          <polygon points="19,11.5 24.2,14.5 24.2,20.5 19,23.5 13.8,20.5 13.8,14.5" fill="#ffb23f"/>
+        </g>
+      </g>
+      <g transform="translate(895.75 46)" color="#ffc461" stroke="currentColor">
+        <use href="#cell" fill="#18140e" stroke-width="1.6" stroke-opacity=".8"/>
+        <g transform="scale(1.57)" fill="none" stroke-width="1.55"><path d="M0-8 6.93-4V4L0 8-6.93 4V-4Z"/><circle r="2.6" fill="currentColor" stroke="none"/></g>
+      </g>
+      <g transform="translate(960.25 46)" color="#88c6ff" stroke="currentColor">
+        <use href="#cell" fill="#18140e" stroke-width="1.6" stroke-opacity=".8"/>
+        <g transform="scale(1.57)" fill="none" stroke-width="1.55"><path d="M0-8 6 0 0 8-6 0Z"/><circle r="1.5" fill="currentColor" stroke="none"/></g>
+      </g>
+      <g transform="translate(992.5 102)" color="#ffdd6f" stroke="currentColor">
+        <use href="#cell" fill="#18140e" stroke-width="1.6" stroke-opacity=".8"/>
+        <g transform="scale(1.57)" fill="none" stroke-width="1.55"><circle r="6.8"/><circle cx="2.4" cy="-2.4" r="2" fill="currentColor" stroke="none"/></g>
+      </g>
+      <g transform="translate(960.25 158)" color="#ff914e" stroke="currentColor">
+        <use href="#cell" fill="#18140e" stroke-width="1.6" stroke-opacity=".8"/>
+        <g transform="scale(1.57)" fill="none" stroke-width="1.55"><rect x="-6.4" y="-6.4" width="12.8" height="12.8"/><rect x="-2.4" y="-2.4" width="4.8" height="4.8" fill="currentColor" stroke="none"/></g>
+      </g>
+      <g transform="translate(895.75 158)" color="#d4aaff" stroke="currentColor">
+        <use href="#cell" fill="#18140e" stroke-width="1.6" stroke-opacity=".8"/>
+        <g transform="scale(1.57)" fill="none" stroke-width="1.55"><path d="M-6.4-6H6.4V0Q6.4 5.6 0 8Q-6.4 5.6-6.4 0Z"/></g>
+      </g>
+      <g transform="translate(863.5 102)" color="#63dfb9" stroke="currentColor">
+        <use href="#cell" fill="#18140e" stroke-width="1.6" stroke-opacity=".8"/>
+        <g transform="scale(1.57)" fill="none" stroke-width="1.55"><path d="M-6.4-4.8H6.4M-6.4 0H6.4M-6.4 4.8H6.4"/></g>
+      </g>
+    </g>
+  </g>
+</svg>

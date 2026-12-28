@@ -1,65 +1,146 @@
-# HIVE · 自主蜂巢
+<h1 align="center"><img src="docs/images/hive.svg" width="100%" alt="自主蜂巢 · Autonomous Hive"></h1>
 
-**提交一个目标，观察一群工蜂如何拆分问题、收集证据、交叉评审，再交付一份可追溯的报告。**
+<p align="center"><strong>给蜂巢一个目标，看工蜂如何分工、拿出证据、互相质疑，最后交付一份报告。</strong></p>
 
-[English](README.en.md) · [本地演练](docs/rehearsal.md) · [运行原理](docs/runtime.md) · [参与开发](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
+<p align="center">
+  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip"><b>下载离线演示</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.1.0"><b>完整版 v0.1.0</b></a> &nbsp;·&nbsp;
+  <a href="README.en.md"><b>English</b></a><br>
+  <a href="docs/tour.md"><b>15 张界面实拍</b></a> &nbsp;·&nbsp;
+  <a href="docs/features.md"><b>37 项功能</b></a> &nbsp;·&nbsp;
+  <a href="#快速启动"><b>快速启动</b></a>
+</p>
 
-![Alveary 实时显示原版蜂巢任务的调查与协作](docs/images/alveary.png)
+<a href="docs/images/alveary.png"><img src="docs/images/alveary.png" width="100%" alt="三维控制台中，工蜂正在调查社区文化之旅的交通方案"></a>
 
-*原版 Alveary 控制台实拍。决策由仓库内的本地演练脚本提供，工蜂调度、文件回执、黑板记录和评审来自实际运行时。*
+<p align="center"><sub>Alveary 三维控制台 · 画面来自本机演练，脚本提供模型回答，调度、文件操作和评审由蜂巢后端执行。</sub></p>
 
-## 先跑起来
+**想先点开一只工蜂？** 解压 [离线演示](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip)（约 1.2 MB），用浏览器打开 `Hive-demo.html`，点「验证蜂」。这里用脚本模拟分工和投票，无需安装、登录或模型密钥。要运行真实任务，请看 [快速启动](#快速启动)。
 
-准备 **Python 3.11 以上**，推荐 3.12。已构建界面的压缩包 `Hive-with-ui.zip` 同时包含完整前后端源码。源码包和仓库检出还需 **Node.js 22.14 以上和 npm**。首次安装需下载依赖，使用 [uv](https://docs.astral.sh/uv/) 可按 `uv.lock` 锁定安装。
+## 谁把第一版退了回来？
 
-解压后进入有 `pyproject.toml` 的目录，在 Windows 可双击 `Start-Hive.cmd`，也可运行下方命令。在 macOS 或 Linux 上可把 `python` 换成 `python3`。
+> 规划一次社区文化之旅，比较交通安排并给出备选方案。
 
-```sh
-python scripts/start.py
-```
+同一场演练里，工蜂提出了交通方案，却漏掉了风险分析。**提案者不能给自己投票。** 其他工蜂给出反对理由，构建蜂补上风险说明，第二版才通过评审。[查看第二版通过时的画面](docs/images/revised.png) · [自己复现一次](docs/rehearsal.md)
 
-打开 [三维蜂巢控制台](http://127.0.0.1:8000/console/)，选择 **创建账户**。没有预置账号。快速启动在当前目录的 `.hive/` 下创建独立数据，默认只监听本机。如端口被占用，运行 `python scripts/start.py --port 8080`。
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/vote.png"><img src="docs/images/vote.png" width="100%" alt="右侧的投票记录显示初稿因缺少风险分析被退回"></a><br>
+      <b>01 · 第一版没有通过</b><br>右侧「蜂巢动态」里能看到提案、反对票和原因。
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/worker.png"><img src="docs/images/worker.png" width="100%" alt="侦察蜂的近期活动中保留了反对理由"></a><br>
+      <b>02 · 点开投过票的工蜂</b><br>侦察蜂已结束工作，近期活动仍保留它的异议。
+    </td>
+  </tr>
+</table>
 
-1. 在 **系统设置 → 模型** 填写兼容 OpenAI 的服务地址，获取模型列表、测试连接并保存。真实调用可能计费。只想体验协作流程时，使用 [无外部 API 的本地演练](docs/rehearsal.md)。
-2. 在 **系统设置 → 授权** 选择任务需要的工具。演练只勾选 `files.read` 和 `files.write`。
-3. 按 **K** 新建目标，手机上可点右上角金色按钮。提交后可点选蜂房查看工蜂状态、已执行操作、参与的任务和可见证据。单个工蜂的私有推理过程不对外输出。
-4. 任务完成后，点击 **查看报告**，也可到 [报告中心](http://127.0.0.1:8000/report/) 阅读、导出 Markdown 或网页版报告。
+## 从任务到交付
 
-## 在哪里工作
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/workspace.png"><img src="docs/images/workspace.png" width="100%" alt="工作空间的任务、模式、实时事件与工具入口"></a><br>
+      <b>工作空间</b><br>管理任务、执行流程、知识资料、模型和 MCP 连接。
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/overview.png"><img src="docs/images/overview.png" width="100%" alt="工作大屏汇总六次本地演练的可见任务、节点与已交付报告"></a><br>
+      <b>工作大屏</b><br>同时查看多个目标、协作节点、待处理事项和交付进度。
+    </td>
+  </tr>
+</table>
 
-| 入口 | 内容 |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/reports.png"><img src="docs/images/reports.png" width="100%" alt="报告中心按任务标题或摘要检索交付报告"></a><br>
+      <b>报告中心</b><br>按标题或摘要找到历史报告，任务结束后也能回来查看。
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/report.png"><img src="docs/images/report.png" width="100%" alt="观星夜演练报告显示已补充风险说明和多种导出方式"></a><br>
+      <b>报告与证据</b><br>检查原始数据，下载 Markdown 或网页版，也可以打印为 PDF。
+    </td>
+  </tr>
+</table>
+
+### 手机上也能跟进
+
+在右上角新建目标，切到「任务目标」跟进并行工作。完成后，直接从任务卡打开报告。下图为不同阶段的窄屏实拍。
+
+<p align="center">
+  <a href="docs/images/phone-new.png"><img src="docs/images/phone-new.png" width="30%" alt="窄屏命令面板，输入目标或添加附件"></a>
+  <a href="docs/images/phone-queue.png"><img src="docs/images/phone-queue.png" width="30%" alt="窄屏显示读书会和观星夜两项活动正在并行推进"></a>
+  <a href="docs/images/phone-done.png"><img src="docs/images/phone-done.png" width="30%" alt="窄屏已完成任务的查看报告按钮"></a>
+</p>
+
+[查看全部 15 张实拍](docs/tour.md) · [模型设置](docs/tour.md#连接模型) · [移动端](docs/tour.md#移动端) · [并行编码](docs/tour.md#并行编码)
+
+## 选一种运行方式
+
+| 模式 | 什么时候用 |
 | --- | --- |
-| [`/console/`](http://127.0.0.1:8000/console/) | 原版 Alveary 三维蜂巢、蜂房、工蜂详情、通信与共识、执行时间线。按 **T** 切换视觉预设 |
-| [`/legacy/`](http://127.0.0.1:8000/legacy/) | 任务和流程、模型路由、团队、授权、工具、MCP 服务、经验和知识资料 |
-| [`/work-screen/`](http://127.0.0.1:8000/work-screen/) | 聚合当前用户可读的主目标、协作节点、事件与实际交付 |
-| [`/report/`](http://127.0.0.1:8000/report/) | 验证通过的任务报告、证据明细与导出 |
-| [`/coding/`](http://127.0.0.1:8000/coding/) | 可选的 [Swarm 并行编码](docs/swarm-integration.md)，需要独立 Docker 执行环境 |
-| [`/docs`](http://127.0.0.1:8000/docs) | 当前运行版本的 FastAPI 接口说明 |
+| **蜂群** `colony` | 需要多只工蜂分工和交叉复核。工蜂从共享黑板领取工作、提交证据、评审提案。三维控制台的文字目标默认走这里。 |
+| **蜂巢** `hive` | 问题范围还不清楚。根据已有证据和验收条件决定下一步，复杂工作可继续拆成子任务。 |
+| **编排** `orchestrated` | 步骤和顺序都很明确。系统依据计划和依赖关系执行已就绪的步骤。 |
+| **混合** `hybrid` | 既有固定流程，又有需要自主处理的环节。保留步骤依赖，在局部允许自主决策。普通任务 API 默认使用此模式。 |
 
-## 一条目标如何流转
+蜂群有协调、侦察、采集、构建、验证和记忆 6 类起始分工。积压和空闲会影响名册规模，贡献反馈会改变工蜂接手不同工作的倾向。名册人数、活跃工蜂和同时发出的模型请求各有自己的计数。[了解分工与评审规则](docs/runtime.md)
+
+## 还能做什么
+
+| 你想解决的问题 | 去哪里看 |
+| --- | --- |
+| 一条结论来自哪份材料？ | [资料和证据](docs/features.md#资料和证据) 支持任务附件、知识片段引用、工具回执和原始成果核对 |
+| 怎样让下次少走弯路？ | [经验与复用](docs/features.md#经验与复用) 用经验卡记录适用条件和反馈，也可把任务保存为参数化模板 |
+| 如何选模型、核对费用？ | [模型与账单](docs/features.md#模型与账单) 支持模型发现、连接测试、路由预览和账单导入核对 |
+| 如何接入自己的工具？ | [工具与权限](docs/features.md#工具与权限) 可接入 MCP、OpenAPI 和自定义能力，按任务选择授权 |
+| 多个任务如何协同运行？ | [执行与恢复](docs/features.md#执行与恢复) 涵盖长期目标、执行流程、任务隔离、运行监测及检查点迁移 |
+| 想让工蜂并行改代码？ | [Swarm 编码](docs/swarm-integration.md) 在独立副本中规划、执行和验收，需要额外配置 Docker |
+
+## 快速启动
+
+[下载含界面完整版](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-with-ui.zip) · [下载源码](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-source.zip) · [核对原版包摘要](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/SHA256SUMS)
+
+准备 **Python 3.11+**，推荐 3.12。完整版已包含构建好的界面。从源码或 Git 克隆启动还需要 **Node.js 22.14+** 和 npm。首次安装需要下载依赖，已安装 uv 时启动器按锁文件同步。
+
+1. 解压后进入含 `pyproject.toml` 的 `Hive` 目录，Windows 可双击 `Start-Hive.cmd`。也可在项目根目录运行以下命令。
+
+   ```sh
+   python scripts/start.py
+   ```
+
+2. 打开 [三维控制台](http://127.0.0.1:8000/console/)，创建账户。默认仅监听本机，数据保存在当前目录的 `.hive/`。端口冲突时可用 `python scripts/start.py --port 8080`，并相应修改链接中的端口。
+3. 按 <kbd>S</kbd> 进入系统设置。可先按 [本地演练](docs/rehearsal.md) 运行脚本模型，仅授权 `files.read` 和 `files.write`。处理自己的问题时，配置兼容 OpenAI 的模型及需要的工具授权。外部服务可能计费。
+4. 按 <kbd>K</kbd> 提交目标，单击蜂房看工蜂活动，双击定位。按 <kbd>D</kbd> 切换自动运镜，按 <kbd>T</kbd> 调整视图。任务完成后选择「查看报告」。
+
+**启动后的本机入口**　[三维控制台](http://127.0.0.1:8000/console/) · [工作空间](http://127.0.0.1:8000/legacy/) · [工作大屏](http://127.0.0.1:8000/work-screen/) · [报告中心](http://127.0.0.1:8000/report/) · [并行编码](http://127.0.0.1:8000/coding/) · [API 文档](http://127.0.0.1:8000/docs)
+
+## 运行原理与开发
 
 ```mermaid
 flowchart LR
-    A[Alveary / 工作空间] --> B[目标与工具授权]
-    B --> C[(任务黑板)]
-    C --> D[按当前需求选取工作]
-    D --> E[工蜂执行]
-    E --> F[工具回执与证据]
-    F --> C
-    C --> G{独立评审与共识}
-    G -->|需补充| C
-    G -->|通过| H[已验证成果和报告]
-    H --> I[可见范围内的经验卡]
-    I --> D
-    C -->|事件流| A
+    A[目标与授权] --> B[(共享黑板)]
+    B --> C[工蜂领取工作]
+    C -->|证据和提案| B
+    B --> D{独立评审}
+    D -->|退回修订| B
+    D -->|通过| E[报告与证据]
+    E -.-> F[经验卡]
+    F -.-> C
 ```
 
-从三维控制台提交的文字目标走蜂群模式。工作空间还提供任务树、编排与混合模式。原版蜂群使用六类基础分工和可调节的工蜂名册，工作内容随黑板状态变化。复杂任务可进一步拆分，模型可按配置和任务上下文选择。具体算法、数据边界和实现限制见 [运行原理](docs/runtime.md) 与 [Colony 设计说明](docs/COLONY.md)。
+工蜂通过黑板共享结构化成果。控制台按当前身份显示操作、证据和评审意见，不展示工蜂的私有推理过程。经验卡按可见范围和适用条件检索，不更新模型权重。
 
-## 发布范围与来源
+[运行原理与排查](docs/runtime.md) · [蜂群设计](docs/COLONY.md) · [功能与源码索引](docs/features.md) · [可选检索服务](docs/local-search-stack.md) · [贡献指南](CONTRIBUTING.md) · [反馈问题](https://github.com/Zhou-Jia1/Autonomous-Hive/issues)
 
-本目录从原系统构建，保留原生 Python 运行时、Alveary 三维控制台和工作空间。独立安全测试产品、企业业务套件、独立助理产品、内部部署资料、运行数据库与凭据不在发行范围内。可选检索适配器的部署见 [检索服务](docs/local-search-stack.md)。
+<details>
+<summary><b>源码核验、发行范围与许可证</b></summary>
 
-发行包的 `SOURCE_MAP.json` 区分直接复用、按范围裁剪和发布配套文件。解压后、首次启动前可运行 `python scripts/verify_release.py --strict`。它检查内容与清单是否一致，不能替代从可信渠道核对压缩包摘要。
+开源内容包括原版 Python 运行时、Alveary 控制台和工作空间。企业业务套件、独立安全测试与助理产品、内部部署资料、运行数据库和凭据均不随包发布。可选服务需要单独部署。
 
-项目原创部分采用 [Apache License 2.0](LICENSE)。请同时查看 [NOTICE](NOTICE)、[第三方声明](THIRD_PARTY.md) 和 [安全说明](SECURITY.md)。
+首次安装前，从 Git 克隆的目录运行 `python scripts/verify_release.py` 和 `git status --short`。从全新解压的原版 ZIP 运行 `python scripts/verify_release.py --strict`。`SOURCE_MAP.json` 记录来源类别，`SHA256SUMS` 记录文件摘要。离线演示另有清单，ZIP 摘要见 [发布页](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.1.0)。
+
+原创部分采用 [Apache-2.0](LICENSE)。请同时阅读 [NOTICE](NOTICE)、[第三方声明](THIRD_PARTY.md) 和 [安全说明](SECURITY.md)。Swarm 集成保留其 [MIT 许可证](integrations/swarm/LICENSE)。
+
+</details>
