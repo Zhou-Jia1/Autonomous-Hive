@@ -1,6 +1,6 @@
 # From a goal to a report
 
-[Autonomous Hive](../README.en.md) · [简体中文](tour.md) · [Feature and code index](features.en.md) · [Offline demo](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip)
+[Autonomous Hive](../README.en.md) · [简体中文](tour.md) · [Feature and code index](features.en.md) · [Offline demo](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip) · [Offline guide](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip)
 
 These 15 screenshots come from local rehearsals in the original Chinese interface. Select an image to inspect it at full size. A script supplies model answers while the Python backend runs the tasks. Screens 2–5 cover one continuous trip-planning run. Other screens come from separate exercises. Timing and token figures apply only to those runs.
 

@@ -15,7 +15,9 @@
 
 <p align="center"><sub>Alveary on a local run. A script supplies the model responses. The backend schedules the work, writes files and records votes.</sub></p>
 
-**Try it without installing anything.** [Download the offline demo](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip) (1.2 MB), extract it and open `Hive-demo.html` in a browser. Choose **验证蜂** (Reviewer) to inspect a worker. This is a local simulation with a bilingual introduction and a Chinese console. It needs no login or model key. For actual work, see [Quick start](#quick-start).
+- **Try a simulated colony.** [Download the offline demo](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip) (1.2 MB). Extract and open `Hive-demo.html`, then select **验证蜂** (Reviewer). The intro is bilingual and the console is in Chinese. No login or API key is required.
+- **Explore the screens.** [Download the offline guide](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip) (5.3 MB). Extract and open `Hive-guide.html`. Zoom in on 15 screenshots and search 37 features in English or Chinese.
+- **Run your own tasks.** See [Quick start](#quick-start) to set up the full runtime, models and tools.
 
 ## Who sent the draft back?
 

@@ -1,6 +1,6 @@
 # 从一条目标到一份报告
 
-[自主蜂巢](../README.md) · [English](tour.en.md) · [功能与代码](features.md) · [下载演示](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip)
+[自主蜂巢](../README.md) · [English](tour.en.md) · [功能与代码](features.md) · [下载演示](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip) · [离线图解](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip)
 
 这里有 15 张原版界面截图。点图可看原尺寸。桌面和窄屏画面来自多次本地演练，演练脚本负责回答模型请求，实际任务由蜂巢后端运行。第 2 到第 5 张追踪同一次社区出行任务。不同画面中的 Token 和耗时仅反映当次演练。
 

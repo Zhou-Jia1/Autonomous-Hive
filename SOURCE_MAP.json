@@ -31,11 +31,11 @@
     },
     "README.en.md": {
       "kind": "release",
-      "sha256": "121eb6cdeacb57546d8839567ba8caef727e127943b05e4f16575c0cfd1fc48f"
+      "sha256": "2e8c08418f888eb7541c3e7651513033842d2962d2e4be79ab4e51a25af42995"
     },
     "README.md": {
       "kind": "release",
-      "sha256": "4d484de8a59dc08490a641d564269f537b8564e4b2ac65dd9aafc157f3e4ce1f"
+      "sha256": "16f57b429b050b9a008a2342b706c7728b632dc8a72cd1f46c245b1338ade7d7"
     },
     "SECURITY.md": {
       "kind": "release",
@@ -646,11 +646,11 @@
     },
     "docs/features.en.md": {
       "kind": "release",
-      "sha256": "64dd15304703995163a0c1ad828110c51c660b876b6b9bebca1b07f313345ee5"
+      "sha256": "1045a763b4b0e6645af7a252f51e0dd31dc8a07564586228cd60248ed3f0f45b"
     },
     "docs/features.md": {
       "kind": "release",
-      "sha256": "426ec22a5eee4b89473f036289716938087b7e94184fa56a0d07bc2968a5d8f3"
+      "sha256": "0882b49f24012536341cb20ff14cb143e6e259cc89c915530e8fa8e7f9b4f354"
     },
     "docs/images/alveary.png": {
       "kind": "release",
@@ -740,11 +740,11 @@
     },
     "docs/tour.en.md": {
       "kind": "release",
-      "sha256": "852c92019a093d0093590465b45f3dcd6941ae671a4da194f18b2acf739597d1"
+      "sha256": "0c05d1dd24b829150f2a51df795e815b4459873ac95ff8a7208072f90d947cee"
     },
     "docs/tour.md": {
       "kind": "release",
-      "sha256": "e8002b4834268f3f98a83dcfa5d92965c6f33ad990420946a9bab3359f9f30db"
+      "sha256": "5de10afc821d776ded1e35f45bace919390022385ad7536cf32e960bbbc67b13"
     },
     "hive/__init__.py": {
       "kind": "original",

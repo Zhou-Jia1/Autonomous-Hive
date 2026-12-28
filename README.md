@@ -15,7 +15,9 @@
 
 <p align="center"><sub>Alveary 三维控制台 · 画面来自本机演练，脚本提供模型回答，调度、文件操作和评审由蜂巢后端执行。</sub></p>
 
-**想先点开一只工蜂？** 解压 [离线演示](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip)（约 1.2 MB），用浏览器打开 `Hive-demo.html`，点「验证蜂」。这里用脚本模拟分工和投票，无需安装、登录或模型密钥。要运行真实任务，请看 [快速启动](#快速启动)。
+- **试一试工蜂协作**　[下载离线演示](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip)（1.2 MB），解压后打开 `Hive-demo.html`，点「验证蜂」查看分工与投票。浏览器模拟无需安装、登录或密钥。
+- **看大图、查功能**　[下载离线图解](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip)（5.3 MB），解压后打开 `Hive-guide.html`。15 张原图和 37 项功能可离线浏览、搜索，支持中英切换。
+- **处理自己的任务**　按 [快速启动](#快速启动) 运行完整版，配置模型和工具。
 
 ## 谁把第一版退了回来？
 

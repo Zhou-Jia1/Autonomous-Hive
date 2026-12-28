@@ -1,6 +1,6 @@
 # 功能与源码索引
 
-[回到首页](../README.md) · [界面导览](tour.md) · [English](features.en.md)
+[回到首页](../README.md) · [界面导览](tour.md) · [English](features.en.md) · [下载可搜索的图解](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip)
 
 从 37 个常用操作和机制找到对应界面、实现或测试。每一项都附有仓库内的参考链接。外部模型、检索服务和容器按需配置。
 
