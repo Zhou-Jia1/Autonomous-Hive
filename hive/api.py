@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, Field, ValidationError
 
+from hive import __version__
 from hive.auth import Auth, MemberStatusUpdate, SecretVault
 from hive.capability_api import install_capability_routes, register_candidate
 from hive.colony_api import install_colony_routes
@@ -73,7 +74,7 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
             )
             yield
 
-    app = FastAPI(title="Autonomous Hive", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Autonomous Hive", version=__version__, lifespan=lifespan)
     from hive.api_cache import ApiNoStoreMiddleware
 
     app.add_middleware(ApiNoStoreMiddleware)
@@ -167,7 +168,7 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
     def health():
         return {
             "status": "ok",
-            "version": "0.1.0",
+            "version": __version__,
             **({"release": os.environ["HIVE_RELEASE_ID"]} if os.environ.get("HIVE_RELEASE_ID") else {}),
         }
 
@@ -769,6 +770,8 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
         app.mount("/assets", StaticFiles(directory=frontend / "assets"), name="assets")
 
         @app.get("/coding/", include_in_schema=False)
+        @app.get("/report", include_in_schema=False)
+        @app.get("/report.html", include_in_schema=False)
         @app.get("/report/", include_in_schema=False)
         def application_entry(request: Request):
             # Relative links inside the multipage build must resolve under /legacy/.

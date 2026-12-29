@@ -4,6 +4,8 @@
 
 这里有 15 张原版界面截图。点图可看原尺寸。桌面和窄屏画面来自多次本地演练，演练脚本负责回答模型请求，实际任务由蜂巢后端运行。第 2 到第 5 张追踪同一次社区出行任务。不同画面中的 Token 和耗时仅反映当次演练。
 
+**新版交互演练**　[跟着 7 只工蜂复盘书展报价](replay.md) · [下载单文件播放器](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-replay.zip)
+
 [连接模型](#连接模型) · [跟进一份提案](#跟进一份提案) · [多任务管理](#多任务管理) · [报告](#报告) · [移动端](#移动端) · [并行编码](#并行编码)
 
 ## 连接模型
@@ -101,4 +103,4 @@
 
 ---
 
-[回到首页](../README.md) · [按问题找功能](features.md) · [复现一次演练](rehearsal.md) · [下载完整版](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.1.0)
+[回到首页](../README.md) · [按问题找功能](features.md) · [复现一次演练](rehearsal.md) · [下载完整版](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.2.0)

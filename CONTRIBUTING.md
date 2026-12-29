@@ -47,3 +47,10 @@ $testPython = Join-Path $env:UV_PROJECT_ENVIRONMENT 'Scripts/python.exe'
 | 第三方组件 | 保留上游许可证、固定版本和变更记录。变更前端运行依赖时复核 [第三方说明](THIRD_PARTY.md) |
 
 提交时请说明问题、改动范围、复现方式、验证结果与仍未验证的条件。不要提交 `.hive/`、环境密钥、私人工作区、依赖目录、真实客户任务或生产截图。原创贡献按本项目 [Apache-2.0](LICENSE) 条款提交，请确认你有权提供相关内容。
+
+## 任务复盘
+
+- 先运行 `python -m pytest tests/test_mission_replay.py`，用隔离的脚本演练核对工蜂回合、投票、版本和示例文件。运行真实模型并非测试前提。
+- 在安装过锁定依赖的 `web/` 中运行 `npm test`、`npm run build` 和 `node scripts/build-replay.mjs output/replay`。最后一条命令保留已有文件，重复构建时使用新目录。
+- 打开生成的 HTML，检查第 9 步退回、第 10 步清除旧票和第 13 步通过，以及双语导出。验证登录态和未登录态，确保真实任务访问失败时不会显示示例数据。
+- 复盘演练只包含预先编写的书展示例。不要将本机任务、真实账号、授权或凭据打包进示例。[复盘协议与操作](docs/replay.md)

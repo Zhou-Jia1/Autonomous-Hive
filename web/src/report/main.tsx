@@ -1,7 +1,10 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TaskReport } from './TaskReport';
 import type { ReportTask } from './model';
+
+const ReplayRoute = lazy(() => import('../replay/route'));
+const replayUrl = (id: string) => 'report.html?replay=' + encodeURIComponent(id);
 
 function ReportReader({taskId}: {taskId: string}) {
   const [task,setTask] = useState<ReportTask | null>(null);
@@ -21,6 +24,7 @@ function ReportReader({taskId}: {taskId: string}) {
   return <main className="report-app">
     <nav className="report-navigation" aria-label="报告导航"><a href="/console/">← 返回蜂巢</a>
       <a href="report.html">全部报告</a>
+      {task?.mode === 'colony' && <a href={replayUrl(task.id)}>任务复盘</a>}
       {taskId && <a href={`/legacy/?task=${encodeURIComponent(taskId)}`}>任务详情 ↗</a>}
       <button className="report-button" onClick={()=>setReload(n=>n+1)}>刷新报告</button></nav>
     {error ? <div className="report-empty" role="alert"><h1>报告暂时无法打开</h1><p>{error}</p></div>
@@ -45,21 +49,31 @@ function ReportLibrary() {
     return ()=>abort.abort();
   },[]);
   const filtered = tasks?.filter(t=>`${t.title} ${t.last_summary ?? ''}`.toLowerCase().includes(query.toLowerCase()));
-  return <main className="report-app report-library"><nav className="report-navigation"><a href="/console/">← 返回蜂巢</a><a href="/legacy/">任务管理</a></nav>
+  return <main className="report-app report-library"><nav className="report-navigation"><a href="/console/">← 返回蜂巢</a><a href="/legacy/">任务管理</a>
+    <a href="report.html?demo=replay">查看复盘示例</a></nav>
     <header><p className="report-kicker">HIVE · 交付归档</p><h1>报告中心</h1><p>集中阅读已完成任务的报告，查看参考来源，并导出交付文件。</p></header>
     <label className="report-search">搜索报告<input type="search" placeholder="输入任务标题或摘要" value={query} onChange={e=>setQuery(e.target.value)}/></label>
     {error ? <p className="report-empty" role="alert">{error}</p> : !filtered ? <p role="status">正在读取报告列表…</p> : <>
       <p className="report-library-count">共 {filtered.length} 份已完成任务报告</p>
       {filtered.map(task=><article className="report-library-card" key={task.id}><div><h2><a href={`report.html?task=${encodeURIComponent(task.id)}`}>{task.title}</a></h2>
         <p>{task.last_summary}</p><small>{task.updated_at ? new Date(task.updated_at).toLocaleString('zh-CN') : ''}</small></div>
-        <a className="report-button report-primary" href={`report.html?task=${encodeURIComponent(task.id)}`}>查看报告 →</a></article>)}
+        <div className="report-actions">
+          {task.mode === 'colony' && <a className="report-button" href={replayUrl(task.id)}>任务复盘</a>}
+          <a className="report-button report-primary" href={`report.html?task=${encodeURIComponent(task.id)}`}>查看报告 →</a>
+        </div></article>)}
       {!filtered.length && <p className="report-empty">{query ? '没有匹配的报告。' : '尚无已完成任务。任务完成后将在此归档。'}</p>}
     </>}
   </main>;
 }
 
 function ReportPage() {
-  const taskId = new URLSearchParams(location.search).get('task');
+  const params = new URLSearchParams(location.search);
+  const taskId = params.get('task');
+  if (params.get('replay') || params.get('demo') === 'replay') {
+    return <Suspense fallback={<p className="report-empty" role="status">正在打开复盘…</p>}>
+      <ReplayRoute params={params}/>
+    </Suspense>;
+  }
   return taskId ? <ReportReader taskId={taskId}/> : <ReportLibrary/>;
 }
 

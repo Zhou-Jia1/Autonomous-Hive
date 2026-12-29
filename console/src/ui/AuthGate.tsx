@@ -200,6 +200,9 @@ function SignIn({ api }: { api: HiveApi }) {
         <button className="btn primary auth-submit" type="submit" disabled={busy || !email || !password || tooShort}>
           {busy ? "正在处理…" : mode === 'signin' ? "登录" : "创建账户"}
         </button>
+        <a className="link auth-note" href="/legacy/report.html?demo=replay" target="_blank" rel="noopener">
+          观看蜂群复盘示例 · 无需登录 ↗
+        </a>
         <p className="dim small auth-note">
           
           登录会话由后端通过 HttpOnly Cookie 管理，页面不会保存你的密码或会话令牌。

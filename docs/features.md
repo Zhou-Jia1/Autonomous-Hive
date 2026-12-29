@@ -1,10 +1,20 @@
 # 功能与源码索引
 
-[回到首页](../README.md) · [界面导览](tour.md) · [English](features.en.md) · [下载可搜索的图解](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip)
+[回到首页](../README.md) · [界面导览](tour.md) · [English](features.en.md) · [下载 v0.1.0 图解（37 项）](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip)
 
-从 37 个常用操作和机制找到对应界面、实现或测试。每一项都附有仓库内的参考链接。外部模型、检索服务和容器按需配置。
+从 42 个常用操作和机制找到对应界面、实现或测试。每一项都附有仓库内的参考链接。外部模型、检索服务和容器按需配置。
 
-[观察和评审](#观察和评审) · [资料和证据](#资料和证据) · [经验与复用](#经验与复用) · [模型与账单](#模型与账单) · [工具与权限](#工具与权限) · [执行与恢复](#执行与恢复)
+[任务复盘](#任务复盘) · [观察和评审](#观察和评审) · [资料和证据](#资料和证据) · [经验与复用](#经验与复用) · [模型与账单](#模型与账单) · [工具与权限](#工具与权限) · [执行与恢复](#执行与恢复)
+
+## 任务复盘
+
+| 功能 | 操作与参考 |
+| --- | --- |
+| **复盘真实记录** | 从任务卡、详情或报告中心查看当前可读的工蜂贡献，按快照翻页。<br>[接口](../hive/colony_api.py) · [来源核对](../hive/mission_replay.py) |
+| **定位工蜂** | 点击协作图回到最近一次贡献，也可组合工蜂和事件类型筛选。<br>[协作图](../web/src/replay/SwarmMap.tsx) · [时间轴](../web/src/replay/Timeline.tsx) |
+| **提案修订对照** | 查看原稿、新稿与对应版本的独立评审，按记录显示裁决。<br>[评审区](../web/src/replay/ReviewPanel.tsx) · [测试](../web/src/replay/model.test.ts) |
+| **保存复盘卡** | 在浏览器本地导出当前步骤的 1600 × 900 PNG。<br>[导出](../web/src/replay/SaveCard.tsx) · [示例图片](images/replay-zh.png) |
+| **离线演练** | 用 13 步示例体验播放、定位、暂停、变速和中英切换。<br>[使用说明](replay.md) · [构建脚本](../web/scripts/build-replay.mjs) · [后端回归](../tests/test_mission_replay.py) |
 
 ## 观察和评审
 

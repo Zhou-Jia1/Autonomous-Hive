@@ -96,6 +96,7 @@ class Store(DocumentQueries):
                     source_kind TEXT, source_id TEXT, task_owner_id TEXT, task_scope TEXT
                 );
                 CREATE INDEX IF NOT EXISTS events_access ON events(tenant_id,task_id,id);
+                CREATE INDEX IF NOT EXISTS events_cell_witness ON events(tenant_id,source_kind,source_id,event_type);
                 CREATE TABLE IF NOT EXISTS runtime_nodes (
                     id TEXT PRIMARY KEY, metrics TEXT NOT NULL, expires_at REAL NOT NULL
                 );

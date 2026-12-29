@@ -492,6 +492,7 @@ export function TaskDetail({
           <p>{task.goal}</p>
         </div>
         <div className="button-group">
+          {task.mode === "colony" && <a className="secondary" href={reportUrl() + "?replay=" + encodeURIComponent(id)} target="_blank" rel="noopener"><Play size={16}/>任务复盘</a>}
           {task.artifacts?.length > 0 && <a className="primary" href={reportUrl(id)} target="_blank" rel="noopener"><FileCheck2 size={16}/>查看报告</a>}
           <button
             className="secondary"

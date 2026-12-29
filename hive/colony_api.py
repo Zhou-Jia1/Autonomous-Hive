@@ -1,10 +1,11 @@
 """REST control plane for the colony (roster, regulation limits, comb inspection)."""
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from hive.colony import CASTES, LIMITS, entropy_of_labour, reputation, specialization
 from hive.comb import public_cell
+from hive.mission_replay import MAX_CURSOR, MAX_PAGE, mission_replay
 
 
 class Spawn(BaseModel):
@@ -100,6 +101,14 @@ def install_colony_routes(app, store, runtime, principal):
                 changes["limits"] = limits
             store.system_mutate("colonies", current["id"], user.tenant_id, lambda _current: changes)
             return colony_overview(user)
+
+    @app.get("/api/tasks/{task_id}/replay")
+    def replay(task_id: str, user=Depends(principal), after: int = Query(0, ge=0, le=MAX_CURSOR),
+               through: int | None = Query(None, ge=0, le=MAX_CURSOR),
+               snapshot: str | None = Query(None, pattern="^[0-9a-f]{64}$"),
+               limit: int = Query(60, ge=1, le=MAX_PAGE)):
+        with store.actor_scope(user):
+            return mission_replay(store, user, task_id, after=after, through=through, snapshot=snapshot, limit=limit)
 
     @app.get("/api/tasks/{task_id}/comb")
     def comb(task_id: str, user=Depends(principal)):

@@ -53,6 +53,8 @@ ALTER TABLE events ADD COLUMN IF NOT EXISTS task_owner_id TEXT;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS task_scope TEXT;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS delivery_id BIGINT;
 CREATE INDEX IF NOT EXISTS events_access_delivery ON events(tenant_id,task_id,delivery_id);
+CREATE INDEX IF NOT EXISTS events_cell_witness ON events(tenant_id,source_kind,source_id,event_type);
+CREATE INDEX IF NOT EXISTS events_task_replay ON events(tenant_id,task_id,id);
 CREATE INDEX IF NOT EXISTS events_pending ON events(id) WHERE delivery_id IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS events_delivery_unique ON events(delivery_id);
 UPDATE events SET scope='private',task_scope='private',task_owner_id=owner_id

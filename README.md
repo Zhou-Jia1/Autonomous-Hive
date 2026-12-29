@@ -3,11 +3,11 @@
 <p align="center"><strong>给蜂巢一个目标，看工蜂如何分工、拿出证据、互相质疑，最后交付一份报告。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip"><b>下载离线演示</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.1.0"><b>完整版 v0.1.0</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-replay.zip"><b>下载任务复盘</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.2.0"><b>完整版 v0.2.0</b></a> &nbsp;·&nbsp;
   <a href="README.en.md"><b>English</b></a><br>
   <a href="docs/tour.md"><b>15 张界面实拍</b></a> &nbsp;·&nbsp;
-  <a href="docs/features.md"><b>37 项功能</b></a> &nbsp;·&nbsp;
+  <a href="docs/features.md"><b>42 项功能</b></a> &nbsp;·&nbsp;
   <a href="#快速启动"><b>快速启动</b></a>
 </p>
 
@@ -16,8 +16,16 @@
 <p align="center"><sub>Alveary 三维控制台 · 画面来自本机演练，脚本提供模型回答，调度、文件操作和评审由蜂巢后端执行。</sub></p>
 
 - **试一试工蜂协作**　[下载离线演示](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip)（1.2 MB），解压后打开 `Hive-demo.html`，点「验证蜂」查看分工与投票。浏览器模拟无需安装、登录或密钥。
-- **看大图、查功能**　[下载离线图解](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip)（5.3 MB），解压后打开 `Hive-guide.html`。15 张原图和 37 项功能可离线浏览、搜索，支持中英切换。
-- **处理自己的任务**　按 [快速启动](#快速启动) 运行完整版，配置模型和工具。
+- **看大图、查功能**　[下载 v0.1.0 离线图解](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip)（5.3 MB），解压后打开 `Hive-guide.html`。15 张原图和 37 项功能可离线浏览、搜索，支持中英切换。
+- **处理自己的任务**　按 [快速启动](#快速启动) 运行完整版，配置模型和工具。蜂群任务可从任务卡、任务详情或报告中心打开复盘。
+
+## v0.2.0 · 一份省下 180 元的提案，为什么被退回？
+
+[下载复盘演练](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-replay.zip)，解压打开 `Hive-replay.html`。在第 9 步查看两个反对理由，点「查看修订版」对比方案，再到第 13 步保存复盘卡。全程无需账号、密钥或网络。[查看 13 步操作指南](docs/replay.md)
+
+<a href="docs/replay.md"><img src="docs/images/replay-zh.png" width="100%" alt="书展印刷任务的复盘卡。7 只工蜂参与，第二版解决了第一版遗漏的交期问题。"></a>
+
+安装完整版后，从登录页也能打开示例。自己的蜂群任务会读取真实黑板记录。复盘只读，不会再次调用模型。
 
 ## 谁把第一版退了回来？
 
@@ -102,7 +110,7 @@
 
 ## 快速启动
 
-[下载含界面完整版](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-with-ui.zip) · [下载源码](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-source.zip) · [核对原版包摘要](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/SHA256SUMS)
+[下载含界面完整版](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-with-ui.zip) · [下载源码](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-source.zip) · [核对下载文件](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/SHA256SUMS)
 
 准备 **Python 3.11+**，推荐 3.12。完整版已包含构建好的界面。从源码或 Git 克隆启动还需要 **Node.js 22.14+** 和 npm。首次安装需要下载依赖，已安装 uv 时启动器按锁文件同步。
 
@@ -141,7 +149,7 @@ flowchart LR
 
 开源内容包括原版 Python 运行时、Alveary 控制台和工作空间。企业业务套件、独立安全测试与助理产品、内部部署资料、运行数据库和凭据均不随包发布。可选服务需要单独部署。
 
-首次安装前，从 Git 克隆的目录运行 `python scripts/verify_release.py` 和 `git status --short`。从全新解压的原版 ZIP 运行 `python scripts/verify_release.py --strict`。`SOURCE_MAP.json` 记录来源类别，`SHA256SUMS` 记录文件摘要。离线演示另有清单，ZIP 摘要见 [发布页](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.1.0)。
+首次安装前，从 Git 克隆的目录运行 `python scripts/verify_release.py` 和 `git status --short`。从全新解压的原版 ZIP 运行 `python scripts/verify_release.py --strict`。`SOURCE_MAP.json` 记录来源类别，`SHA256SUMS` 记录文件摘要。旧版大屏离线演示另有清单，ZIP 摘要见 [发布页](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.1.0)。
 
 原创部分采用 [Apache-2.0](LICENSE)。请同时阅读 [NOTICE](NOTICE)、[第三方声明](THIRD_PARTY.md) 和 [安全说明](SECURITY.md)。Swarm 集成保留其 [MIT 许可证](integrations/swarm/LICENSE)。
 

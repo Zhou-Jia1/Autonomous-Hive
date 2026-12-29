@@ -4,6 +4,8 @@
 
 These 15 screenshots come from local rehearsals in the original Chinese interface. Select an image to inspect it at full size. A script supplies model answers while the Python backend runs the tasks. Screens 2–5 cover one continuous trip-planning run. Other screens come from separate exercises. Timing and token figures apply only to those runs.
 
+**New interactive example**　[Follow seven workers through a print decision](replay.en.md) · [Download the player](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-replay.zip)
+
 [Connect a model](#connect-a-model) · [Follow a proposal](#follow-a-proposal) · [Manage work](#manage-work) · [Reports](#reports) · [Mobile views](#mobile-views) · [Parallel coding](#parallel-coding)
 
 ## Connect a model
@@ -101,4 +103,4 @@ Select a model and a tool grant, upload a ZIP, save a source snapshot and define
 
 ---
 
-[Back to the project](../README.en.md) · [Feature index](features.en.md) · [Run the exercise](../README.en.md#quick-start) · [Full release](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.1.0)
+[Back to the project](../README.en.md) · [Feature index](features.en.md) · [Run the exercise](../README.en.md#quick-start) · [Full release](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.2.0)

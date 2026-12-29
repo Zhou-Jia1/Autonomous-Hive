@@ -3,11 +3,11 @@
 <p align="center"><strong>Give the colony a goal. Follow the evidence, the objections and the final report.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip"><b>Offline demo</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.1.0"><b>Full release</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-replay.zip"><b>Download mission replay</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.2.0"><b>Full release v0.2.0</b></a> &nbsp;·&nbsp;
   <a href="README.md"><b>简体中文</b></a><br>
   <a href="docs/tour.en.md"><b>15 screenshots</b></a> &nbsp;·&nbsp;
-  <a href="docs/features.en.md"><b>37 features</b></a> &nbsp;·&nbsp;
+  <a href="docs/features.en.md"><b>42 features</b></a> &nbsp;·&nbsp;
   <a href="#quick-start"><b>Quick start</b></a>
 </p>
 
@@ -16,8 +16,16 @@
 <p align="center"><sub>Alveary on a local run. A script supplies the model responses. The backend schedules the work, writes files and records votes.</sub></p>
 
 - **Try a simulated colony.** [Download the offline demo](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip) (1.2 MB). Extract and open `Hive-demo.html`, then select **验证蜂** (Reviewer). The intro is bilingual and the console is in Chinese. No login or API key is required.
-- **Explore the screens.** [Download the offline guide](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip) (5.3 MB). Extract and open `Hive-guide.html`. Zoom in on 15 screenshots and search 37 features in English or Chinese.
-- **Run your own tasks.** See [Quick start](#quick-start) to set up the full runtime, models and tools.
+- **Explore the screens.** [Download the v0.1.0 guide](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip) (5.3 MB). Extract and open `Hive-guide.html`. Zoom in on 15 screenshots and search 37 features in English or Chinese.
+- **Run your own tasks.** See [Quick start](#quick-start) to set up the full runtime, models and tools. Reopen a colony mission from its card, task detail or report library.
+
+## v0.2.0 · Why did reviewers reject a proposal that saved ¥180?
+
+[Download the replay](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-replay.zip), unzip it and open `Hive-replay.html`. Inspect two objections at step 9, choose **View revision**, then save the final card at step 13. No account, API key or network required. [Explore the 13 steps](docs/replay.en.md)
+
+<a href="docs/replay.en.md"><img src="docs/images/replay-en.png" width="100%" alt="Book fair replay card. Seven workers contributed and a second proposal solved the delivery problem."></a>
+
+The sign-in screen also links to the example. For your own colony missions, replay reads recorded contributions without making another model call.
 
 ## Who sent the draft back?
 
@@ -102,7 +110,7 @@ Workers start as coordinators, scouts, foragers, builders, reviewers or keepers.
 
 ## Quick start
 
-[Download with prebuilt UI](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-with-ui.zip) · [Source ZIP](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-source.zip) · [Checksums for both archives](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/SHA256SUMS)
+[Download with prebuilt UI](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-with-ui.zip) · [Source ZIP](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-source.zip) · [Archive checksums](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/SHA256SUMS)
 
 Use **Python 3.11+** (3.12 recommended). A source ZIP or Git checkout also needs **Node.js 22.14+** and npm. First launch installs dependencies. With uv installed, the launcher uses the frozen lockfile.
 
@@ -158,7 +166,7 @@ The blackboard holds structured contributions. The console shows permitted actio
 
 The public tree contains the original Python runtime, Alveary console and workspace. Separate enterprise, security testing and assistant products, deployment data, accounts and credentials are excluded. Optional services have their own setup.
 
-In a fresh Git clone, run `python scripts/verify_release.py` and `git status --short`. Use `python scripts/verify_release.py --strict` only on a freshly extracted runtime or source ZIP before installation. `SOURCE_MAP.json` records the provenance of each file. `SHA256SUMS` records its digest. The standalone demo has its own inventory and [archive digest](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.1.0).
+In a fresh Git clone, run `python scripts/verify_release.py` and `git status --short`. Use `python scripts/verify_release.py --strict` only on a freshly extracted runtime or source ZIP before installation. `SOURCE_MAP.json` records the provenance of each file. `SHA256SUMS` records its digest. The v0.1.0 dashboard demo has its own inventory and [archive digest](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.1.0).
 
 Original material is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE), [third-party terms](THIRD_PARTY.md) and [security guidance](SECURITY.md). The Swarm integration retains its [MIT license](integrations/swarm/LICENSE).
 

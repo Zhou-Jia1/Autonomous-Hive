@@ -1,0 +1,181 @@
+{
+  "schema": "hive.replay.v1",
+  "task": {
+    "id": "book-fair",
+    "title": "周末书展 · 选择印刷方案",
+    "mode": "colony",
+    "status": "completed",
+    "goal_version": 1,
+    "policy_version": 1
+  },
+  "frames": [
+    {
+      "seq": 1,
+      "at": "2026-01-01T02:00:04Z",
+      "kind": "goal",
+      "cell": "cell-01",
+      "summary": "为周末书展印制 600 份导览册，预算 2,000 元，48 小时内送达。比较甲、乙两份报价，选出可行方案。",
+      "evidence_count": 0
+    },
+    {
+      "seq": 2,
+      "at": "2026-01-01T02:00:08Z",
+      "kind": "question",
+      "cell": "cell-02",
+      "summary": "加上运费，哪家总价更低？",
+      "evidence_count": 0,
+      "worker": "orc-01",
+      "caste": "orchestrator"
+    },
+    {
+      "seq": 3,
+      "at": "2026-01-01T02:00:12Z",
+      "kind": "question",
+      "cell": "cell-03",
+      "summary": "哪家能在 48 小时内送达？",
+      "evidence_count": 0,
+      "worker": "orc-01",
+      "caste": "orchestrator"
+    },
+    {
+      "seq": 4,
+      "at": "2026-01-01T02:00:16Z",
+      "kind": "finding",
+      "cell": "cell-04",
+      "summary": "甲每份 2.40 元，运费 150 元，合计 1,590 元。乙每份 2.80 元，运费 90 元，合计 1,770 元。",
+      "evidence_count": 1,
+      "worker": "sct-01",
+      "caste": "scout",
+      "question": "cell-02",
+      "confidence": 1.0
+    },
+    {
+      "seq": 5,
+      "at": "2026-01-01T02:00:20Z",
+      "kind": "finding",
+      "cell": "cell-05",
+      "summary": "甲承诺 72 小时送达，乙承诺 36 小时送达。只有乙符合 48 小时的交付要求。",
+      "evidence_count": 1,
+      "worker": "sct-02",
+      "caste": "scout",
+      "question": "cell-03",
+      "confidence": 1.0
+    },
+    {
+      "seq": 6,
+      "at": "2026-01-01T02:00:24Z",
+      "kind": "candidate",
+      "cell": "cell-06",
+      "summary": "建议选择甲，总价 1,590 元，比乙少 180 元。",
+      "evidence_count": 0,
+      "worker": "bld-01",
+      "caste": "builder",
+      "revision": 1,
+      "previous": null,
+      "quorum": 2,
+      "finding_count": 2
+    },
+    {
+      "seq": 7,
+      "at": "2026-01-01T02:00:28Z",
+      "kind": "critique",
+      "cell": "cell-07",
+      "summary": "甲的交期为 72 小时，超过时限 24 小时。",
+      "evidence_count": 0,
+      "worker": "grd-01",
+      "caste": "guard",
+      "candidate": "cell-06",
+      "revision": 1,
+      "stance": "refute",
+      "lens": "evidence",
+      "severity": "critical",
+      "issues": [
+        "交期超出 48 小时上限。"
+      ],
+      "weight": 1.3333
+    },
+    {
+      "seq": 8,
+      "at": "2026-01-01T02:00:32Z",
+      "kind": "critique",
+      "cell": "cell-08",
+      "summary": "方案只比较了价格，没有核对交货时间。",
+      "evidence_count": 0,
+      "worker": "grd-02",
+      "caste": "guard",
+      "candidate": "cell-06",
+      "revision": 1,
+      "stance": "refute",
+      "lens": "evidence",
+      "severity": "critical",
+      "issues": [
+        "请先排除无法按时交付的方案。"
+      ],
+      "weight": 1.3333
+    },
+    {
+      "seq": 9,
+      "at": "2026-01-01T02:00:36Z",
+      "kind": "decision",
+      "candidate": "cell-06",
+      "revision": 1,
+      "outcome": "rejected"
+    },
+    {
+      "seq": 10,
+      "at": "2026-01-01T02:00:40Z",
+      "kind": "candidate",
+      "cell": "cell-09",
+      "summary": "改选乙。总价 1,770 元，预算剩余 230 元。36 小时送达，比截止时间提前 12 小时。",
+      "evidence_count": 0,
+      "worker": "bld-02",
+      "caste": "builder",
+      "revision": 2,
+      "previous": "cell-06",
+      "quorum": 2,
+      "finding_count": 2
+    },
+    {
+      "seq": 11,
+      "at": "2026-01-01T02:00:44Z",
+      "kind": "critique",
+      "cell": "cell-10",
+      "summary": "600 × 2.80 + 90 = 1,770 元，符合预算。",
+      "evidence_count": 0,
+      "worker": "grd-01",
+      "caste": "guard",
+      "candidate": "cell-09",
+      "revision": 2,
+      "stance": "support",
+      "lens": "evidence",
+      "severity": null,
+      "issues": [],
+      "weight": 0.6667
+    },
+    {
+      "seq": 12,
+      "at": "2026-01-01T02:00:48Z",
+      "kind": "critique",
+      "cell": "cell-11",
+      "summary": "乙的 36 小时交期符合要求，已补上首版遗漏的条件。",
+      "evidence_count": 0,
+      "worker": "grd-02",
+      "caste": "guard",
+      "candidate": "cell-09",
+      "revision": 2,
+      "stance": "support",
+      "lens": "evidence",
+      "severity": null,
+      "issues": [],
+      "weight": 0.6667
+    },
+    {
+      "seq": 13,
+      "at": "2026-01-01T02:00:52Z",
+      "kind": "decision",
+      "candidate": "cell-09",
+      "revision": 2,
+      "outcome": "approved"
+    }
+  ]
+}

@@ -58,8 +58,8 @@ export function ObjectivesPanel() {
             <button className="link" onClick={() => open('command')}>
               
               向蜂巢提交一个目标
-            </button>
-            .
+            </button>。
+            {reportsAvailable && <a className="link" href="/legacy/report.html?demo=replay" target="_blank" rel="noopener">查看复盘示例 ↗</a>}
           </div>
         )}
       </div>
@@ -127,6 +127,7 @@ function ObjectiveCard({ view, now }: { view: ObjectiveView; now: number }) {
       </div>
       {reportsAvailable && !isNative && <div className="objective-actions">
         {stage === 'done' && <a className="mini-btn text report-link" href={`/legacy/report.html?task=${encodeURIComponent(root.id)}`} target="_blank" rel="noopener">查看报告 ↗</a>}
+        <a className="mini-btn text" href={'/legacy/report.html?replay=' + encodeURIComponent(root.id)} target="_blank" rel="noopener">任务复盘 ↗</a>
         <a className="mini-btn text" href={`/legacy/?task=${encodeURIComponent(root.id)}`} target="_blank" rel="noopener">任务详情</a>
       </div>}
       {reportsAvailable && isNative && <div className="objective-actions">

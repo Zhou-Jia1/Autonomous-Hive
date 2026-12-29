@@ -14,6 +14,7 @@ export interface ReportArtifact {
 export interface ReportTask {
   id: string;
   title: string;
+  mode?: string;
   status: string;
   goal_version?: number;
   verified_artifact?: string | null;
