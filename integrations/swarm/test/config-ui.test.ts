@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Script } from "node:vm";
 import { readFile } from "node:fs/promises";
 import { afterEach, describe, it } from "node:test";
 import path from "node:path";
@@ -25,8 +26,13 @@ describe("config UI", () => {
     servers.push(server);
 
     const html = await (await fetch(`${server.url}/`)).text();
-    assert.match(html, /指挥模型/);
-    assert.match(html, /按任务类型路由/);
+    assert.match(html, /<html lang="en">/);
+    for (const label of ["Check configuration", "Planner", "Task routes", "API keys", "Pricing", "JSON applied"]) {
+      assert.ok(html.includes(label), `Missing label: ${label}`);
+    }
+    const script = html.match(/<script>([\s\S]+?)<\/script>/)?.[1];
+    assert.ok(script);
+    assert.doesNotThrow(() => new Script(script));
 
     const initial = await (await fetch(`${server.url}/api/config`)).json() as { exists: boolean; configPath: string };
     assert.equal(initial.exists, false);

@@ -56,7 +56,7 @@ async function run() {
   if (!input.resume_run_id) {
     for (const command of input.setup_commands || []) {
       const result = await runCommand(command, repo, config.commandPolicy);
-      if (result.exitCode !== 0) throw new Error(`依赖准备失败，命令退出码 ${result.exitCode}`);
+      if (result.exitCode !== 0) throw new Error(`Dependency setup failed with exit code ${result.exitCode}`);
     }
   }
   let plan = input.plan;
@@ -65,7 +65,7 @@ async function run() {
     try { plan = await createPlan(plannerContext(events, 'planning', baseSha), input.goal); }
     finally { events.close(); }
   }
-  if (plan && !plan.globalAcceptance?.length) throw new Error('编码交付必须配置整体验收命令');
+  if (plan && !plan.globalAcceptance?.length) throw new Error('Set at least one global acceptance command before submitting a coding task.');
   save('plan.json', plan || {});
   if (input.phase === 'plan') return { state: 'planned', plan, base_sha: baseSha };
   const options = { repoRoot: repo, dbPath, signal: controller.signal };
@@ -87,6 +87,6 @@ async function run() {
 try { save('result.json', await run()); }
 catch (error) {
   save('result.json', { state: controller.signal.aborted ? 'stopped' : 'failed',
-    reason: String(error?.message || '编码执行失败').replaceAll(process.env.HIVE_SWARM_MODEL_KEY || '\0', '[redacted]').slice(0, 2000) });
+    reason: String(error?.message || 'The coding task failed.').replaceAll(process.env.HIVE_SWARM_MODEL_KEY || '\0', '[redacted]').slice(0, 2000) });
   process.exitCode = 1;
 }

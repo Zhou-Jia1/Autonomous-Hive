@@ -3,27 +3,27 @@
 <p align="center"><strong>给蜂巢一个目标，看工蜂如何分工、拿出证据、互相质疑，最后交付一份报告。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-replay.zip"><b>下载任务复盘</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.3.0"><b>完整版 v0.3.0</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-replay.zip"><b>下载任务复盘</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.3.1"><b>完整版 v0.3.1</b></a> &nbsp;·&nbsp;
   <a href="README.md"><b>English</b></a><br>
   <a href="docs/tour.zh-CN.md"><b>24 张界面实拍</b></a> &nbsp;·&nbsp;
   <a href="docs/features.zh-CN.md"><b>42 项功能</b></a> &nbsp;·&nbsp;
   <a href="#快速启动"><b>快速启动</b></a>
 </p>
 
-**v0.3.0 英文版**　控制台、工作空间、工作大屏和报告默认使用英文。离线演示首页、复盘和图解保留中文切换。输入的中文任务和文件名会保持原样。
+**v0.3.1 英文版**　控制台、工作空间、工作大屏和报告默认使用英文。离线演示首页、复盘和图解保留中文切换。输入的中文任务和文件名会保持原样。
 
 <a href="docs/images/en/live-return.jpg"><img src="docs/images/en/live-return.jpg" width="100%" alt="三维控制台中，工蜂正在评审社区出行提案"></a>
 
 <p align="center"><sub>Alveary 三维控制台 · 画面来自本机演练，脚本提供模型回答，调度、文件操作和评审由蜂巢后端执行。</sub></p>
 
-- **试一试工蜂协作**　[下载离线演示](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-offline-demo.zip)，解压后打开 `Hive-demo.html`，点击 Try the demo 后，选中 Guard 查看分工与投票。浏览器模拟无需安装、登录或密钥。
-- **看大图、查功能**　[下载 v0.3.0 离线图解](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-visual-guide.zip)，解压后打开 `Hive-guide.html`。24 张原图和 42 项功能可离线浏览、搜索，支持中英切换。
+- **试一试工蜂协作**　[下载离线演示](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-offline-demo.zip)，解压后打开 `Hive-demo.html`，点击 Try the demo 后，选中 Guard 查看分工与投票。浏览器模拟无需安装、登录或密钥。
+- **看大图、查功能**　[下载 v0.3.1 离线图解](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-visual-guide.zip)，解压后打开 `Hive-guide.html`。24 张原图和 42 项功能可离线浏览、搜索，支持中英切换。
 - **处理自己的任务**　按 [快速启动](#快速启动) 运行完整版，配置模型和工具。蜂群任务可从任务卡、任务详情或报告中心打开复盘。
 
 ## 一份省下 180 元的提案，为什么被退回？
 
-[下载复盘演练](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-replay.zip)，解压打开 `Hive-replay.html`，点右上角「中文」。在第 9 步查看两个反对理由，点「查看修订版」对比方案，再到第 13 步保存复盘卡。全程无需账号、密钥或网络。[查看 13 步操作指南](docs/replay.zh-CN.md)
+[下载复盘演练](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-replay.zip)，解压打开 `Hive-replay.html`，点右上角「中文」。在第 9 步查看两个反对理由，点「查看修订版」对比方案，再到第 13 步保存复盘卡。全程无需账号、密钥或网络。[查看 13 步操作指南](docs/replay.zh-CN.md)
 
 <a href="docs/replay.zh-CN.md"><img src="docs/images/replay-zh.png" width="100%" alt="书展印刷任务的复盘卡。7 只工蜂参与，第二版解决了第一版遗漏的交期问题。"></a>
 
@@ -112,7 +112,7 @@
 
 ## 快速启动
 
-[下载含界面完整版](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-with-ui.zip) · [下载源码](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-source.zip) · [核对下载文件](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/SHA256SUMS)
+[下载含界面完整版](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-with-ui.zip) · [下载源码](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-source.zip) · [核对下载文件](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/SHA256SUMS)
 
 准备 **Python 3.11+**，推荐 3.12。完整版已包含构建好的界面。从源码或 Git 克隆启动还需要 **Node.js 22.14+** 和 npm。首次安装需要下载依赖，已安装 uv 时启动器按锁文件同步。
 
@@ -151,7 +151,7 @@ flowchart LR
 
 开源内容包括原版 Python 运行时、Alveary 控制台和工作空间。企业业务套件、独立安全测试与助理产品、内部部署资料、运行数据库和凭据均不随包发布。可选服务需要单独部署。
 
-首次安装前，从 Git 克隆的目录运行 `python scripts/verify_release.py` 和 `git status --short`。从全新解压的原版 ZIP 运行 `python scripts/verify_release.py --strict`。`SOURCE_MAP.json` 记录来源类别，`SHA256SUMS` 记录文件摘要。各压缩包的摘要见 [发布清单](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/SHA256SUMS)。
+首次安装前，从 Git 克隆的目录运行 `python scripts/verify_release.py` 和 `git status --short`。从全新解压的原版 ZIP 运行 `python scripts/verify_release.py --strict`。`SOURCE_MAP.json` 记录来源类别，`SHA256SUMS` 记录文件摘要。各压缩包的摘要见 [发布清单](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/SHA256SUMS)。
 
 原创部分采用 [Apache-2.0](LICENSE)。请同时阅读 [NOTICE](NOTICE)、[第三方声明](THIRD_PARTY.zh-CN.md) 和 [安全说明](SECURITY.zh-CN.md)。Swarm 集成保留其 [MIT 许可证](integrations/swarm/LICENSE)。
 

@@ -2,7 +2,7 @@
 
 ## `environment variable ... is not set`
 
-Set the variable named by `planner.apiKeyEnv` / `worker.apiKeyEnv` (and any route's `apiKeyEnv`) before running. Keys are never written to the config. The easiest local option is `swarm config` → **密钥 / API keys**, which writes `.swarm/.env` (0600, git-ignored); a shell environment variable still wins. In CI, export the variable.
+Set the variable named by `planner.apiKeyEnv` / `worker.apiKeyEnv` (and any route's `apiKeyEnv`) before running. Keys are never written to the config. The easiest local option is `swarm config` → **API keys**, which writes `.swarm/.env` (0600, git-ignored); a shell environment variable still wins. In CI, export the variable.
 
 ## 401 / 403 from a gateway
 

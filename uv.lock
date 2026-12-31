@@ -54,7 +54,7 @@ wheels = [
 
 [[package]]
 name = "autonomous-hive"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },

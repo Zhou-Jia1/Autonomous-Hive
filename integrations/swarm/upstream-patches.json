@@ -4,6 +4,41 @@
   "license": "MIT",
   "patches": [
     {
+      "path": "README.md",
+      "upstream_sha256": "d6179455af5120c10e23f263f4b8815c1c1b034675a5d63558ad6f6519e40ea8",
+      "local_sha256": "9a9e2ae3d70d6e52b3d096aed7718c922fa9c0549ffa049ace255b94481d6701"
+    },
+    {
+      "path": "docs/cli.md",
+      "upstream_sha256": "42d2be7a53643c76c31166e08b0bf208f32658a92860136bdd295539b36dfaef",
+      "local_sha256": "df0c428cfa89f95509464a9a517f362e3ba884ad50139f7c2091cf6307dc397a"
+    },
+    {
+      "path": "docs/config.md",
+      "upstream_sha256": "e6138e8c4a33067053cbf20595adb08796aea57229ebf43d32bee653c663f016",
+      "local_sha256": "8391efc4a66ca1789671d79b24d1ff1065b2e401dddf0a414af5f5051cd5bc04"
+    },
+    {
+      "path": "docs/troubleshooting.md",
+      "upstream_sha256": "43719ddf23ad08e11b0c59bf3d9794988a20f0cfcac2dcd0e0c0d244b2bfba57",
+      "local_sha256": "0cf183e2d387b3362314970af4652676df1b2645328268e20ca5ee7a547e69d0"
+    },
+    {
+      "path": "src/cli/config-ui.ts",
+      "upstream_sha256": "ada00679f19c51900dc098183ca30c4638c35f0980a39b11bad059765314b578",
+      "local_sha256": "3cc0ce2ec5d62d08333e7e199376e314ffa4a193c782a50682c414e24e409fc8"
+    },
+    {
+      "path": "src/cli/index.ts",
+      "upstream_sha256": "a49ae28ea65bbcfee3f890f42ad5fdba12ba99b3b5fa32bfd4d3a22ba3bcd03e",
+      "local_sha256": "d6e6f6f875c62490188c6793667eef909dcd862ed40f4c410e27fe44a0467855"
+    },
+    {
+      "path": "src/cli/viz.ts",
+      "upstream_sha256": "897da7fa4d18eb25bb3a41e7890224734ff8f30e75871f32e93615a14897d697",
+      "local_sha256": "9b78b04bf91319388a3f11e745f3ccecfd4c56cc555557289dca8dd415035c06"
+    },
+    {
       "path": "src/core/run.ts",
       "upstream_sha256": "4d28b05cc826a9ca429782b224e36304695a51c4a69d838d54da1f1857ecdbd4",
       "local_sha256": "3385bd3269e0f785b27e36b1074e80d0b92c266d7e00f898e03c0dbb8899bc3a"
@@ -34,19 +69,24 @@
       "local_sha256": "0c42cfa098c98198bf31a4d00558f48b3b2c97be41d4f743477cad82a90a7a8a"
     },
     {
+      "path": "test/config-ui.test.ts",
+      "upstream_sha256": "1c48cfe1eec865a41f42818ce291da59344c47bde7724f1d5e8a5d3cf8942ad1",
+      "local_sha256": "2a3fff3833cc6799457c75fa02bed8684d05da1cc882cb46183c8ecd003cba15"
+    },
+    {
       "path": "test/paths.test.ts",
       "upstream_sha256": "689582f6edd5f70e307a6be51871bf31a4d3673b6330e0845e490ba8479f2171",
       "local_sha256": "b31a1b3ab19d732d9f4ce380298f5fde9b06062ff8c8d08d023206528350b9a5"
     },
     {
-      "path": "test/config-ui.test.ts",
-      "upstream_sha256": "1c48cfe1eec865a41f42818ce291da59344c47bde7724f1d5e8a5d3cf8942ad1",
-      "local_sha256": "f75764f6ec2f6cd1783bea197c4edddde621c297a804e8c786665c8c7f298a80"
-    },
-    {
       "path": "test/run.test.ts",
       "upstream_sha256": "b6223edcbf6311827d5f16c7a4cb8e94d738d8a0b532af2d84ade0e81c380a5e",
       "local_sha256": "9edefd084bb2b21b83d22f6fcf7940eedf25aded25dcb0e88857455d0f6b8309"
+    },
+    {
+      "path": "test/viz.test.ts",
+      "upstream_sha256": "eb821bfd67209d91efa0f713189ff1cd5754c3f1be5dac6349865ce9e096d452",
+      "local_sha256": "4b618ad160be1784f8c94d2182d386e9ad65dd8fed47d428c212f98b3a833254"
     }
   ],
   "adapter_files": [
@@ -54,5 +94,5 @@
     ".dockerignore",
     "hive-runner.mjs"
   ],
-  "notes": "Nullable token/cost guards and replay semantics. Wait for worker process and IPC close before settling. Test native config paths, directory junctions on Windows, and no transient failures during the scripted dry run."
+  "notes": "Nullable token/cost guards and replay semantics. Wait for worker process and IPC close before settling. Test native config paths, directory junctions on Windows, and no transient failures during the scripted dry run. The Hive distribution uses English in the configuration page, run view and CLI, updates the related documentation, and checks the rendered labels and embedded scripts."
 }

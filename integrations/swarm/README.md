@@ -1,16 +1,14 @@
 # Swarm
 
-[English](#english) · [中文](#中文)
+[English](#english) · [中文](#中文) · [Using Swarm with Hive](../../docs/swarm-integration.md)
 
 
 Thanks to LINUX DO for providing a community space for technical exchange and open-source sharing.
 
 Swarm is a local-first CLI for planning and executing coding tasks in parallel Git worktrees. A planner splits a request into a task DAG, workers run the tasks concurrently, acceptance commands gate each result, and what passes is merged into an integration branch that you review and merge yourself.
 
-> **Security / 安全**
+> **Security**
 > Swarm runs model-generated commands as your user. It is **not an OS sandbox**. Run it only against repositories you trust, preferably inside the included Docker image or a VM. Review the integration branch before merging. See [SECURITY.md](SECURITY.md).
->
-> Swarm 会以你的用户身份执行模型生成的命令，**不是操作系统沙箱**。只对可信仓库运行，推荐使用 Docker/VM；合并前务必审查集成分支。详见 [SECURITY.md](SECURITY.md)。
 
 Status: `0.1.0` alpha · Linux/macOS supported · Windows experimental · MIT license.
 
@@ -20,7 +18,7 @@ Status: `0.1.0` alpha · Linux/macOS supported · Windows experimental · MIT li
 
 ### Why Swarm
 
-A single coding agent works one step at a time. Swarm turns a request into independent tasks, runs them in parallel in isolated worktrees, and verifies each one with real commands before anything is merged. The planner is the commander (指挥); workers do the work (干活); you can route different kinds of tasks to different models and budgets.
+A single coding agent works one step at a time. Swarm turns a request into independent tasks, runs them in parallel in isolated worktrees, and verifies each one with real commands before anything is merged. The planner breaks down the goal. Workers carry out the plan. Each task type can use its own model and budget.
 
 ### Features
 
@@ -41,22 +39,20 @@ A single coding agent works one step at a time. Swarm turns a request into indep
 - Linux or macOS (Windows is experimental; use WSL2 or Docker)
 - A model endpoint: Anthropic Messages API or any OpenAI-compatible chat-completions endpoint
 
-### Install
+### Use the version bundled with Hive
+
+The [Hive integration](../../docs/swarm-integration.md) runs Swarm in a separate container. Use the [Hive workspace](../../README.md#quick-start) to submit a coding task. The steps below are for developers who want to run the bundled CLI directly.
+
+From the root of an Autonomous Hive source checkout, install the locked dependencies and build the CLI. The optional link makes the `swarm` command available globally. You can also use `node /path/to/Autonomous-Hive/integrations/swarm/dist/cli/index.js` in place of `swarm`.
 
 ```sh
-# The npm package is not published yet; install from GitHub:
-npm install -g github:macong0420/swarm-mvp
-```
-
-From a checkout:
-
-```sh
-git clone https://github.com/macong0420/swarm-mvp.git
-cd swarm-mvp
-npm install
+cd integrations/swarm
+npm ci
 npm run build
-npm link        # optional: makes `swarm` available globally
+npm link  # optional
 ```
+
+This copy includes [Hive patches](upstream-patches.json) to the [upstream project](https://github.com/macong0420/swarm-mvp). Both the configuration page and the run view in this copy open in English.
 
 ### Quickstart
 
@@ -85,8 +81,8 @@ The result is a branch such as `swarm/<runId>/integration`. Swarm never merges i
 
 `swarm config [--port 7788]` starts a page bound to `127.0.0.1`. It edits the current repository's `.swarm/config.json`, keeps a `.bak`, and validates before writing.
 
-- **Planner (指挥)** — provider, endpoint, model, fallback, key variable, output/effort, repository-inspection limits.
-- **Worker (干活)** — default worker model and endpoint.
+- **Planner** — provider, endpoint, model, fallback, key variable, output/effort, repository-inspection limits.
+- **Worker** — default worker model and endpoint.
 - **Task routes** — per kind (`implement`, `test`, `refactor`, `docs`, `investigate`): model, fallback, endpoint, key variable, `maxTurns`, `maxTokens`, `maxWallSec`.
 - **Integration fix** — model and budget for merge-conflict and global-acceptance repairs.
 - **Budgets and retries** — concurrency, logic/plan/transient retries, backoff, heartbeat, lease, task budgets, run cost, baseline policy, worktree/branch retention.
@@ -214,11 +210,11 @@ npm run coverage
 npm run pack:check
 ```
 
-The test suite covers the scheduler, worktrees, command policy, event replay, resume, integration, baseline, configuration page, key storage and failure paths. CI runs Linux/macOS on Node 20/22/24; Windows is an experimental job. See [CONTRIBUTING.md](CONTRIBUTING.md).
+The test suite covers the scheduler, worktrees, command policy, event replay, resume, integration, baseline, configuration page, key storage and failure paths. See the [Hive contribution guide](../../CONTRIBUTING.md) for checks on the bundled version.
 
 ### Documentation
 
-- [docs/architecture.md](docs/architecture.md) — layers, scheduling, recovery, integration.
+- [Swarm and Hive](../../docs/swarm-integration.md) — task submission, isolation, delivery and limitations.
 - [docs/events.md](docs/events.md) — append-only event dictionary.
 - [docs/config.md](docs/config.md) — every configuration field and key handling.
 - [docs/cli.md](docs/cli.md) — commands, flags, exit codes.
@@ -241,6 +237,11 @@ MIT. See [LICENSE](LICENSE).
 ---
 
 ## 中文
+
+> Swarm 会以你的用户身份执行模型生成的命令，**不是操作系统沙箱**。只对可信仓库运行，推荐使用 Docker/VM；合并前务必审查集成分支。详见 [SECURITY.md](SECURITY.md)。
+
+> 本仓库随 Hive 发行的版本已把配置页和运行视图改为英文。请按上方 [英文安装步骤](#use-the-version-bundled-with-hive) 使用本仓库的版本。下文的上游仓库安装示例对应原版 Swarm。
+
 
 感谢LINUX DO为技术交流和开源共享提供了社区平台。
 
@@ -440,11 +441,11 @@ npm run coverage
 npm run pack:check
 ```
 
-测试覆盖调度器、worktree、命令策略、事件回放、resume、集成、基线、配置页、key 存储和失败路径。CI 在 Linux/macOS 上跑 Node 20/22/24；Windows 是实验性 job。见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+测试覆盖调度器、worktree、命令策略、事件回放、resume、集成、基线、配置页、key 存储和失败路径。随 Hive 发行的版本请参考[贡献指南](../../CONTRIBUTING.zh-CN.md)。
 
 ### 文档
 
-- [docs/architecture.md](docs/architecture.md) — 分层、调度、恢复、集成。
+- [Swarm 与 Hive](../../docs/swarm-integration.zh-CN.md) — 提交任务、隔离运行、交付与限制。
 - [docs/events.md](docs/events.md) — 只追加事件字典。
 - [docs/config.md](docs/config.md) — 全部配置字段和 key 处理。
 - [docs/cli.md](docs/cli.md) — 命令、参数、退出码。

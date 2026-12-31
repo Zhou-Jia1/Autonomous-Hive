@@ -1,6 +1,6 @@
 # Feature and code index
 
-[Home](../README.md) · [Screenshots](tour.md) · [简体中文](features.zh-CN.md) · [Offline guide](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-visual-guide.zip)
+[Home](../README.md) · [Screenshots](tour.md) · [简体中文](features.zh-CN.md) · [Offline guide](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-visual-guide.zip)
 
 Follow 42 tasks and mechanisms to their UI, implementation or tests. Each reference opens a file in this repository. External models, search engines and Docker executors need separate configuration.
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Script } from "node:vm";
 import { mkdir } from "node:fs/promises";
 import { afterEach, describe, it } from "node:test";
 import path from "node:path";
@@ -40,7 +41,13 @@ describe("viz server", () => {
     assert.ok(data.events.some((event) => event.type === "run_finished"));
 
     const html = await (await fetch(`${server.url}/`)).text();
-    assert.match(html, /智能蜂群/);
+    assert.match(html, /<html lang="en">/);
+    for (const label of ["Swarm run", "Attempt timeline", "Events", "Planner calls", "Retry pending"]) {
+      assert.ok(html.includes(label), `Missing label: ${label}`);
+    }
+    const script = html.match(/<script>([\s\S]+?)<\/script>/)?.[1];
+    assert.ok(script);
+    assert.doesNotThrow(() => new Script(script));
   });
 
   it("shows a running attempt as open and picks up events appended later", async () => {

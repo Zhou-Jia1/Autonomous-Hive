@@ -6,6 +6,14 @@ Hive handles the account, persistent grants, tasks and model ledger. A separate 
 
 The [included engine](../integrations/swarm/) uses the [MIT-licensed](../integrations/swarm/LICENSE) source of [swarm-mvp](https://github.com/macong0420/swarm-mvp) at `633eab4696cc977f7a489350544a006a4a725395`. [Upstream hashes](../integrations/swarm/upstream.json) identify the original files.
 
+## Use the bundled CLI in English
+
+The Hive workspace and the optional Swarm CLI have separate settings. For work in Hive, use the workspace steps below. For a standalone checkout, follow the [bundled CLI instructions](../integrations/swarm/README.md#use-the-version-bundled-with-hive).
+
+- `swarm config` opens **Swarm configuration**. Pick a planner, a worker and any task routes. Choose **Check configuration** to run the local checks, then **Save** to write your settings.
+- `swarm viz` opens the current run. Read the **Attempt timeline** and **Events** to see which tasks merged, retried or escalated.
+- The English labels leave your existing configuration keys, task descriptions, logs and recorded decisions intact. A missing model price counts as zero in the estimate.
+
 ## Submit a coding task
 
 Open [Parallel coding](http://127.0.0.1:8000/coding/) from the running workspace. This page uses the active Hive session. Check runner readiness before uploading a project.

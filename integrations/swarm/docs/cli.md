@@ -8,7 +8,7 @@ Creates `.swarm/config.json` with every option at its default and adds `.swarm/`
 
 ## `swarm config [--port 7788]`
 
-Starts a local configuration page at `http://127.0.0.1:7788` (change it with `--port`). Edit the planner (指挥) model, the worker (干活) model, per-task-kind routes, the integration-fix model, max turns/tokens/wall-clock budgets, concurrency, command policy and pricing. The **密钥 / API keys** section writes keys to `.swarm/.env` (0600, git-ignored), never to the config or event log; shell environment variables win. **保存** writes `.swarm/config.json` (keeping a `.bak`); **检查配置** runs the same preflight as `swarm doctor` without calling a model. The page is bound to `127.0.0.1` and the write endpoints require a per-session token.
+Starts a local configuration page at `http://127.0.0.1:7788` (change it with `--port`). Edit the planner model, the worker model, per-task-kind routes, the integration-fix model, max turns/tokens/wall-clock budgets, concurrency, command policy and pricing. The **API keys** section writes keys to `.swarm/.env` (0600, git-ignored), never to the config or event log; shell environment variables win. **Save** writes `.swarm/config.json` (keeping a `.bak`); **Check configuration** runs the same preflight as `swarm doctor` without calling a model. The page is bound to `127.0.0.1` and the write endpoints require a per-session token.
 
 ## `swarm plan "<request>"`
 

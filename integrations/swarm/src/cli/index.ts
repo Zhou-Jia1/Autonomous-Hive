@@ -166,7 +166,7 @@ async function main(argv: string[]): Promise<void> {
     const repoRoot = findRepoRoot(process.cwd());
     const port = typeof parsed.values.port === "string" ? Number(parsed.values.port) : undefined;
     const server = await startConfigServer({ repoRoot, ...(port === undefined ? {} : { port }) });
-    print(`蜂群配置: ${server.url}  (Ctrl+C 退出)`, false);
+    print(`Swarm configuration at ${server.url}  (Ctrl+C to stop)`, false);
     return;
   }
   if (command === "plan") {
@@ -273,7 +273,7 @@ async function main(argv: string[]): Promise<void> {
     }
     const port = typeof parsed.values.port === "string" ? Number(parsed.values.port) : undefined;
     const server = await startVizServer({ repoRoot, runId, ...(port === undefined ? {} : { port }) });
-    print(`蜂群运行视图: ${server.url}  (run ${runId}，Ctrl+C 退出)`, false);
+    print(`Swarm run view at ${server.url}  (run ${runId}, Ctrl+C to stop)`, false);
     return;
   }
   if (command === "doctor") {

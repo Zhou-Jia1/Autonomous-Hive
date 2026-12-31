@@ -52,7 +52,7 @@ Model names are never built into the code; whatever the endpoint calls the model
 `apiKeyEnv` holds a variable **name**, never the key itself. Two convenient sources:
 
 - Export the variable in your shell (`export ANTHROPIC_AUTH_TOKEN=...`). This wins over the file.
-- Open `swarm config` and paste the key in the **密钥 / API keys** section. It is written to `.swarm/.env` with owner-only permissions and is git-ignored; the CLI loads that file at startup for `plan`, `run`, `doctor` and worker processes. The page never returns the value, and the file is separate from `.swarm/config.json` and the event log.
+- Open `swarm config` and paste the key in the **API keys** section. It is written to `.swarm/.env` with owner-only permissions and is git-ignored; the CLI loads that file at startup for `plan`, `run`, `doctor` and worker processes. The page never returns the value, and the file is separate from `.swarm/config.json` and the event log.
 
 For CI, pass keys as environment variables. `swarm config` also shows whether each variable is set by the shell, by `.swarm/.env`, or missing.
 
@@ -70,7 +70,7 @@ Each role and route has its own `apiKeyEnv`, so one repository can use several p
 }
 ```
 
-The configuration page lists every referenced variable plus every key already present in `.swarm/.env` (unreferenced ones are marked `未引用`), and the add row lets you store arbitrary keys. Labels next to each name show which role or route uses it.
+The configuration page lists every referenced variable plus every key already present in `.swarm/.env` (unreferenced ones are marked `Unused`), and the add row lets you store arbitrary keys. Labels next to each name show which role or route uses it.
 
 ## Example: official endpoints
 

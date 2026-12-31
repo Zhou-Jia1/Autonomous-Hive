@@ -4,6 +4,14 @@
 
 本模块采用 `macong0420/swarm-mvp` 的 MIT 源码，固定版本为 `633eab4696cc977f7a489350544a006a4a725395`。源代码保存在 `integrations/swarm`，原始文件摘要保存在 `upstream.json`。蜂巢继续管理账户、长期授权、任务和模型账本，Swarm 在独立容器中完成编码规划、并行工蜂、Git 集成和命令验收。
 
+## 使用随附的英文命令行界面
+
+蜂巢工作空间和独立运行的 Swarm 命令行工具分别管理配置。在蜂巢里提交任务，直接按下文操作。独立使用时，参考[随附版本的安装说明](../integrations/swarm/README.md#use-the-version-bundled-with-hive)。
+
+- `swarm config` 打开配置页。选择规划模型、执行模型和任务路由。点 **Check configuration** 检查配置，点 **Save** 保存。
+- `swarm viz` 打开运行视图。在 **Attempt timeline** 和 **Events** 中查看合并、重试和升级处理的任务。
+- 现有配置键、任务原文、日志与决策记录保持不变。未设置单价的模型在本地估算中按零计入。
+
 ## 使用入口
 
 启动后访问 `/coding/`。原版工作空间提供并行编码入口。该页面使用蜂巢真实登录会话。

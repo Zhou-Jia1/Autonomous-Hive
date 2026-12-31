@@ -206,11 +206,11 @@ export async function startVizServer(options: { repoRoot: string; runId: string;
 
 function page(runId: string): string {
   return `<!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>蜂群运行 ${runId.slice(0, 8)}</title>
+<title>Swarm run ${runId.slice(0, 8)}</title>
 <style>
 :root{--bg:#0b0f14;--panel:#111823;--line:#1f2a37;--text:#e5e7eb;--dim:#8b98a9;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 *{box-sizing:border-box}
@@ -233,7 +233,7 @@ main{max-width:1200px;margin:0 auto;padding:0 20px 40px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;display:flex;flex-direction:column;min-width:92px}
 .stat-v{font-size:16px;font-weight:600;font-family:var(--mono)}
 .stat-k{font-size:11.5px;color:var(--dim)}
-.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px}
 .task{background:var(--panel);border:1px solid var(--line);border-left-width:4px;border-radius:8px;padding:10px 12px}
 .task[data-state="running"]{border-left-color:#3b82f6}
 .task[data-state="ready"]{border-left-color:#22d3ee}
@@ -276,12 +276,15 @@ main{max-width:1200px;margin:0 auto;padding:0 20px 40px}
 .ev-detail{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{color:var(--dim);font-size:13px;padding:8px 0}
 @media (max-width:640px){.lane-row{grid-template-columns:110px 1fr}.ticks{margin-left:118px}}
+.task,.task-head,.lane-row>*{min-width:0}
+.meta,.task,.goal,.banner,#goal,#reason{overflow-wrap:anywhere}
+@media (max-width:480px){header{position:static}.lane-row{grid-template-columns:86px minmax(0,1fr)}.ticks{margin-left:94px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>🐝 智能蜂群 <span class="meta" id="run"></span></h1>
-  <span id="status">加载中</span>
+  <h1>🐝 Swarm <span class="meta" id="run"></span></h1>
+  <span id="status" role="status">Loading…</span>
   <span class="meta" id="meta"></span>
 </header>
 <div id="banner" hidden></div>
@@ -289,26 +292,26 @@ main{max-width:1200px;margin:0 auto;padding:0 20px 40px}
   <div class="goal" id="goal"></div>
   <div class="reason" id="reason"></div>
   <div class="stats" id="stats"></div>
-  <h2>任务</h2>
+  <h2>Tasks</h2>
   <div class="tasks" id="tasks"></div>
-  <h2>时间线（每次 attempt）</h2>
+  <h2>Attempt timeline</h2>
   <div class="timeline" id="timeline"></div>
-  <h2>事件流</h2>
+  <h2>Events</h2>
   <ol class="feed" id="feed"></ol>
 </main>
 <script>
 var STATUS = {
-  pending: ['待定', '#6b7280'],
-  ready: ['就绪', '#22d3ee'],
-  running: ['执行中', '#3b82f6'],
-  passed: ['通过', '#22c55e'],
-  merged: ['已合并', '#16a34a'],
-  failed_retryable: ['失败·待重试', '#f59e0b'],
-  failed_escalated: ['失败·已升级', '#ef4444'],
-  blocked: ['阻塞', '#9f1d2e'],
-  cancelled: ['已取消', '#6b7280']
+  pending: ['Pending', '#6b7280'],
+  ready: ['Ready', '#22d3ee'],
+  running: ['Running', '#3b82f6'],
+  passed: ['Passed', '#22c55e'],
+  merged: ['Merged', '#16a34a'],
+  failed_retryable: ['Retry pending', '#f59e0b'],
+  failed_escalated: ['Escalated', '#ef4444'],
+  blocked: ['Blocked', '#9f1d2e'],
+  cancelled: ['Canceled', '#6b7280']
 };
-var RUN_LABEL = { running: '运行中', stale: '已失联', passed: '运行通过', failed: '运行失败', stopped: '已停止' };
+var RUN_LABEL = { running: 'Running', stale: 'Stale', passed: 'Run passed', failed: 'Run failed', stopped: 'Stopped' };
 function el(tag, cls, text) {
   var node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -318,20 +321,20 @@ function el(tag, cls, text) {
 function fmtMs(ms) {
   if (ms == null) return '—';
   var s = Math.round(ms / 1000);
-  if (s < 60) return s + ' 秒';
+  if (s < 60) return s + 's';
   var m = Math.floor(s / 60);
-  return m + ' 分 ' + (s % 60) + ' 秒';
+  return m + 'm ' + (s % 60) + 's';
 }
 function fmtTick(ms) {
   if (ms >= 60000) return fmtMs(ms);
-  if (ms >= 10000) return Math.round(ms / 1000) + ' 秒';
-  return (ms / 1000).toFixed(1) + ' 秒';
+  if (ms >= 10000) return Math.round(ms / 1000) + 's';
+  return (ms / 1000).toFixed(1) + 's';
 }
-function fmtNum(n) { return n == null ? '—' : Number(n).toLocaleString('zh-CN'); }
-function fmtCost(c) { return c == null ? '未定价' : '$' + c.toFixed(4); }
+function fmtNum(n) { return n == null ? '—' : Number(n).toLocaleString('en-US'); }
+function fmtCost(c) { return c == null ? 'Unpriced' : '$' + c.toFixed(4); }
 function fmtClock(ts) {
   if (!ts) return '';
-  return new Date(ts).toLocaleTimeString('zh-CN', { hour12: false });
+  return new Date(ts).toLocaleTimeString('en-US', { hour12: false });
 }
 function chip(state) {
   var s = STATUS[state] || [state, '#6b7280'];
@@ -344,10 +347,10 @@ function render(data) {
   var status = document.getElementById('status');
   status.textContent = RUN_LABEL[data.state] || data.state;
   status.dataset.state = data.state;
-  document.getElementById('meta').textContent = '耗时 ' + fmtMs(data.elapsedMs)
-    + ' · 输入 ' + fmtNum(data.inputTokens) + ' tokens · 输出 ' + fmtNum(data.outputTokens)
-    + ' · 成本 ' + fmtCost(data.estimatedCostUsd)
-    + (data.integrationBranch ? ' · 集成分支 ' + data.integrationBranch : '');
+  document.getElementById('meta').textContent = 'Elapsed ' + fmtMs(data.elapsedMs)
+    + ' · Input ' + fmtNum(data.inputTokens) + ' tokens · Output ' + fmtNum(data.outputTokens) + ' tokens'
+    + ' · Cost ' + fmtCost(data.estimatedCostUsd)
+    + (data.integrationBranch ? ' · Branch ' + data.integrationBranch : '');
   document.getElementById('goal').textContent = data.goal ? data.goal + ' — ' + data.request : data.request;
   document.getElementById('reason').textContent = data.reason || '';
   renderStats(data.stats);
@@ -359,13 +362,13 @@ function renderStats(s) {
   var box = document.getElementById('stats');
   box.textContent = '';
   var items = [
-    ['Planner 调用', s.plannerCalls],
-    ['Worker 调用', s.workerCalls],
-    ['验收执行', s.acceptanceRuns],
-    ['验收失败', s.acceptanceFailures],
-    ['已合并任务', s.merges]
+    ['Planner calls', s.plannerCalls],
+    ['Worker calls', s.workerCalls],
+    ['Checks run', s.acceptanceRuns],
+    ['Checks failed', s.acceptanceFailures],
+    ['Tasks merged', s.merges]
   ];
-  Object.keys(s.failures || {}).forEach(function (cls) { items.push(['失败·' + cls, s.failures[cls]]); });
+  Object.keys(s.failures || {}).forEach(function (cls) { items.push(['Failures · ' + cls, s.failures[cls]]); });
   items.forEach(function (item) {
     var stat = el('div', 'stat');
     stat.appendChild(el('span', 'stat-v', String(item[1])));
@@ -376,7 +379,7 @@ function renderStats(s) {
 function renderTasks(tasks) {
   var box = document.getElementById('tasks');
   box.textContent = '';
-  if (!tasks.length) { box.appendChild(el('div', 'empty', '还没有任务（规划中）')); return; }
+  if (!tasks.length) { box.appendChild(el('div', 'empty', 'Waiting for the first tasks…')); return; }
   tasks.forEach(function (task) {
     var card = el('div', 'task');
     card.dataset.state = task.state;
@@ -385,12 +388,12 @@ function renderTasks(tasks) {
     head.appendChild(el('span', 'task-id', task.id));
     head.appendChild(el('span', 'task-title', task.title));
     card.appendChild(head);
-    var meta = '尝试 ' + task.attempts + ' 次 · 用时 ' + fmtMs(task.elapsedMs)
+    var meta = 'Attempts ' + task.attempts + ' · Elapsed ' + fmtMs(task.elapsedMs)
       + ' · ' + fmtNum(task.inputTokens) + '/' + fmtNum(task.outputTokens) + ' tokens'
       + ' · ' + fmtCost(task.estimatedCostUsd)
-      + (task.dependsOn.length ? ' · 依赖 ' + task.dependsOn.join(', ') : '');
+      + (task.dependsOn.length ? ' · Depends on ' + task.dependsOn.join(', ') : '');
     card.appendChild(el('div', 'task-meta', meta));
-    if (task.escalation) card.appendChild(el('div', 'task-warn', '升级状态：' + task.escalation));
+    if (task.escalation) card.appendChild(el('div', 'task-warn', 'Escalation · ' + task.escalation));
     if (task.failureReason) card.appendChild(el('div', 'task-fail', task.failureReason));
     box.appendChild(card);
   });
@@ -408,7 +411,7 @@ function renderTimeline(data) {
       if (end == null || e > end) end = e;
     });
   });
-  if (start == null) { box.appendChild(el('div', 'empty', '暂无执行记录')); return; }
+  if (start == null) { box.appendChild(el('div', 'empty', 'No attempts yet')); return; }
   if (data.startedAt) start = Math.min(start, Date.parse(data.startedAt));
   end = Math.max(end, start + 1);
   var span = end - start;
@@ -433,7 +436,7 @@ function renderTimeline(data) {
       bar.style.width = Math.max((e - s) / span * 100, 0.3) + '%';
       bar.dataset.outcome = att.endedAt ? (att.outcome || '') : 'open';
       bar.title = 'attempt ' + att.attempt + ' · ' + att.role + ' · ' + fmtClock(att.startedAt)
-        + (att.endedAt ? ' → ' + fmtClock(att.endedAt) + '（' + (att.outcome || '') + '）' : ' → 执行中');
+        + (att.endedAt ? ' → ' + fmtClock(att.endedAt) + ' (' + (att.outcome || '') + ')' : ' → Running');
       lane.appendChild(bar);
     });
     row.appendChild(lane);
@@ -463,7 +466,7 @@ function renderFeed(events) {
 function setBanner(message) {
   var banner = document.getElementById('banner');
   banner.hidden = !message;
-  banner.textContent = message ? '无法连接事件服务：' + message + '（自动重试中）' : '';
+  banner.textContent = message ? 'Cannot reach the event service. ' + message + ' · Retrying…' : '';
 }
 async function refresh() {
   try {

@@ -35,15 +35,15 @@
     },
     "README.en.md": {
       "kind": "release",
-      "sha256": "ad52eec78ba2a5d0e19340c43258b0ffa11debe0049e0c8900f15621751f67d5"
+      "sha256": "0649b4eb846e353fa32febc797f64ac4b331eeac7255dfbb64b1710ff19204db"
     },
     "README.md": {
       "kind": "release",
-      "sha256": "ad52eec78ba2a5d0e19340c43258b0ffa11debe0049e0c8900f15621751f67d5"
+      "sha256": "0649b4eb846e353fa32febc797f64ac4b331eeac7255dfbb64b1710ff19204db"
     },
     "README.zh-CN.md": {
       "kind": "release",
-      "sha256": "140f34a784241868578e29cbb2bfbe0c97008dee9fb4c7b77894648bcaba9998"
+      "sha256": "0ce9bc1fa79f1ce8e1e8727bf3d185d8c45c1b6ea68929701ba77178ba324c4a"
     },
     "SECURITY.md": {
       "kind": "release",
@@ -59,11 +59,11 @@
     },
     "THIRD_PARTY.md": {
       "kind": "release",
-      "sha256": "bdf3530287140ada5e7ef2284a75d1c401a090f115b4937a7300f3289743f065"
+      "sha256": "f4480c639c8d2f2782112c4ad354e8877bf3b6020ee2ea63017df7d41176412d"
     },
     "THIRD_PARTY.zh-CN.md": {
       "kind": "release",
-      "sha256": "c5e6b65970a5e71d23abf32971d98fb85840900d93547f75932d8a405d5a7ced"
+      "sha256": "709a48404226cbab8588ea5646779d8c9f3281b59e6a0a7e27ddfdc44940c778"
     },
     "console/index.html": {
       "kind": "scoped",
@@ -74,14 +74,14 @@
     },
     "console/package-lock.json": {
       "kind": "scoped",
-      "sha256": "65a918ea21d36db7b1bd8922a9f922ca3389237bda35c8e195a1cde15f6d84d8",
+      "sha256": "34488795fd84ae49d2d903d196a7a6aa4205a539afc872ea79ea8858295c845b",
       "input_sha256": [
         "a158489698c5dfaa07179071cf95d30e80156466a5f5cbc9c8cb6b0b7f42bdb6"
       ]
     },
     "console/package.json": {
       "kind": "scoped",
-      "sha256": "1a18692626ebdab75877f0ff74696ddf936e3074ce83aba6a3229dfe0c3d76da",
+      "sha256": "1cf32054e094d0e690bccf9929ebb62cf5dc792d16150191cf3baedb4ff9b03f",
       "input_sha256": [
         "4ce982d33eecd6eb7850cc88cc1e36c72ac1484a92a0aa3cdd3a421f5b9aedd3"
       ]
@@ -152,7 +152,7 @@
     },
     "console/src/config/brand.ts": {
       "kind": "scoped",
-      "sha256": "0241455d6d9b6b88907aa912ddbb9d52fd62f73bce5877ca2cda567b407b0287",
+      "sha256": "521dba5f07c296bdc57908d68fa49494325dbc995e7cb641ba638587608241ba",
       "input_sha256": [
         "49676cff1f9de5321e721c2941eb61ddffda13e1a3a18e38ac0e961f354816c3"
       ]
@@ -679,15 +679,15 @@
     },
     "docs/features.en.md": {
       "kind": "release",
-      "sha256": "d18f0e4839bc3070db89407cb08a2615bed102ccafc466ce11d495f159a97176"
+      "sha256": "4b7464bf54e76677518a12de239926e260c05fd1bf0f8c88121c00c0f6d4d84f"
     },
     "docs/features.md": {
       "kind": "release",
-      "sha256": "d18f0e4839bc3070db89407cb08a2615bed102ccafc466ce11d495f159a97176"
+      "sha256": "4b7464bf54e76677518a12de239926e260c05fd1bf0f8c88121c00c0f6d4d84f"
     },
     "docs/features.zh-CN.md": {
       "kind": "release",
-      "sha256": "091f9e69288ce454aef9399174d8fd9c2818b9fd50a9163d9da7138074e46178"
+      "sha256": "d7225982b55e8209c414c31c825610a0f5476f5afc805d2f27fa50407fe0e8c6"
     },
     "docs/images/alveary.png": {
       "kind": "release",
@@ -881,15 +881,15 @@
     },
     "docs/replay.en.md": {
       "kind": "release",
-      "sha256": "938767a50af6a93f248b957000f3e7e8762a113f9fc27891517c17bf5032f831"
+      "sha256": "cf57dd116cfc3b3256c79dcc71f2e3579e2f76eb59e8b4b9c5c50974f8a4f660"
     },
     "docs/replay.md": {
       "kind": "release",
-      "sha256": "938767a50af6a93f248b957000f3e7e8762a113f9fc27891517c17bf5032f831"
+      "sha256": "cf57dd116cfc3b3256c79dcc71f2e3579e2f76eb59e8b4b9c5c50974f8a4f660"
     },
     "docs/replay.zh-CN.md": {
       "kind": "release",
-      "sha256": "82b625a845ba8f73a6d8aeb4b2852b13d8dcaaa923d4a428edea113573d694fd"
+      "sha256": "d8fa29db4ab5dd5212b27bdb59844040ec47dc86e9f1c54e360eb00104b188fc"
     },
     "docs/runtime.md": {
       "kind": "release",
@@ -901,33 +901,33 @@
     },
     "docs/swarm-integration.md": {
       "kind": "scoped",
-      "sha256": "cad03ea21983f5b5b09f80e5f8d3e8eed0d912daa89adfdb25d9834b0bd8f787",
+      "sha256": "2c0ec21d5c0708a50f41b59c1638c283b67997911a799c2ff08a13ba41562f44",
       "input_sha256": [
         "1e2e124ebbb4fa88e4a39c150e128fab5a309246249d7ae0c3d91c93fc33163e"
       ]
     },
     "docs/swarm-integration.zh-CN.md": {
       "kind": "scoped",
-      "sha256": "a39da2a6888d1b4818f5f32719f83d65f40ec339a64cdae5e879e184919052a3",
+      "sha256": "29322cc8671e27d70ff62049593377fec5e5f77485242f805da8cc0a98c2b8c0",
       "input_sha256": [
         "1e2e124ebbb4fa88e4a39c150e128fab5a309246249d7ae0c3d91c93fc33163e"
       ]
     },
     "docs/tour.en.md": {
       "kind": "release",
-      "sha256": "e7741a12d22e9c34b0a7dd46d36c41c1186df5d85c97968c979ccdf159aebbdb"
+      "sha256": "5a79f98734ad8ad9263cfe8fd74091385b900b7927dd6e1f0df1919c21029c3e"
     },
     "docs/tour.md": {
       "kind": "release",
-      "sha256": "e7741a12d22e9c34b0a7dd46d36c41c1186df5d85c97968c979ccdf159aebbdb"
+      "sha256": "5a79f98734ad8ad9263cfe8fd74091385b900b7927dd6e1f0df1919c21029c3e"
     },
     "docs/tour.zh-CN.md": {
       "kind": "release",
-      "sha256": "e7ff48bd2208448c62c3731c08a5f0910c17ed30d92c27ee183bea5bd2353fce"
+      "sha256": "9686ae535205d59a6be5035e5d6dfa6574332a2a8137c8994c16ca2453d030d2"
     },
     "hive/__init__.py": {
       "kind": "scoped",
-      "sha256": "af150c9464badd2c56c31e5663c5996d10ebaa84a28466c59f1bb98d89fb46b1",
+      "sha256": "e999b78c20cdc7c987fea1f4b59214532cc655081ce250903eebadec38f9c4d5",
       "input_sha256": [
         "7dbbe86959eb2c152cc32cda1fde4e3e4b74e856ffaccbafb9aaf1d5408f22c1"
       ]
@@ -1497,8 +1497,8 @@
       ]
     },
     "integrations/swarm/README.md": {
-      "kind": "original",
-      "sha256": "d6179455af5120c10e23f263f4b8815c1c1b034675a5d63558ad6f6519e40ea8",
+      "kind": "scoped",
+      "sha256": "9a9e2ae3d70d6e52b3d096aed7718c922fa9c0549ffa049ace255b94481d6701",
       "input_sha256": [
         "d6179455af5120c10e23f263f4b8815c1c1b034675a5d63558ad6f6519e40ea8"
       ]
@@ -1518,15 +1518,15 @@
       ]
     },
     "integrations/swarm/docs/cli.md": {
-      "kind": "original",
-      "sha256": "42d2be7a53643c76c31166e08b0bf208f32658a92860136bdd295539b36dfaef",
+      "kind": "scoped",
+      "sha256": "df0c428cfa89f95509464a9a517f362e3ba884ad50139f7c2091cf6307dc397a",
       "input_sha256": [
         "42d2be7a53643c76c31166e08b0bf208f32658a92860136bdd295539b36dfaef"
       ]
     },
     "integrations/swarm/docs/config.md": {
-      "kind": "original",
-      "sha256": "e6138e8c4a33067053cbf20595adb08796aea57229ebf43d32bee653c663f016",
+      "kind": "scoped",
+      "sha256": "8391efc4a66ca1789671d79b24d1ff1065b2e401dddf0a414af5f5051cd5bc04",
       "input_sha256": [
         "e6138e8c4a33067053cbf20595adb08796aea57229ebf43d32bee653c663f016"
       ]
@@ -1553,15 +1553,15 @@
       ]
     },
     "integrations/swarm/docs/troubleshooting.md": {
-      "kind": "original",
-      "sha256": "43719ddf23ad08e11b0c59bf3d9794988a20f0cfcac2dcd0e0c0d244b2bfba57",
+      "kind": "scoped",
+      "sha256": "0cf183e2d387b3362314970af4652676df1b2645328268e20ca5ee7a547e69d0",
       "input_sha256": [
         "43719ddf23ad08e11b0c59bf3d9794988a20f0cfcac2dcd0e0c0d244b2bfba57"
       ]
     },
     "integrations/swarm/hive-runner.mjs": {
-      "kind": "original",
-      "sha256": "6c4405aa3e5747f0f472ac50f4bc674bcb0e36fb04a34582dba9ac1822e612cc",
+      "kind": "scoped",
+      "sha256": "2bcf692b589ca18d12b38fcb4584699c9208b13332ba0797f5437be9a87ea5fd",
       "input_sha256": [
         "6c4405aa3e5747f0f472ac50f4bc674bcb0e36fb04a34582dba9ac1822e612cc"
       ]
@@ -1581,8 +1581,8 @@
       ]
     },
     "integrations/swarm/src/cli/config-ui.ts": {
-      "kind": "original",
-      "sha256": "ada00679f19c51900dc098183ca30c4638c35f0980a39b11bad059765314b578",
+      "kind": "scoped",
+      "sha256": "3cc0ce2ec5d62d08333e7e199376e314ffa4a193c782a50682c414e24e409fc8",
       "input_sha256": [
         "ada00679f19c51900dc098183ca30c4638c35f0980a39b11bad059765314b578"
       ]
@@ -1602,8 +1602,8 @@
       ]
     },
     "integrations/swarm/src/cli/index.ts": {
-      "kind": "original",
-      "sha256": "a49ae28ea65bbcfee3f890f42ad5fdba12ba99b3b5fa32bfd4d3a22ba3bcd03e",
+      "kind": "scoped",
+      "sha256": "d6e6f6f875c62490188c6793667eef909dcd862ed40f4c410e27fe44a0467855",
       "input_sha256": [
         "a49ae28ea65bbcfee3f890f42ad5fdba12ba99b3b5fa32bfd4d3a22ba3bcd03e"
       ]
@@ -1616,8 +1616,8 @@
       ]
     },
     "integrations/swarm/src/cli/viz.ts": {
-      "kind": "original",
-      "sha256": "897da7fa4d18eb25bb3a41e7890224734ff8f30e75871f32e93615a14897d697",
+      "kind": "scoped",
+      "sha256": "9b78b04bf91319388a3f11e745f3ccecfd4c56cc555557289dca8dd415035c06",
       "input_sha256": [
         "897da7fa4d18eb25bb3a41e7890224734ff8f30e75871f32e93615a14897d697"
       ]
@@ -1791,8 +1791,8 @@
       ]
     },
     "integrations/swarm/test/config-ui.test.ts": {
-      "kind": "original",
-      "sha256": "f75764f6ec2f6cd1783bea197c4edddde621c297a804e8c786665c8c7f298a80",
+      "kind": "scoped",
+      "sha256": "2a3fff3833cc6799457c75fa02bed8684d05da1cc882cb46183c8ecd003cba15",
       "input_sha256": [
         "f75764f6ec2f6cd1783bea197c4edddde621c297a804e8c786665c8c7f298a80"
       ]
@@ -1889,8 +1889,8 @@
       ]
     },
     "integrations/swarm/test/viz.test.ts": {
-      "kind": "original",
-      "sha256": "eb821bfd67209d91efa0f713189ff1cd5754c3f1be5dac6349865ce9e096d452",
+      "kind": "scoped",
+      "sha256": "4b618ad160be1784f8c94d2182d386e9ad65dd8fed47d428c212f98b3a833254",
       "input_sha256": [
         "eb821bfd67209d91efa0f713189ff1cd5754c3f1be5dac6349865ce9e096d452"
       ]
@@ -1910,8 +1910,8 @@
       ]
     },
     "integrations/swarm/upstream-patches.json": {
-      "kind": "original",
-      "sha256": "c51f595f572c26618d266974e9ea02025a44403fdbf47e0ea0cb64bbbd7954c2",
+      "kind": "scoped",
+      "sha256": "ff9bdd1752c3664be30a49a3f4a446de7c41675321e9ef41ee05b1cf71265a2a",
       "input_sha256": [
         "c51f595f572c26618d266974e9ea02025a44403fdbf47e0ea0cb64bbbd7954c2"
       ]
@@ -1929,7 +1929,7 @@
     },
     "pyproject.toml": {
       "kind": "scoped",
-      "sha256": "c886ecf61fb1c73b7957310e81c530b947672792a11b767b7f2defc43e0015a4",
+      "sha256": "de61305babbdcc94837e72f74dc6cf9ef4365776f050e2a24088a5dd7f9c1778",
       "input_sha256": [
         "56d3cd1448a19524631a0147fca8888c64eeee80f5aad6ce274bba4da4b3e136"
       ]
@@ -2438,7 +2438,7 @@
     },
     "uv.lock": {
       "kind": "release",
-      "sha256": "932cde0eaa88b19f7255f3b16a4488088cdc72cb546cc801b1436fd8ff4978b5"
+      "sha256": "28fa229a742f7537930d07b7e46f6b6b50c07b582e27ef8e8432a9d7b7b16bff"
     },
     "web/coding.html": {
       "kind": "scoped",
@@ -2456,14 +2456,14 @@
     },
     "web/package-lock.json": {
       "kind": "scoped",
-      "sha256": "9f2483c77912aa14da160651b5a2222c78dfd0e4cb1459fae6c451a9744c8f19",
+      "sha256": "91cca0303366a84d051cdba69058390d94a530c304ffd9115aae8f504c090cbc",
       "input_sha256": [
         "378a39a7f6f794be2f1023a5f995571c800884f2bf713932041b6de95e8ba82a"
       ]
     },
     "web/package.json": {
       "kind": "scoped",
-      "sha256": "3f3dfce01888a9173d70f0d71fbe4913f0a24c8421945234051b96f85414d573",
+      "sha256": "e7a2b6528e21ba5124cd8bae46c599ec2ec6547d496c5807b9e3ddcadacef473",
       "input_sha256": [
         "e1eac2b7292a948fdb5225921486a94225c1235a06b1c4e67ef5da2a91a051dc"
       ]
