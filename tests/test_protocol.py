@@ -118,7 +118,7 @@ async def test_console_drives_a_live_colony_mission_end_to_end(server, tmp_path,
     for raw in ("   ", None):
         await socket_.send(json.dumps({"v": 1, "type": "command", "id": "empty", "data": {"type": "objective.submit", "text": raw}}))
         rejected = await frames_until(socket_, lambda f, _: f["type"] == "command.result")
-        assert rejected[-1]["data"] == {"requestId": "empty", "ok": False, "error": "请输入任务目标。"}
+        assert rejected[-1]["data"] == {"requestId": "empty", "ok": False, "error": "Enter a task objective."}
         frames += rejected
 
     # commands fail clearly until a model and an authorization exist

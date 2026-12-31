@@ -29,14 +29,14 @@ async def check(owner, data_dir):
     grant = store.create(
         "grants",
         GrantCreate(
-            name="连接核验 · 本地检索", tools=["web.search", "web.read", *names], allow_private_network=True
+            name="Connection check · Local search", tools=["web.search", "web.read", *names], allow_private_network=True
         ).model_dump(),
         user,
     )
     task = runtime.create_task(
         user,
         TaskCreate(
-            title="连接核验 · 本地搜索栈",
+            title="Connection check · Local search stack",
             goal="Manual retrieval verification without model execution",
             grant_id=grant["id"],
         ),
@@ -84,7 +84,7 @@ async def check(owner, data_dir):
         await run(
             "chinese-search",
             "web.search",
-            {"query": "国务院 人工智能 行动 意见", "domains": ["gov.cn"], "max_results": 3},
+            {"query": "Python documentation tutorial", "domains": ["docs.python.org"], "max_results": 3},
         )
         report = {"checked_at": time.time(), "task_id": task["id"], "model_calls": 0, "checks": checks}
         target = PROJECT / ".hive/integrations/search-stack/verification.json"

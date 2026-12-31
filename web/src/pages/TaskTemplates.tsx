@@ -39,14 +39,14 @@ export function TaskTemplates({
       <section className="template-intro">
         <Layers3 size={32} />
         <div>
-          <h2>把成熟方法变成可复用的任务</h2>
+          <h2>Reuse a proven method</h2>
           <p>
-            定义目标、参数、验收和输出契约。每次运行选择自己的授权与模型，工蜂仍按任务需要动态协作。
+            Define objectives, parameters, acceptance criteria and the output contract. Select a grant and model for each run. Workers collaborate as needed.
           </p>
         </div>
         <button className="primary" onClick={() => setEditing(null)}>
           <Plus size={16} />
-          新建模板
+          New template
         </button>
       </section>
       {error && (
@@ -64,8 +64,8 @@ export function TaskTemplates({
               <div className="template-card-top">
                 <Layers3 size={23} />
                 <span>
-                  版本 {item.version} ·{" "}
-                  {item.scope === "team" ? "团队共享" : "私有"}
+                  Version {item.version} ·{" "}
+                  {item.scope === "team" ? "Team" : "Private"}
                 </span>
               </div>
               <h3>{item.name}</h3>
@@ -74,23 +74,23 @@ export function TaskTemplates({
                 <span>{modes[item.mode as keyof typeof modes]}</span>
                 <span>
                   {Object.keys(item.input_schema?.properties || {}).length}{" "}
-                  个参数
+                   parameters
                 </span>
-                <span>{item.acceptance?.length || 0} 项验收</span>
+                <span>{item.acceptance?.length || 0} criteria</span>
               </div>
               <div className="template-card-actions">
                 <button className="primary" onClick={() => setRunning(item)}>
                   <Play size={14} />
-                  使用模板
+                  Use template
                 </button>
                 <button
                   className="icon-button"
-                  aria-label={`复制模板 ${item.name}`}
+                  aria-label={`Duplicate ${item.name}`}
                   onClick={() =>
                     setEditing({
                       ...item,
                       id: undefined,
-                      name: `${item.name} · 副本`,
+                      name: `${item.name} · Copy`,
                       scope: "private",
                     })
                   }
@@ -101,18 +101,18 @@ export function TaskTemplates({
                   <>
                     <button
                       className="icon-button"
-                      aria-label={`编辑模板 ${item.name}`}
+                      aria-label={`Edit template ${item.name}`}
                       onClick={() => setEditing(item)}
                     >
                       <Settings2 size={15} />
                     </button>
                     <button
                       className="icon-button danger"
-                      aria-label={`删除模板 ${item.name}`}
+                      aria-label={`Delete template ${item.name}`}
                       onClick={async () => {
                         if (
                           !window.confirm(
-                            `删除模板「${item.name}」？已创建任务会保留其版本。`,
+                            `Delete template “${item.name}”? Existing tasks keep their version.`,
                           )
                         )
                           return;
@@ -138,8 +138,8 @@ export function TaskTemplates({
       {!items.length && (
         <div className="content-empty">
           <Layers3 size={36} />
-          <h3>模板由你的工作方法定义</h3>
-          <p>创建参数化目标，或在任务详情中选择“保存为模板”。</p>
+          <h3>Build a library of reusable tasks</h3>
+          <p>Create a parameterized objective or choose “Save as template” in task details.</p>
         </div>
       )}
       {editing !== undefined && (
@@ -187,7 +187,7 @@ export function TemplateForm({
     JSON.stringify(
       item?.input_schema || {
         type: "object",
-        properties: { subject: { type: "string", title: "任务主题" } },
+        properties: { subject: { type: "string", title: "Task topic" } },
         required: ["subject"],
         additionalProperties: false,
       },
@@ -205,7 +205,7 @@ export function TemplateForm({
     [error, setError] = useState("");
   return (
     <Modal
-      title={item?.id ? "编辑任务模板" : "新建任务模板"}
+      title={item?.id ? "Edit task template" : "New task template"}
       close={close}
       busy={busy}
     >
@@ -232,7 +232,7 @@ export function TemplateForm({
           } catch (error) {
             setError(
               error instanceof SyntaxError
-                ? "参数或输出契约的 JSON 格式不正确。"
+                ? "Invalid JSON for the parameters or output contract."
                 : (error as Error).message,
             );
           } finally {
@@ -241,7 +241,7 @@ export function TemplateForm({
         }}
       >
         <label>
-          模板名称
+          Template name
           <input
             value={fields.name}
             required
@@ -252,7 +252,7 @@ export function TemplateForm({
           />
         </label>
         <label>
-          用途说明
+          Purpose
           <textarea
             value={fields.description}
             onChange={(event) =>
@@ -261,7 +261,7 @@ export function TemplateForm({
           />
         </label>
         <label>
-          目标模板
+          Objective template
           <textarea
             rows={5}
             value={fields.prompt}
@@ -269,15 +269,15 @@ export function TemplateForm({
             onChange={(event) =>
               setFields({ ...fields, prompt: event.target.value })
             }
-            placeholder="例如：围绕 {{subject}} 完成分析，并引用证据。"
+            placeholder="e.g. Analyze &#123;&#123;subject&#125;&#125; and cite supporting evidence."
           />
           <span className="field-hint">
-            使用 {"{{参数名}}"} 引用参数，也支持嵌套路径 {"{{customer.name}}"}。
+            Use {"{{parameter}}"} to insert a parameter. Nested paths are supported. {"{{customer.name}}"}.
           </span>
         </label>
         <div className="form-grid">
           <label>
-            执行模式
+            Execution mode
             <select
               value={fields.mode}
               onChange={(event) =>
@@ -292,20 +292,20 @@ export function TemplateForm({
             </select>
           </label>
           <label>
-            可见范围
+            Visibility
             <select
               value={fields.scope}
               onChange={(event) =>
                 setFields({ ...fields, scope: event.target.value })
               }
             >
-              <option value="private">仅自己</option>
-              <option value="team">团队共享</option>
+              <option value="private">Only me</option>
+              <option value="team">Team</option>
             </select>
           </label>
         </div>
         <label>
-          参数 JSON Schema
+          Parameter JSON Schema
           <textarea
             className="code-input"
             rows={7}
@@ -315,14 +315,14 @@ export function TemplateForm({
           />
         </label>
         <label>
-          验收条件（每行一项）
+          Acceptance criteria (one per line)
           <textarea
             value={acceptance}
             onChange={(event) => setAcceptance(event.target.value)}
           />
         </label>
         <label>
-          输出 JSON Schema
+          Output JSON Schema
           <textarea
             className="code-input"
             rows={3}
@@ -337,7 +337,7 @@ export function TemplateForm({
           </p>
         )}
         <button className="primary" disabled={busy}>
-          {busy ? "保存中…" : "保存模板"}
+          {busy ? "Saving…" : "Save template"}
         </button>
       </form>
     </Modal>
@@ -408,7 +408,7 @@ function TemplateRunner({
     return parameters;
   }
   return (
-    <Modal title={`使用模板 · ${item.name}`} close={close} busy={busy}>
+    <Modal title={`Use template · ${item.name}`} close={close} busy={busy}>
       <form
         onSubmit={async (event) => {
           event.preventDefault();
@@ -434,7 +434,7 @@ function TemplateRunner({
         }}
       >
         <p className="field-hint">
-          运行会保留模板版本 {item.version}，修改模板不会改变已创建任务。
+          This run keeps template version {item.version}. Later edits will not affect existing tasks.
         </p>
         {Object.entries(properties).map(([name, raw]) => {
           const field = raw as Entity;
@@ -469,7 +469,7 @@ function TemplateRunner({
                         setPreview(null);
                       }}
                     >
-                      <option value="">请选择</option>
+                      <option value="">Select</option>
                       {field.enum.map((value: unknown) => (
                         <option key={String(value)} value={String(value)}>
                           {String(value)}
@@ -505,13 +505,13 @@ function TemplateRunner({
         })}
         <div className="form-grid">
           <label>
-            执行授权
+            Authorizations
             <select
               value={grant}
               required
               onChange={(event) => setGrant(event.target.value)}
             >
-              <option value="">请选择授权</option>
+              <option value="">Choose a grant</option>
               {grants.map((grant) => (
                 <option key={grant.id} value={grant.id}>
                   {grant.name}
@@ -520,12 +520,12 @@ function TemplateRunner({
             </select>
           </label>
           <label>
-            模型服务
+            Model provider
             <select
               value={provider}
               onChange={(event) => setProvider(event.target.value)}
             >
-              <option value="auto">自动选择可用模型</option>
+              <option value="auto">Choose an available model</option>
               {providers
                 .filter((provider) => provider.enabled !== false)
                 .map((provider) => (
@@ -563,7 +563,7 @@ function TemplateRunner({
             }
           }}
         >
-          预览任务目标
+          Preview objective
         </button>
         {preview && (
           <pre className="template-preview">
@@ -578,7 +578,7 @@ function TemplateRunner({
           </p>
         )}
         <button className="primary" disabled={busy || !grant}>
-          {busy ? "准备任务中…" : "创建并运行任务"}
+          {busy ? "Preparing task…" : "Create and run"}
         </button>
       </form>
     </Modal>

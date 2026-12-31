@@ -5,19 +5,19 @@ import { statuses } from "../config";
 
 export function Badge({ value, reason }: { value: string; reason?: string }) {
   const reasons: Record<string, string> = {
-    capability: "等待执行能力",
-    permission: "等待授权",
-    user_input: "等待补充信息",
-    external_write: "待核对操作结果",
-    dependency: "等待受阻子任务",
-    execution_budget: "执行额度已用尽",
-    provider: "模型连接待修复",
-    execution_error: "执行异常待处理",
+    capability: "Waiting for a capability",
+    permission: "Awaiting access",
+    user_input: "Awaiting input",
+    external_write: "Check outcome",
+    dependency: "Waiting for blocked tasks",
+    execution_budget: "Budget exhausted",
+    provider: "Connection needs attention",
+    execution_error: "Action required",
   };
   return (
     <span className={`badge status-${value}`}>
       <span />
-      {(value === "cancelled" && reason === "replanned" && "已被新方案替代") ||
+      {(value === "cancelled" && reason === "replanned" && "Superseded") ||
         (value === "blocked" && reason && reasons[reason]) ||
         statuses[value] ||
         value}
@@ -118,7 +118,7 @@ export function Modal({
           <button
             className="icon-button"
             onClick={close}
-            aria-label="关闭对话框"
+            aria-label="Close dialog"
             disabled={busy}
           >
             <X />

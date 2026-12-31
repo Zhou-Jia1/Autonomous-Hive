@@ -7,7 +7,7 @@ import { useHub } from '../state/hub';
 import { watchPrivateViewReset } from '../state/viewBoundary';
 import { CASTE_META, CASTE_ORDER, fmtMs, fmtNum } from './format';
 import { Icon } from './Icon';
-import { agentName, TASK_LABEL } from '../i18n/zh';
+import { countLabel, agentName, TASK_LABEL } from '../i18n/en';
 
 const LOG_WINDOW = 150_000;
 const MATRIX_WINDOW = 60_000;
@@ -96,7 +96,7 @@ export function Deck() {
   const open = useUi((s) => s.deckOpen);
   const toggle = useUi((s) => s.toggleDeck);
   return (
-    <section className={`deck ${open ? 'open' : 'compact'}`} aria-label="蜂群运行监测">
+    <section className={`deck ${open ? 'open' : 'compact'}`} aria-label="Colony telemetry">
       {open && <FlightLog />}
       {open && <CommsMatrix />}
       <Pulse onToggle={toggle} open={open} />
@@ -145,7 +145,11 @@ function FlightLog() {
         x.lineTo(gx, H - bottom + 2);
         x.stroke();
         x.textAlign = s === 0 ? 'right' : 'center';
-        x.fillText(s === 0 ? '现在' : `−${s}秒`, gx, H - 1);
+        // Keep the grid at 30 seconds but thin the labels in a narrow deck.
+      const every = span >= 215 ? 30 : span >= 104 ? 60 : 150;
+      if (s === 0 || (s % every === 0 && span >= 42)) {
+        x.fillText(s === 0 ? 'Now' : `−${s}s`, gx, H - 1);
+      }
       }
 
       // caste bands + labels
@@ -162,7 +166,7 @@ function FlightLog() {
           x.textAlign = 'right';
           x.textBaseline = 'middle';
           x.font = '500 9.5px "Space Grotesk", sans-serif';
-          x.fillText(caste === 'orchestrator' ? "协调" : CASTE_META[caste].label, gutter - 11, y0 + (n * lh) / 2);
+          x.fillText(caste === 'orchestrator' ? "Orch." : CASTE_META[caste].label, gutter - 11, y0 + (n * lh) / 2);
         }
         i += n;
       }
@@ -258,8 +262,8 @@ function FlightLog() {
   return (
     <div className="deck-panel log">
       <header>
-        <h3>执行时间线</h3>
-        <span className="mono">全部工蜂 · 最近 2.5 分钟</span>
+        <h3>Flight log</h3>
+        <span className="mono">150s</span>
       </header>
       <div className="deck-canvas">
         <canvas
@@ -271,7 +275,7 @@ function FlightLog() {
             if (hit) useUi.getState().select(hit.id);
           }}
           role="img"
-          aria-label="最近两分半内各工蜂的任务时间线"
+          aria-label="Timeline of tasks per agent over the last two and a half minutes"
         />
         {tip && <DeckTip tip={tip} />}
       </div>
@@ -365,14 +369,14 @@ function CommsMatrix() {
     const from = agentName(hive.agents[g.lanes[row]]?.name ?? g.lanes[row]);
     const to = agentName(hive.agents[g.lanes[col]]?.name ?? g.lanes[col]);
     const v = g.counts.get(row * n + col) ?? 0;
-    setTip({ x: px, y: py, text: `${from} → ${to} · 最近 60 秒内 ${v} 条通信` });
+    setTip({ x: px, y: py, text: `${from} → ${to} · Last 60s ${countLabel(v, 'message')}` });
   };
 
   return (
     <div className="deck-panel matrix">
       <header>
-        <h3>通信矩阵</h3>
-        <span className="mono">发送方 ↓ 接收方 →</span>
+        <h3>Comms</h3>
+        <span className="mono">from ↓ to →</span>
       </header>
       <div className="deck-canvas">
         <canvas
@@ -387,7 +391,7 @@ function CommsMatrix() {
             if (g.lanes[row]) useUi.getState().select(g.lanes[row]);
           }}
           role="img"
-          aria-label="最近一分钟工蜂之间的通信矩阵"
+          aria-label="Matrix of messages between agents in the last minute"
         />
         {tip && <DeckTip tip={tip} />}
       </div>
@@ -410,8 +414,8 @@ function Pulse({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
     <div className="deck-panel pulse-panel">
       <header>
-        <h3>运行脉搏</h3>
-        <button className="mini-btn" onClick={onToggle} title={open ? "收起监测面板（B）" : "展开监测面板（B）"} aria-label={open ? "收起监测面板" : "展开监测面板"}>
+        <h3>Pulse</h3>
+        <button className="mini-btn" onClick={onToggle} title={open ? "Collapse deck (B)" : "Expand deck (B)"} aria-label={open ? "Collapse deck" : "Expand deck"}>
           <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />
         </button>
       </header>
@@ -419,25 +423,22 @@ function Pulse({ open, onToggle }: { open: boolean; onToggle: () => void }) {
         <div className="pulse-legend">
           <span className="lg tp">
             <i />
-            
-            吞吐量 <b className="mono">{last ? last.throughputPerMin.toFixed(1) : '—'}</b>
-            <small>/分钟</small>
+            Throughput <b className="mono">{last ? last.throughputPerMin.toFixed(1) : '—'}</b>
+            <small>/min</small>
           </span>
           <span className="lg tk">
             <i />
-            
-            Token 用量 <b className="mono">{last ? fmtNum(last.tokensPerSec) : '—'}</b>
-            <small>/秒</small>
+            Tokens <b className="mono">{last ? fmtNum(last.tokensPerSec) : '—'}</b>
+            <small>/s</small>
           </span>
           <span className="lg q">
             <i />
-            
-            排队数 <b className="mono">{last ? last.queueDepth : '—'}</b>
+            Queue <b className="mono">{last ? last.queueDepth : '—'}</b>
             <small />
           </span>
         </div>
         <div className="deck-canvas">
-          <canvas ref={ref} role="img" aria-label="最近三分钟的吞吐量、Token 速率和排队深度" />
+          <canvas ref={ref} role="img" aria-label="Throughput, token rate and queue depth over the last three minutes" />
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { countLabel } from '../i18n/en';
 import { useMemo, useState } from 'react';
 import { objectiveView, type ObjectiveView } from '../state/reducer';
 import { useHub } from '../state/hub';
@@ -7,16 +8,16 @@ import { PHASE_LABEL, fmtMs } from './format';
 import { Icon } from './Icon';
 
 const STAGE_LABEL: Record<ObjectiveView['stage'], string> = {
-  queued: "排队中",
-  paused: "已暂停",
-  blocked: "受阻",
-  waiting: "等待中",
-  planning: "规划中",
-  running: "执行中",
-  review: "评审中",
-  done: "已完成",
-  failed: "失败",
-  cancelled: "已取消",
+  queued: "Queued",
+  paused: "Paused",
+  blocked: "Blocked",
+  waiting: "Waiting",
+  planning: "Planning",
+  running: "Running",
+  review: "In review",
+  done: "Completed",
+  failed: "Failed",
+  cancelled: "Cancelled",
 };
 
 export function ObjectivesPanel() {
@@ -36,15 +37,15 @@ export function ObjectivesPanel() {
   const queued = views.filter(v => v.stage === 'queued').length;
 
   return (
-    <section className="panel objectives" aria-label="任务目标">
+    <section className="panel objectives" aria-label="Objectives">
       <header className="panel-head">
         <h2>
           
-          任务目标 <span className="count mono">{active} 活跃{queued > 0 && ` · ${queued} 排队`}</span>
+          Objectives <span className="count mono">{active} active{queued > 0 && ` · ${queued} queued`}</span>
         </h2>
-        {reportsAvailable && views.some(v => v.root.sourceKind !== 'native_task') && <a className="mini-btn text" href="/legacy/report.html" target="_blank" rel="noopener">报告中心 ↗</a>}
+        {reportsAvailable && views.some(v => v.root.sourceKind !== 'native_task') && <a className="mini-btn text" href="/legacy/report.html" target="_blank" rel="noopener">Reports ↗</a>}
         <button className="mini-btn text" onClick={() => open('command')}>
-          <Icon name="plus" size={13} />  新建
+          <Icon name="plus" size={13} />  New
         </button>
       </header>
       <div className="panel-body scroll">
@@ -54,12 +55,12 @@ export function ObjectivesPanel() {
         {!views.length && (
           <div className="empty block">
             
-            暂无任务目标。{' '}
+            No objectives yet.{' '}
             <button className="link" onClick={() => open('command')}>
               
-              向蜂巢提交一个目标
-            </button>。
-            {reportsAvailable && <a className="link" href="/legacy/report.html?demo=replay" target="_blank" rel="noopener">查看复盘示例 ↗</a>}
+              Give the colony one
+            </button>.
+            {reportsAvailable && <a className="link" href="/legacy/report.html?demo=replay" target="_blank" rel="noopener">Try replay ↗</a>}
           </div>
         )}
       </div>
@@ -91,22 +92,22 @@ function ObjectiveCard({ view, now }: { view: ObjectiveView; now: number }) {
         {cancellable && !isNative &&
           (confirm ? (
             <span className="confirm">
-              <button className="mini-btn danger text" onClick={() => void hub.command({ type: 'task.cancel', taskId: root.id }, "目标已取消")}>
+              <button className="mini-btn danger text" onClick={() => void hub.command({ type: 'task.cancel', taskId: root.id }, "Objective cancelled")}>
                 
-                确认取消
+                Cancel it
               </button>
               <button className="mini-btn text" onClick={() => setConfirm(false)}>
                 
-                继续保留
+                Keep
               </button>
             </span>
           ) : (
-            <button className="mini-btn" title="取消目标" aria-label="取消目标" onClick={() => setConfirm(true)}>
+            <button className="mini-btn" title="Cancel objective" aria-label="Cancel objective" onClick={() => setConfirm(true)}>
               <Icon name="close" size={13} />
             </button>
           ))}
       </div>
-      {!isNative && (phases.length > 0 || stage === 'planning') && <div className="phase-bar" aria-label={`${view.total} 个子任务中已有 ${view.done} 个结束`}>
+      {!isNative && (phases.length > 0 || stage === 'planning') && <div className="phase-bar" aria-label={`${countLabel(view.total, 'subtask')}, ${view.done} finished`}>
         {phases.length ? (
           phases.map((p) => (
             <span key={p.index} className={`phase c-${p.caste}`} title={`${PHASE_LABEL[p.caste]} · ${p.done}/${p.total}`}>
@@ -121,18 +122,18 @@ function ObjectiveCard({ view, now }: { view: ObjectiveView; now: number }) {
       </div>}
       <div className="objective-meta mono">
         <span className={`stage-chip st-${stage}`}>{isNative ? root.sourceStatus ?? root.status : STAGE_LABEL[stage]}</span>
-        {isNative ? <span>{root.sourceEngine ?? '原生任务'}</span> : phases.length > 0 && <span>{live && current ? PHASE_LABEL[current.caste] : `${view.done}/${view.total}`}</span>}
+        {isNative ? <span>{root.sourceEngine ?? 'Native task'}</span> : phases.length > 0 && <span>{live && current ? PHASE_LABEL[current.caste] : `${view.done}/${view.total}`}</span>}
         <span className="grow" />
         <span>{fmtMs(elapsed)}</span>
       </div>
       {reportsAvailable && !isNative && <div className="objective-actions">
-        {stage === 'done' && <a className="mini-btn text report-link" href={`/legacy/report.html?task=${encodeURIComponent(root.id)}`} target="_blank" rel="noopener">查看报告 ↗</a>}
-        <a className="mini-btn text" href={'/legacy/report.html?replay=' + encodeURIComponent(root.id)} target="_blank" rel="noopener">任务复盘 ↗</a>
-        <a className="mini-btn text" href={`/legacy/?task=${encodeURIComponent(root.id)}`} target="_blank" rel="noopener">任务详情</a>
+        {stage === 'done' && <a className="mini-btn text report-link" href={`/legacy/report.html?task=${encodeURIComponent(root.id)}`} target="_blank" rel="noopener">View report ↗</a>}
+        <a className="mini-btn text" href={'/legacy/report.html?replay=' + encodeURIComponent(root.id)} target="_blank" rel="noopener">Replay ↗</a>
+        <a className="mini-btn text" href={`/legacy/?task=${encodeURIComponent(root.id)}`} target="_blank" rel="noopener">Task details</a>
       </div>}
       {reportsAvailable && isNative && <div className="objective-actions">
-        <a className="mini-btn text" href="/work-screen/" target="_blank" rel="noopener">工作详情 ↗</a>
-        {root.assignee && agents[root.assignee] && <button className="mini-btn text" onClick={() => select(root.assignee!)}>查看工蜂</button>}
+        <a className="mini-btn text" href="/work-screen/" target="_blank" rel="noopener">Work details ↗</a>
+        {root.assignee && agents[root.assignee] && <button className="mini-btn text" onClick={() => select(root.assignee!)}>View worker</button>}
       </div>}
       {expanded && (
         <ul className="subtasks">
@@ -149,7 +150,7 @@ function ObjectiveCard({ view, now }: { view: ObjectiveView; now: number }) {
                     {a.id}
                   </button>
                 ) : (
-                  <span className="dim mono">{t.status === 'queued' ? '排队中' : '—'}</span>
+                  <span className="dim mono">{t.status === 'queued' ? 'Queued' : '—'}</span>
                 )}
                 <span className="mini-progress" aria-hidden="true">
                   <i style={{ width: `${Math.round((t.status === 'done' ? 1 : t.progress) * 100)}%` }} />
@@ -157,7 +158,7 @@ function ObjectiveCard({ view, now }: { view: ObjectiveView; now: number }) {
               </li>
             );
           })}
-          {!view.subtasks.length && <li className="empty">{stage === 'queued' ? '等待执行器领取任务' : stage === 'planning' ? '协调蜂正在规划…' : '暂无派生任务'}</li>}
+          {!view.subtasks.length && <li className="empty">{stage === 'queued' ? 'Waiting for a worker' : stage === 'planning' ? 'The orchestrator is planning…' : 'No subtasks'}</li>}
         </ul>
       )}
     </article>

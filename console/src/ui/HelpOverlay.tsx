@@ -5,21 +5,21 @@ import { CASTE_META, CASTE_ORDER } from './format';
 import { Icon } from './Icon';
 
 const KEYS: [string, string][] = [
-  ["K 或 /", "新建目标或打开命令面板"],
-  ['T', "视觉设置"],
-  ['S', "系统设置，仅用于真实后端"],
-  ['D', "开启或关闭自动运镜"],
-  ['0', "显示完整蜂群"],
-  ['+  −', "缩放"],
-  ["拖拽 · 右键拖拽 · 滚轮", "旋转 · 平移 · 缩放（3D）"],
-  ["单击 · 双击", "查看或定位工蜂"],
-  ['[  ]', "显示或隐藏左右面板"],
-  ['B', "展开或收起运行监测面板"],
-  ['H', "隐藏界面，进入纯净视图"],
-  ['空格', "暂停模拟"],
-  ['M', "开启或关闭提示音"],
-  ['F', "全屏"],
-  ['Esc', "关闭或取消选择"],
+  ["K or /", "New objective / command palette"],
+  ['T', "View settings"],
+  ...(import.meta.env.MODE === 'offline' ? [] : [['S', 'Hive setup (live backend only)'] as [string, string]]),
+  ['D', "Auto director on / off"],
+  ['0', "Fit colony in view"],
+  ['+  −', "Zoom"],
+  ["Drag · right-drag · wheel", "Orbit · pan · zoom (3D)"],
+  ["Click · double-click", "Inspect / focus an agent"],
+  ['[  ]', "Toggle left / right panels"],
+  ['B', "Expand / collapse the telemetry deck"],
+  ['H', "Hide interface (clean view)"],
+  ['Space', "Pause simulation"],
+  ['M', "Sonification on / off"],
+  ['F', "Full screen"],
+  ['Esc', "Close / deselect"],
 ];
 
 export function HelpOverlay() {
@@ -27,19 +27,19 @@ export function HelpOverlay() {
   const info = useHive((s) => s.connection.info);
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="help" role="dialog" aria-modal="true" aria-label="帮助">
+      <div className="help" role="dialog" aria-modal="true" aria-label="Help">
         <header className="drawer-head">
           <div>
             <h2>{BRAND.name}</h2>
             <p className="dim small">{BRAND.tagline}</p>
           </div>
-          <button className="icon-btn" onClick={close} aria-label="关闭帮助" autoFocus>
+          <button className="icon-btn" onClick={close} aria-label="Close help" autoFocus>
             <Icon name="close" />
           </button>
         </header>
         <div className="help-grid">
           <section>
-            <h3>快捷键</h3>
+            <h3>Shortcuts</h3>
             <dl className="keys">
               {KEYS.map(([k, d]) => (
                 <div key={k}>
@@ -54,10 +54,9 @@ export function HelpOverlay() {
             </dl>
           </section>
           <section>
-            <h3>如何查看蜂巢</h3>
+            <h3>Reading the comb</h3>
             <p className="small">
-              
-              每个六边形代表一只工蜂。协调蜂位于中心，其他工蜂按分工分布。工蜂工作时蜂房会发光，并随任务进度 <b>从底部逐渐填满</b>  。蜂房之间的光迹表示通信，底部的热力痕迹表示最近发生工作的区域。
+              Each hexagon represents one agent. The orchestrator sits at the center, surrounded by agents grouped by role. An active cell glows and <b>fills from the bottom</b> as the task progresses. Trails between cells represent messages. Warm areas show recent activity.
             </p>
             <ul className="castes">
               {CASTE_ORDER.map((c) => (
@@ -68,15 +67,13 @@ export function HelpOverlay() {
                 </li>
               ))}
             </ul>
-            <h3>数据来源</h3>
+            <h3>Data source</h3>
             <p className="small">
-              
-              已连接： <b>{info?.label ?? '—'}</b>。顶部标记始终说明当前是模拟数据还是真实数据。可使用 <code>?source=ws&amp;url=wss://host/hive</code>  连接支持 Hive Protocol v1 的集群。
+              Connected to <b>{info?.label ?? '—'}</b>. The badge in the top bar always says whether data is simulated or live. {import.meta.env.MODE === 'offline' ? 'Download the full release to run live tasks.' : <>Use <code>?source=ws&amp;url=wss://host/hive</code> to connect a cluster using Hive Protocol v1.</>}
             </p>
-            <h3>关于</h3>
+            <h3>About</h3>
             <p className="small dim">
-              
-              采用原创设计与代码，Space Grotesk 和 IBM Plex Mono 字体按 SIL 开放字体许可随本地资源提供，不请求第三方字体服务。提示音由浏览器合成，默认关闭。
+              Original design and code. Fonts: Space Grotesk and IBM Plex Mono (SIL Open Font License), bundled locally — no third-party requests. Sound is synthesized in the browser and is off by default.
             </p>
           </section>
         </div>

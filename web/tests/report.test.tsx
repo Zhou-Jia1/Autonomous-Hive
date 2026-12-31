@@ -6,7 +6,7 @@ import { currentReports, downloadName, fieldLabel, preferredReport, reportMarkdo
 import type { ReportArtifact, ReportTask } from '../src/report/model';
 
 const artifact = (id: string, status='verified', extra: Partial<ReportArtifact>={}): ReportArtifact => ({
-  id, status, task_id:'task-1', summary:'研究结论与适用边界', output:{title:'交付报告',analysis:'完整正文'}, goal_version:1, ...extra,
+  id, status, task_id:'task-1', summary:'Research conclusions and limits', output:{title:'Delivery report',analysis:'Full text'}, goal_version:1, ...extra,
 });
 const task = (artifacts: ReportArtifact[], extra: Partial<ReportTask>={}): ReportTask => ({
   id:'task-1', title:'用户任务', status:'completed', goal_version:1, artifacts, ...extra,
@@ -25,25 +25,25 @@ describe('report selection',()=>{
   });
   it('shows unverified output explicitly as a draft',()=>{
     const html=renderToStaticMarkup(<TaskReport task={task([artifact('draft','schema_validated')])} fullPage/>);
-    expect(html).toContain('待验证草稿');
-    expect(html).toContain('尚未通过独立验证');
-    expect(html).not.toContain('已验证成果');
+    expect(html).toContain('Unverified draft');
+    expect(html).toContain('awaiting independent verification');
+    expect(html).not.toContain('Verified result');
   });
   it('keeps missing reports distinct from a finished report',()=>{
     const html=renderToStaticMarkup(<TaskReport task={task([])} fullPage/>);
-    expect(html).toContain('尚无可阅读的报告');
-    expect(html).not.toContain('下载 Markdown');
+    expect(html).toContain('No report yet');
+    expect(html).not.toContain('Download Markdown');
   });
 });
 
 describe('readable report content',()=>{
   it('renders sections, comparison tables and source citations',()=>{
     const html=renderToStaticMarkup(<ReportContent artifactId="accepted" output={{
-      title:'报告标题', analysis:'明确的结论。[1]', comparison:[{dimension:'服务',value:0},{dimension:'成本',value:20}],
-      sources:[{id:'[1]',title:'官方原文',url:'https://example.org/source',evidence:['receipt-1']}],
+      title:'Report title', analysis:'A clear conclusion. [1]', comparison:[{dimension:'Service',value:0},{dimension:'Cost',value:20}],
+      sources:[{id:'[1]',title:'Primary source',url:'https://example.org/source',evidence:['receipt-1']}],
     }}/>);
     expect(html).toContain('<table>');
-    expect(html).toContain('<th>维度</th>');
+    expect(html).toContain('<th>Dimension</th>');
     expect(html).toContain('href="#source-accepted-sources-1"');
     expect(html).toContain('id="source-accepted-sources-1"');
     expect(html).toContain('href="https://example.org/source"');
@@ -60,25 +60,25 @@ describe('readable report content',()=>{
     expect(html).not.toContain('href="javascript:');
   });
   it('preserves unknown fields, false and zero in nested data',()=>{
-    const html=renderToStaticMarkup(<ReportContent artifactId="generic" output={{custom_domain:{available:false,count:0},observations:[['保留的嵌套值'],null]}}/>);
+    const html=renderToStaticMarkup(<ReportContent artifactId="generic" output={{custom_domain:{available:false,count:0},observations:[['Preserved nested value'],null]}}/>);
     expect(html).toContain('custom domain');
-    expect(html).toContain('保留的嵌套值');
-    expect(html).toContain('否');
+    expect(html).toContain('Preserved nested value');
+    expect(html).toContain('No');
     expect(html).toContain('>0<');
   });
   it('prefers field titles from the output contract',()=>{
-    expect(fieldLabel('custom_key',{properties:{custom_key:{title:'专业领域结论'}}})).toBe('专业领域结论');
+    expect(fieldLabel('custom_key',{properties:{custom_key:{title:'Domain findings'}}})).toBe('Domain findings');
   });
 });
 
 describe('report exports and links',()=>{
   it('exports the complete output and provenance without a context-size truncation',()=>{
-    const a=artifact('accepted','verified',{output:{title:'长报告',analysis:'正文'.repeat(12000),sources:[{url:'https://example.org/source'}]},evidence:['receipt-1']});
+    const a=artifact('accepted','verified',{output:{title:'Long report',analysis:'Body'.repeat(12000),sources:[{url:'https://example.org/source'}]},evidence:['receipt-1']});
     const md=reportMarkdown(task([a]),a);
-    expect(md).toContain('正文'.repeat(12000));
+    expect(md).toContain('Body'.repeat(12000));
     expect(md).toContain('https://example.org/source');
     expect(md).toContain('receipt-1');
-    expect(md).toContain('成果状态：已验证成果');
+    expect(md).toContain('Artifact status: Verified result');
   });
   it('permits only HTTP source links and creates usable filenames',()=>{
     for(const url of ['javascript:alert(1)','data:text/html,<script>','file:///secret','/private']) expect(safeUrl(url)).toBeNull();

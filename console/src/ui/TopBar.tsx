@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { BRAND } from '../config/brand';
+import { BRAND, OFFLINE, PROJECT, RELEASE } from '../config/brand';
 import type { MetricPoint } from '../state/reducer';
 import { useAccount } from '../state/account';
 import { useHive, useUi } from '../state/stores';
@@ -7,47 +7,51 @@ import { BrandMark } from './CasteGlyph';
 import { fmtMs, fmtNum, fmtPct } from './format';
 import { Icon } from './Icon';
 import { stage, toggleFullscreen } from './stageApi';
-import { systemText } from '../i18n/zh';
+import { systemText } from '../i18n/en';
 
 export function TopBar() {
   const cluster = useHive((s) => s.hive.cluster);
+  const clusterLabel = cluster ? `${cluster.name}${cluster.region ? ` · ${systemText(cluster.region)}` : ''}` : "no cluster";
   const view = useHive((s) => s.hive.view);
   const toggle = useUi((s) => s.toggle);
   const open = useUi((s) => s.open);
   return (
     <header className="topbar">
       <div className="brand">
-        <BrandMark />
+        {OFFLINE ? <a className="demo-home" href="#home" aria-label="Back to demo home">← Home</a> : <BrandMark />}
         <div className="brand-text">
           <span className="wordmark">{BRAND.wordmark}</span>
-          <span className="cluster mono">
-            {cluster ? `${cluster.name}${cluster.region ? ` · ${systemText(cluster.region)}` : ''}` : "未连接蜂巢"}
-          </span>
-          {view && !view.complete && <span className="cluster mono" title="视图窗口，不限制后台执行数量">
-            视图窗口：工蜂 {view.agentShown}/{view.agentTotal} · 任务 {view.taskShown}/{view.taskTotal} · 不限制后台执行数量
+          <span className="cluster mono" title={clusterLabel}>{clusterLabel}</span>
+          {view && !view.complete && <span className="cluster mono" title="Display only. No limit on background work.">
+            In view: workers {view.agentShown}/{view.agentTotal} · Tasks {view.taskShown}/{view.taskTotal} · No limit on background work
           </span>}
         </div>
         <DataBadge />
       </div>
       <Kpis />
       <div className="actions">
-        <a className="btn hide-sm" href="/legacy/" title="打开蜂巢原版工作空间">工作空间</a>
-        <a className="btn hide-sm" href="/work-screen/" title="查看蜂群工作与交付">工作大屏</a>
-        <button className="btn primary" onClick={() => open('command')} title="向蜂巢提交目标（K）">
+        {OFFLINE ? <>
+          <a className="btn hide-sm" href={PROJECT} target="_blank" rel="noopener">GitHub ↗</a>
+          <a className="btn hide-sm" href={RELEASE} target="_blank" rel="noopener">Run locally ↗</a>
+        </> : <>
+          <a className="btn hide-sm" href="/legacy/" title="Open the Hive workspace">Workspace</a>
+          <a className="btn hide-sm" href="/work-screen/" title="Monitor progress and results">Work screen</a>
+        </>}
+        <button className="btn primary" onClick={() => open('command')} title="Give the colony an objective (K)">
           <Icon name="spark" size={16} />
-          <span className="label">新建目标</span>
+          <span className="label">{OFFLINE ? 'Simulate' : 'New objective'}</span>
           <kbd>K</kbd>
         </button>
         <SetupButton />
         <SimToggle />
         <SoundToggle />
-        <button className="icon-btn hide-sm" onClick={() => toggle('studio')} title="调整界面与视觉效果（T）" aria-label="打开视觉设置">
+        <button className="icon-btn hide-sm" onClick={() => toggle('studio')} title="Studio: tune the visuals (T)" aria-label="Open studio">
           <Icon name="sliders" />
         </button>
-        <button className="icon-btn hide-sm" onClick={() => toggle('help')} title="快捷键与图例（?）" aria-label="帮助">
+        <button className="icon-btn hide-sm" onClick={() => toggle('help')} title="Shortcuts & legend (?)" aria-label="Help">
           <Icon name="help" />
         </button>
-        <button className="icon-btn hide-sm" onClick={toggleFullscreen} title="全屏（F）" aria-label="全屏">
+        <button className="icon-btn hide-sm" onClick={toggleFullscreen} title="Full screen (F)" aria-label="Full screen">
           <Icon name="expand" />
         </button>
       </div>
@@ -65,28 +69,28 @@ export function DataBadge() {
   let title: string;
   if (conn.status === 'connecting' || conn.status === 'idle') {
     cls += ' wait';
-    text = "正在连接";
-    title = `正在连接 ${conn.info?.label ?? "数据源"}…`;
+    text = "Connecting";
+    title = `Connecting to ${conn.info?.label ?? "data source"}…`;
   } else if (conn.status === 'reconnecting') {
     cls += ' wait';
-    text = "正在重连";
-    title = conn.detail ?? "连接已断开，正在重试";
+    text = "Reconnecting";
+    title = conn.detail ?? "Connection lost — retrying";
   } else if (conn.status === 'error' && effective !== 'simulated') {
     cls += ' err';
-    text = "连接异常";
-    title = conn.detail ?? "数据源报告异常";
+    text = "Connection error";
+    title = conn.detail ?? "The data source reported an error";
   } else if (effective === 'simulated') {
     cls += ' sim';
-    text = "模拟数据";
-    title = "当前数值和事件均由内置模拟器生成。可通过 ?source=ws&url=wss://… 连接真实集群。";
+    text = "Simulated data";
+    title = OFFLINE ? 'Local simulation. No model calls or external actions.' : 'This view uses the built-in simulator.';
   } else if (effective === 'replay') {
     cls += ' replay';
-    text = "回放";
-    title = "历史会话回放";
+    text = "Replay";
+    title = "Recorded session playback";
   } else {
     cls += ' live';
-    text = "实时";
-    title = `实时连接： ${conn.info?.label ?? 'cluster'}`;
+    text = "Live";
+    title = `Connected to ${conn.info?.label ?? 'cluster'}`;
   }
   const [first, ...rest] = text.split(' ');
   return (
@@ -103,13 +107,13 @@ function Kpis() {
   const history = useHive((s) => s.hive.history);
   if (!m) return <div className="kpis" />;
   return (
-    <div className="kpis" aria-label="集群运行指标">
-      <Kpi label="活跃工蜂" value={`${m.activeAgents}`} unit={`/ ${m.totalAgents}`} series={history} pick={(p) => p.activeAgents} />
-      <Kpi label="执行中" value={`${m.tasksInFlight}`} unit={`排队 ${m.queueDepth}`} series={history} pick={(p) => p.tasksInFlight} />
-      <Kpi label="吞吐量" value={m.throughputPerMin.toFixed(1)} unit="/分钟" series={history} pick={(p) => p.throughputPerMin} />
-      <Kpi label="P95 延迟" value={fmtMs(m.latencyP95Ms)} series={history} pick={(p) => p.latencyP95Ms} />
-      <Kpi label="Token 用量" value={fmtNum(m.tokensPerSec)} unit="/秒" series={history} pick={(p) => p.tokensPerSec} />
-      <Kpi label="错误率" value={fmtPct(m.errorRate)} series={history} pick={(p) => p.errorRate} alert={m.errorRate > 0.15} />
+    <div className="kpis" aria-label="Cluster metrics">
+      <Kpi label="Active agents" value={`${m.activeAgents}`} unit={`/ ${m.totalAgents}`} series={history} pick={(p) => p.activeAgents} />
+      <Kpi label="Running" value={`${m.tasksInFlight}`} unit={`${m.queueDepth} queued`} series={history} pick={(p) => p.tasksInFlight} />
+      <Kpi label="Throughput" value={m.throughputPerMin.toFixed(1)} unit="/min" series={history} pick={(p) => p.throughputPerMin} />
+      <Kpi label="Latency p95" value={fmtMs(m.latencyP95Ms)} series={history} pick={(p) => p.latencyP95Ms} />
+      <Kpi label="Tokens" value={fmtNum(m.tokensPerSec)} unit="/s" series={history} pick={(p) => p.tokensPerSec} />
+      <Kpi label="Errors" value={fmtPct(m.errorRate)} series={history} pick={(p) => p.errorRate} alert={m.errorRate > 0.15} />
     </div>
   );
 }
@@ -125,7 +129,7 @@ const Kpi = memo(function Kpi(props: {
   return (
     <div className={`kpi ${props.alert ? 'alert' : ''}`}>
       <span className="kpi-label">{props.label}</span>
-      <span className="kpi-value mono">
+      <span className="kpi-value mono" title={[props.value, props.unit].filter(Boolean).join(' ')}>
         {props.value}
         {props.unit && <small>{props.unit}</small>}
       </span>
@@ -155,9 +159,9 @@ function SetupButton() {
   const toggle = useUi((s) => s.toggle);
   if (api === undefined || !signedIn) return null;
   return (
-    <button className="icon-btn wide hide-sm" onClick={() => toggle('setup')} title="系统设置：模型、授权、蜂群和账户（S）">
+    <button className="icon-btn wide hide-sm" onClick={() => toggle('setup')} title="Hive setup: model, authorization, colony, account (S)" aria-label="Settings">
       <Icon name="power" size={16} />
-      <span>系统设置</span>
+      <span>Settings</span>
     </button>
   );
 }
@@ -172,8 +176,8 @@ function SimToggle() {
       className={`icon-btn hide-sm ${paused ? 'on' : ''}`}
       onClick={() => set(!paused)}
       aria-pressed={paused}
-      title={paused ? "继续模拟（空格）" : "暂停模拟（空格）"}
-      aria-label={paused ? "继续模拟" : "暂停模拟"}
+      title={paused ? "Resume simulation (Space)" : "Pause simulation (Space)"}
+      aria-label={paused ? "Resume simulation" : "Pause simulation"}
     >
       <Icon name={paused ? 'play' : 'pause'} />
     </button>
@@ -187,8 +191,8 @@ export function SoundToggle() {
       className={`icon-btn hide-sm ${on ? 'on' : ''}`}
       onClick={() => void toggleSound()}
       aria-pressed={on}
-      title={on ? "关闭提示音（M）" : "开启提示音（M）"}
-      aria-label={on ? "关闭提示音" : "开启提示音"}
+      title={on ? "Mute sonification (M)" : "Enable sonification (M)"}
+      aria-label={on ? "Mute sonification" : "Enable sonification"}
     >
       <Icon name={on ? 'soundOn' : 'soundOff'} />
     </button>
@@ -205,7 +209,7 @@ export async function toggleSound() {
       await stage.sonifier?.enable();
     } catch {
       ui.setSetting('sound', false);
-      ui.toast("当前浏览器不支持提示音", 'warn');
+      ui.toast("Audio is not available in this browser", 'warn');
     }
   } else stage.sonifier?.disable();
 }

@@ -1,6 +1,6 @@
 # Feature and code index
 
-[Home](../README.en.md) · [Screenshots](tour.en.md) · [简体中文](features.md) · [v0.1.0 guide (37 entries)](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip)
+[Home](../README.md) · [Screenshots](tour.md) · [简体中文](features.zh-CN.md) · [Offline guide](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-visual-guide.zip)
 
 Follow 42 tasks and mechanisms to their UI, implementation or tests. Each reference opens a file in this repository. External models, search engines and Docker executors need separate configuration.
 
@@ -14,7 +14,7 @@ Follow 42 tasks and mechanisms to their UI, implementation or tests. Each refere
 | **Worker navigation** | Click a node to return to a contribution or filter by worker and event type.<br>[Map](../web/src/replay/SwarmMap.tsx) · [Timeline](../web/src/replay/Timeline.tsx) |
 | **Compare proposals** | See what changed, follow independent reviews for each version and wait for the recorded verdict.<br>[Review](../web/src/replay/ReviewPanel.tsx) · [Tests](../web/src/replay/model.test.ts) |
 | **Save a replay card** | Export a 1600 × 900 PNG at the current step in your browser.<br>[Export](../web/src/replay/SaveCard.tsx) · [Example](images/replay-en.png) |
-| **Offline rehearsal** | Play, pause, scrub and change speed or language in a 13-step example.<br>[Guide](replay.en.md) · [Builder](../web/scripts/build-replay.mjs) · [Runtime test](../tests/test_mission_replay.py) |
+| **Offline rehearsal** | Play, pause, scrub and change speed or language in a 13-step example.<br>[Guide](replay.md) · [Builder](../web/scripts/build-replay.mjs) · [Runtime test](../tests/test_mission_replay.py) |
 
 ## Observation and review
 
@@ -85,4 +85,4 @@ Follow 42 tasks and mechanisms to their UI, implementation or tests. Each refere
 
 ---
 
-[Local rehearsal](../README.en.md#quick-start) · [Runtime](runtime.md) · [Contributing](../CONTRIBUTING.md) · [Security reports](../SECURITY.md)
+[Local rehearsal](rehearsal.md) · [Runtime](runtime.md) · [Contributing](../CONTRIBUTING.md) · [Security reports](../SECURITY.md)

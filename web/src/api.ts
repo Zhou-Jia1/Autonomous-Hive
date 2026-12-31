@@ -15,7 +15,7 @@ export function bindWorkspaceViewer(userId: string, changed: () => void) {
 }
 
 function checkViewer(expected?: Viewer) {
-  if (expected && expected !== viewer) throw new DOMException("工作区已切换。", "AbortError");
+  if (expected && expected !== viewer) throw new DOMException("Workspace changed.", "AbortError");
 }
 
 /** Apply the same identity check to JSON, file downloads and document previews. */
@@ -32,9 +32,9 @@ export async function workspaceFetch(path: string, options: RequestInit = {}) {
   if (expected && response.status === 409) {
     const fault = await response.clone().json().catch(() => null);
     checkViewer(expected);
-    if (fault?.error?.code === "SESSION_CHANGED" || fault?.detail === "当前登录账号已更换，请刷新工作区。") {
+    if (fault?.error?.code === "SESSION_CHANGED" || fault?.detail === "Your account changed. Reload the workspace.") {
       expected.changed();
-      throw new ApiRequestError("登录账号已更换，请重新登录。", 409, "SESSION_CHANGED");
+      throw new ApiRequestError("Your account changed. Sign in again.", 409, "SESSION_CHANGED");
     }
   }
   return response;
@@ -64,11 +64,11 @@ export async function api<T = Entity>(
           ? data.detail
               .map(
                 (issue: Entity) =>
-                  `${(issue.loc || []).filter((part: string) => part !== "body").join(".")}: ${issue.msg || "字段不正确"}`,
+                  `${(issue.loc || []).filter((part: string) => part !== "body").join(".")}: ${issue.msg || "Invalid field"}`,
               )
-              .join("；")
+              .join(". ")
           : data.error?.message || data.message || "";
-    throw new ApiRequestError(detail || `请求失败 (${response.status})`, response.status,
+    throw new ApiRequestError(detail || `Request failed (${response.status})`, response.status,
       typeof data.error?.code === "string" ? data.error.code : undefined);
   }
   return data;
@@ -84,7 +84,7 @@ export async function finishTaskInputs(
       files.length > 20 ||
       files.reduce((size, file) => size + file.size, 0) > 200_000_000
     )
-      throw new Error("每次任务最多 20 个附件，总大小最多 200 MB。");
+      throw new Error("Up to 20 attachments and 200 MB in total per task.");
     for (const file of files) {
       const data = new FormData();
       data.append("file", file);
@@ -92,14 +92,14 @@ export async function finishTaskInputs(
     }
     return await post(`/tasks/${task.id}/control`, { action: "resume" });
   } catch (error) {
-    let status = "任务已保留为暂停状态，可在任务详情中处理";
+    let status = "The task is paused. Open its details to continue.";
     try {
       await post(`/tasks/${task.id}/control`, { action: "cancel" });
-      status = "任务已取消，可重新提交";
+      status = "The task was cancelled. You can submit it again.";
     } catch {
       /* Keep the staging task visible if the network is unavailable. */
     }
-    throw new Error(`附件准备未完成，${status}：${(error as Error).message}`);
+    throw new Error(`Attachments are not ready. ${status}: ${(error as Error).message}`);
   }
 }
 
@@ -116,7 +116,7 @@ export function post<T = Entity>(
 }
 
 export function number(value: number | undefined): string {
-  return new Intl.NumberFormat("zh-CN", {
+  return new Intl.NumberFormat("en-US", {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(value || 0);
@@ -126,9 +126,10 @@ export function date(value: string | number | undefined): string {
   if (!value) return "—";
   return new Date(
     typeof value === "number" ? value * 1000 : value,
-  ).toLocaleString("zh-CN", {
+  ).toLocaleString("en-US", {
     month: "2-digit",
     day: "2-digit",
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
   });

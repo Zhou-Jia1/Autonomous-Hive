@@ -103,7 +103,7 @@ class Runtime:
         from hive.access import admit_record
         admit_record("tasks", task)
         if task.get("tenant_id", principal.tenant_id) != principal.tenant_id:
-            raise AccessError("不能跨团队继续执行任务。")
+            raise AccessError("A task cannot continue across teams.")
     def create_task(self, principal, request, guard=None, **extra):
         from hive.task_creation import initial_task_record
 
@@ -115,7 +115,7 @@ class Runtime:
                 # Verifiers and recovery workers must not regain a parent's removed tools.
                 requested = extra.get("tool_scope")
                 if requested is not None and not set(requested).issubset(parent["tool_scope"]):
-                    raise AccessError("派生工蜂不能扩大父任务的工具范围。")
+                    raise AccessError("A child worker cannot expand its parent's tool scope.")
                 extra["tool_scope"] = parent["tool_scope"] if requested is None else requested
 
         data = request.model_dump(exclude={"scope"}) if isinstance(request, TaskCreate) else dict(request)
@@ -175,7 +175,7 @@ class Runtime:
                 return {
                     "status": "cancelled",
                     "cancellation_kind": "user",
-                    "cancellation_reason": "用户取消任务。",
+                    "cancellation_reason": "Task cancelled by user.",
                     "lease_epoch": task["lease_epoch"] + 1,
                     "lease_until": 0,
                 }
@@ -402,7 +402,7 @@ class Runtime:
     def claim(self, principal, task_id):
         def change(task):
             if self._draining or (self._tasks_only and not eligible(task)):
-                raise ConflictError("节点正在退出或不接收此类任务")
+                raise ConflictError("Node shutting down or not accepting this task type")
             check_target(task, self.worker_id, time.time())
             if task["status"] not in {"queued", "running"} or task.get("lease_until", 0) > time.time():
                 raise ConflictError("Task is already owned")
@@ -436,7 +436,7 @@ class Runtime:
         self._admit_native(principal, task)
         current_principal = self.store.principal(principal.user_id)
         if current_principal.identity_version != principal.identity_version:
-            raise AccessError("工蜂的登录身份已变更。")
+            raise AccessError("The worker's account changed.")
         principal = current_principal
 
         def change(current):
@@ -445,7 +445,7 @@ class Runtime:
             if current.get("lease_owner") and (
                 current["lease_owner"] != self.worker_id or current["lease_until"] <= time.time()
             ):
-                raise ConflictError("任务租约已过期或不属于当前节点")
+                raise ConflictError("Task lease expired or belongs to another node")
             if current.get("handoff_to") and "lease_until" in changes:
                 return {**changes, "handoff_until": max(time.time(), changes["lease_until"] or 0) + TRANSFER_WINDOW}
             return changes
@@ -1355,7 +1355,7 @@ class Runtime:
         return self.create_task(
             principal,
             TaskCreate(
-                title=f"验证 · {task['title']}"[:200],
+                title=f"Verify · {task['title']}"[:200],
                 goal=contract["goal"],
                 mode=contract["mode"],
                 scope=task["scope"],
@@ -1433,7 +1433,7 @@ class Runtime:
                 diagnostic = self.create_task(
                     principal,
                     TaskCreate(
-                        title=f"诊断 · {task['title']}"[:200],
+                        title=f"Diagnose · {task['title']}"[:200],
                         goal="Diagnose the supplied fault using authorized tools and available evidence. "
                         "Find the root cause, test an alternative method, and return a concrete recovery plan. "
                         "Distinguish confirmed causes from unknown historical details. If the original error "

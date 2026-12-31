@@ -6,7 +6,7 @@ import { useHive, useUi } from '../state/stores';
 import { CasteGlyph, StateHex } from './CasteGlyph';
 import { CASTE_META, CASTE_ORDER, STATE_LABEL } from './format';
 import { Icon } from './Icon';
-import { agentName } from '../i18n/zh';
+import { agentName } from '../i18n/en';
 
 type Filter = 'all' | 'active' | 'attention';
 const ACTIVE = new Set(['thinking', 'acting', 'waiting']);
@@ -35,18 +35,18 @@ export function ColonyPanel() {
   const attention = order.filter((id) => agents[id] && ATTENTION.has(agents[id].state)).length;
 
   return (
-    <section className="panel colony" aria-label="蜂群">
+    <section className="panel colony" aria-label="Colony">
       <header className="panel-head">
         <h2>
           
-          蜂群 <span className="count mono">{total}</span>
+          Colony <span className="count mono">{total}</span>
         </h2>
-        <div className="seg" role="tablist" aria-label="筛选工蜂">
+        <div className="seg" role="tablist" aria-label="Filter agents">
           {(
             [
-              ['all', "全部", total],
-              ['active', "工作中", active],
-              ['attention', "需要关注", attention],
+              ['all', "All", total],
+              ['active', "Busy", active],
+              ['attention', "Attention", attention],
             ] as const
           ).map(([k, l, n]) => (
             <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>
@@ -87,9 +87,9 @@ export function ColonyPanel() {
                   <button
                     className="mini-btn"
                     disabled={!canSpawn}
-                    title={`孵化 ${CASTE_META[caste].one.toLowerCase()}`}
-                    aria-label={`孵化 ${CASTE_META[caste].one.toLowerCase()}`}
-                    onClick={() => void hub.command({ type: 'agent.spawn', caste }, `已孵化${CASTE_META[caste].one}`)}
+                    title={`Spawn ${CASTE_META[caste].one.toLowerCase()}`}
+                    aria-label={`Spawn ${CASTE_META[caste].one.toLowerCase()}`}
+                    onClick={() => void hub.command({ type: 'agent.spawn', caste }, `Spawned ${CASTE_META[caste].one}`)}
                   >
                     <Icon name="plus" size={13} />
                   </button>
@@ -100,7 +100,7 @@ export function ColonyPanel() {
                   {shown.map((a) => (
                     <AgentRow key={a.id} agent={a} />
                   ))}
-                  {!shown.length && <li className="empty">{filter === 'active' ? '暂无工作中的工蜂' : '暂无需要关注的工蜂'}</li>}
+                  {!shown.length && <li className="empty">{filter === 'active' ? 'No active workers' : 'No workers need attention'}</li>}
                 </ul>
               )}
             </div>
@@ -125,11 +125,11 @@ const AgentRow = memo(function AgentRow({ agent }: { agent: AgentView }) {
         onFocus={() => highlight(agent.id)}
         onBlur={() => highlight(null)}
         aria-pressed={selected}
-        aria-label={`${agentName(agent.name)}，${agent.projection_restricted ? '视图受限' : STATE_LABEL[agent.state]}`}
+        aria-label={`${agentName(agent.name)}, ${agent.projection_restricted ? 'Limited view' : STATE_LABEL[agent.state]}`}
       >
         <StateHex state={agent.state} caste={agent.caste} />
         <span className="agent-name">{agentName(agent.name)}</span>
-        <span className="agent-state">{agent.projection_restricted ? '视图受限' : STATE_LABEL[agent.state]}</span>
+        <span className="agent-state">{agent.projection_restricted ? 'Limited view' : STATE_LABEL[agent.state]}</span>
         <span className="load" aria-hidden="true">
           <i style={{ width: `${Math.round(agent.load * 100)}%` }} />
         </span>

@@ -1,156 +1,181 @@
-<h1 align="center"><img src="docs/images/hive.svg" width="100%" alt="自主蜂巢 · Autonomous Hive"></h1>
+<h1 align="center"><img src="docs/images/hive.svg" width="100%" alt="Autonomous Hive · Open-source multi-agent runtime"></h1>
 
-<p align="center"><strong>给蜂巢一个目标，看工蜂如何分工、拿出证据、互相质疑，最后交付一份报告。</strong></p>
-
-<p align="center">
-  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-replay.zip"><b>下载任务复盘</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.2.0"><b>完整版 v0.2.0</b></a> &nbsp;·&nbsp;
-  <a href="README.en.md"><b>English</b></a><br>
-  <a href="docs/tour.md"><b>15 张界面实拍</b></a> &nbsp;·&nbsp;
-  <a href="docs/features.md"><b>42 项功能</b></a> &nbsp;·&nbsp;
-  <a href="#快速启动"><b>快速启动</b></a>
-</p>
-
-<a href="docs/images/alveary.png"><img src="docs/images/alveary.png" width="100%" alt="三维控制台中，工蜂正在调查社区文化之旅的交通方案"></a>
-
-<p align="center"><sub>Alveary 三维控制台 · 画面来自本机演练，脚本提供模型回答，调度、文件操作和评审由蜂巢后端执行。</sub></p>
-
-- **试一试工蜂协作**　[下载离线演示](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip)（1.2 MB），解压后打开 `Hive-demo.html`，点「验证蜂」查看分工与投票。浏览器模拟无需安装、登录或密钥。
-- **看大图、查功能**　[下载 v0.1.0 离线图解](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip)（5.3 MB），解压后打开 `Hive-guide.html`。15 张原图和 37 项功能可离线浏览、搜索，支持中英切换。
-- **处理自己的任务**　按 [快速启动](#快速启动) 运行完整版，配置模型和工具。蜂群任务可从任务卡、任务详情或报告中心打开复盘。
-
-## v0.2.0 · 一份省下 180 元的提案，为什么被退回？
-
-[下载复盘演练](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-replay.zip)，解压打开 `Hive-replay.html`。在第 9 步查看两个反对理由，点「查看修订版」对比方案，再到第 13 步保存复盘卡。全程无需账号、密钥或网络。[查看 13 步操作指南](docs/replay.md)
-
-<a href="docs/replay.md"><img src="docs/images/replay-zh.png" width="100%" alt="书展印刷任务的复盘卡。7 只工蜂参与，第二版解决了第一版遗漏的交期问题。"></a>
-
-安装完整版后，从登录页也能打开示例。自己的蜂群任务会读取真实黑板记录。复盘只读，不会再次调用模型。
-
-## 谁把第一版退了回来？
-
-> 规划一次社区文化之旅，比较交通安排并给出备选方案。
-
-同一场演练里，工蜂提出了交通方案，却漏掉了风险分析。**提案者不能给自己投票。** 其他工蜂给出反对理由，构建蜂补上风险说明，第二版才通过评审。[查看第二版通过时的画面](docs/images/revised.png) · [自己复现一次](docs/rehearsal.md)
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/images/vote.png"><img src="docs/images/vote.png" width="100%" alt="右侧的投票记录显示初稿因缺少风险分析被退回"></a><br>
-      <b>01 · 第一版没有通过</b><br>右侧「蜂巢动态」里能看到提案、反对票和原因。
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/images/worker.png"><img src="docs/images/worker.png" width="100%" alt="侦察蜂的近期活动中保留了反对理由"></a><br>
-      <b>02 · 点开投过票的工蜂</b><br>侦察蜂已结束工作，近期活动仍保留它的异议。
-    </td>
-  </tr>
-</table>
-
-## 从任务到交付
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/images/workspace.png"><img src="docs/images/workspace.png" width="100%" alt="工作空间的任务、模式、实时事件与工具入口"></a><br>
-      <b>工作空间</b><br>管理任务、执行流程、知识资料、模型和 MCP 连接。
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/images/overview.png"><img src="docs/images/overview.png" width="100%" alt="工作大屏汇总六次本地演练的可见任务、节点与已交付报告"></a><br>
-      <b>工作大屏</b><br>同时查看多个目标、协作节点、待处理事项和交付进度。
-    </td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/images/reports.png"><img src="docs/images/reports.png" width="100%" alt="报告中心按任务标题或摘要检索交付报告"></a><br>
-      <b>报告中心</b><br>按标题或摘要找到历史报告，任务结束后也能回来查看。
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/images/report.png"><img src="docs/images/report.png" width="100%" alt="观星夜演练报告显示已补充风险说明和多种导出方式"></a><br>
-      <b>报告与证据</b><br>检查原始数据，下载 Markdown 或网页版，也可以打印为 PDF。
-    </td>
-  </tr>
-</table>
-
-### 手机上也能跟进
-
-在右上角新建目标，切到「任务目标」跟进并行工作。完成后，直接从任务卡打开报告。下图为不同阶段的窄屏实拍。
+<p align="center"><strong>Give a team of AI agents one goal. Watch them gather evidence, challenge a draft and deliver a report.</strong></p>
 
 <p align="center">
-  <a href="docs/images/phone-new.png"><img src="docs/images/phone-new.png" width="30%" alt="窄屏命令面板，输入目标或添加附件"></a>
-  <a href="docs/images/phone-queue.png"><img src="docs/images/phone-queue.png" width="30%" alt="窄屏显示读书会和观星夜两项活动正在并行推进"></a>
-  <a href="docs/images/phone-done.png"><img src="docs/images/phone-done.png" width="30%" alt="窄屏已完成任务的查看报告按钮"></a>
+  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-offline-demo.zip"><b>Try the 3D demo</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-replay.zip"><b>Replay a decision</b></a> &nbsp;·&nbsp;
+  <a href="#quick-start"><b>Run locally</b></a> &nbsp;·&nbsp;
+  <a href="README.zh-CN.md"><b>简体中文</b></a>
 </p>
 
-[查看全部 15 张实拍](docs/tour.md) · [模型设置](docs/tour.md#连接模型) · [移动端](docs/tour.md#移动端) · [并行编码](docs/tour.md#并行编码)
+<a href="docs/tour.md"><img src="docs/images/en/demo.jpg" width="100%" alt="Alveary shows a simulated colony with a live task list, worker cells and a timeline of activity"></a>
 
-## 选一种运行方式
+<p align="center"><sub>Alveary · Offline simulation with synthetic activity. Select a worker to see its assignment.</sub></p>
 
-| 模式 | 什么时候用 |
+Autonomous Hive is a self-hosted Python runtime for multi-agent work. Workers claim tasks on a shared blackboard, attach evidence and review proposals. Open a finished mission to see **who objected, what changed and which version passed**.
+
+[24 screenshots](docs/tour.md) · [42 features and their source files](docs/features.md) · [Architecture](docs/runtime.md) · [Release v0.3.0](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.3.0)
+
+## Choose your first run
+
+| What you want to do | Download | After extracting |
+| --- | --- | --- |
+| Explore a simulated colony | [3D demo](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-offline-demo.zip) | Open `Hive-demo.html`, choose **Try the demo** and select a cell. |
+| Inspect a decision step by step | [Mission replay](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-replay.zip) | Open `Hive-replay.html` and jump to step 9. |
+| Search the illustrated guide | [Visual guide](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-visual-guide.zip) | Open `Hive-guide.html` to browse screenshots and features. |
+| Run your own tasks | [Hive with prebuilt UI](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-with-ui.zip) | Run `python scripts/start.py` and follow [Quick start](#quick-start). |
+
+The first three downloads work offline without an account or API key. The full runtime can use the [scripted local model](docs/rehearsal.md) or your own provider. The interface and docs open in English. The demo introduction, replay and visual guide also offer Chinese. Your own content stays in its original language.
+
+## Why did the cheaper printer lose?
+
+A book fair needs 600 guides in 48 hours. Printer A is ¥180 cheaper but takes 72 hours. Two workers catch the missed deadline. At step 9, read their objections. Select **View revision** to compare the bids. At step 13, see why the team picked B and save the decision as a PNG.
+
+<a href="docs/replay.md"><img src="docs/images/en/returned.jpg" width="100%" alt="At step 9 two reviewers object to a quote that would arrive 24 hours late"></a>
+
+[Compare proposals](docs/images/en/revision.jpg) · [See the recorded verdict](docs/images/en/approved.jpg) · [Read the final report](docs/images/en/report.jpg) · [Replay controls and API](docs/replay.md)
+
+## Who sent the draft back?
+
+> Plan a community trip. Compare two routes and include a backup plan.
+
+In this [local rehearsal](docs/rehearsal.md), a script supplies the model responses. Hive schedules the work, writes a local note and records the votes. The first proposal overlooks a risk. Its author cannot approve it. A Guard objects, a Builder revises the answer and the colony approves the new proposal.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/en/live-revision.jpg"><img src="docs/images/en/live-revision.jpg" width="100%" alt="A Guard objects to the draft while a Builder works on a replacement"></a><br>
+      <b>01 · Follow a rejected draft</b><br>The activity feed records the objection. The goal stays open.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/en/inspector.jpg"><img src="docs/images/en/inspector.jpg" width="100%" alt="The Guard's recent activity records an objection and a later approval"></a><br>
+      <b>02 · Inspect a worker</b><br>Open its recent activity to see how it voted on each proposal.
+    </td>
+  </tr>
+</table>
+
+## From a goal to a report
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/en/monitor.jpg"><img src="docs/images/en/monitor.jpg" width="100%" alt="A task and its file write are linked to a verified result"></a><br>
+      <b>Task graph</b><br>Trace an artifact back to the task and tool receipt that produced it.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/en/overview.jpg"><img src="docs/images/en/overview.jpg" width="100%" alt="Work screen showing the visible goals and their delivery status"></a><br>
+      <b>Work screen</b><br>Track open goals, active workers and completed deliveries.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/en/reports.jpg"><img src="docs/images/en/reports.jpg" width="100%" alt="Searchable report archive"></a><br>
+      <b>Report center</b><br>Search titles or summaries, then reopen a report or its replay.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/en/report.jpg"><img src="docs/images/en/report.jpg" width="100%" alt="Cost and delivery time for each printer in the book fair report"></a><br>
+      <b>Report and evidence</b><br>Review source data, download Markdown or HTML, or print to PDF.
+    </td>
+  </tr>
+</table>
+
+### Follow work on a phone
+
+Enter a goal with the gold button, tap **Objectives** to follow it and choose **View report** on a completed mission. These narrow browser views come from separate stages of the rehearsal.
+
+<p align="center">
+  <a href="docs/images/en/phone-new.jpg"><img src="docs/images/en/phone-new.jpg" width="30%" alt="Enter a goal and attach files"></a>
+  <a href="docs/images/en/phone-objectives.jpg"><img src="docs/images/en/phone-objectives.jpg" width="30%" alt="Open a completed task, report or replay"></a>
+  <a href="docs/images/en/phone-reports.jpg"><img src="docs/images/en/phone-reports.jpg" width="30%" alt="Find reports from a phone"></a>
+</p>
+
+[Connect a model](docs/tour.md#connect-a-model) · [Workspace](docs/tour.md#manage-work) · [Mobile views](docs/tour.md#mobile-views) · [Parallel coding](docs/tour.md#parallel-coding)
+
+## Choose how work proceeds
+
+| Mode | When to use it |
 | --- | --- |
-| **蜂群** `colony` | 需要多只工蜂分工和交叉复核。工蜂从共享黑板领取工作、提交证据、评审提案。三维控制台的文字目标默认走这里。 |
-| **蜂巢** `hive` | 问题范围还不清楚。根据已有证据和验收条件决定下一步，复杂工作可继续拆成子任务。 |
-| **编排** `orchestrated` | 步骤和顺序都很明确。系统依据计划和依赖关系执行已就绪的步骤。 |
-| **混合** `hybrid` | 既有固定流程，又有需要自主处理的环节。保留步骤依赖，在局部允许自主决策。普通任务 API 默认使用此模式。 |
+| `colony` | Several workers investigate, write and review. They claim open work on a shared blackboard. Text goals submitted in Alveary use this mode. |
+| `hive` | The scope becomes clearer as work proceeds. Each turn can generate actions or split work into child tasks based on evidence and acceptance criteria. |
+| `orchestrated` | The order of operations is known. The runtime follows the plan and executes steps when their dependencies are ready. |
+| `hybrid` | A fixed process includes an open problem. Dependencies stay in place while individual steps allow local decisions. This is the default for the ordinary task API. |
 
-蜂群有协调、侦察、采集、构建、验证和记忆 6 类起始分工。积压和空闲会影响名册规模，贡献反馈会改变工蜂接手不同工作的倾向。名册人数、活跃工蜂和同时发出的模型请求各有自己的计数。[了解分工与评审规则](docs/runtime.md)
+The roster starts with six roles. Orchestrators plan, Scouts investigate, Foragers gather evidence, Builders draft, Guards check proposals and Keepers record lessons. Backlog and idle time affect roster size. Feedback changes which work a worker tends to claim. Roster size, active workers and concurrent model calls are separate measurements. [Read the runtime notes](docs/runtime.md).
 
-## 还能做什么
+## Explore by task
 
-| 你想解决的问题 | 去哪里看 |
+| Question | Where to look |
 | --- | --- |
-| 一条结论来自哪份材料？ | [资料和证据](docs/features.md#资料和证据) 支持任务附件、知识片段引用、工具回执和原始成果核对 |
-| 怎样让下次少走弯路？ | [经验与复用](docs/features.md#经验与复用) 用经验卡记录适用条件和反馈，也可把任务保存为参数化模板 |
-| 如何选模型、核对费用？ | [模型与账单](docs/features.md#模型与账单) 支持模型发现、连接测试、路由预览和账单导入核对 |
-| 如何接入自己的工具？ | [工具与权限](docs/features.md#工具与权限) 可接入 MCP、OpenAPI 和自定义能力，按任务选择授权 |
-| 多个任务如何协同运行？ | [执行与恢复](docs/features.md#执行与恢复) 涵盖长期目标、执行流程、任务隔离、运行监测及检查点迁移 |
-| 想让工蜂并行改代码？ | [Swarm 编码](docs/swarm-integration.md) 在独立副本中规划、执行和验收，需要额外配置 Docker |
+| Which source supports this claim? | [Sources and evidence](docs/features.md#sources-and-evidence) covers attachments, cited passages, tool receipts and raw artifacts. |
+| How can I reuse good work? | [Memory and reuse](docs/features.md#memory-and-reuse) covers scoped experience cards and parameterized templates. |
+| Which model was selected and what did it cost? | [Models and billing](docs/features.md#models-and-billing) includes discovery, connection checks, routing previews and invoice matching. |
+| Can agents use my tools? | [Tools and permissions](docs/features.md#tools-and-permissions) covers MCP, OpenAPI, custom tools and grants. |
+| What happens when a worker stops? | [Execution and recovery](docs/features.md#execution-and-recovery) covers recurring goals, isolation, supervision and checkpoint handoff. |
+| Can I work on code? | [Swarm integration](docs/swarm-integration.md) runs on a separate copy and requires a configured Docker environment. |
 
-## 快速启动
+## Quick start
 
-[下载含界面完整版](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-with-ui.zip) · [下载源码](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-source.zip) · [核对下载文件](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/SHA256SUMS)
+[Download with prebuilt UI](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-with-ui.zip) · [Source ZIP](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-source.zip) · [Archive checksums](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/SHA256SUMS)
 
-准备 **Python 3.11+**，推荐 3.12。完整版已包含构建好的界面。从源码或 Git 克隆启动还需要 **Node.js 22.14+** 和 npm。首次安装需要下载依赖，已安装 uv 时启动器按锁文件同步。
+Use **Python 3.11+** (3.12 recommended). A source ZIP or Git checkout also needs **Node.js 22.14+** and npm. First launch installs dependencies. With uv installed, the launcher uses the frozen lockfile.
 
-1. 解压后进入含 `pyproject.toml` 的 `Hive` 目录，Windows 可双击 `Start-Hive.cmd`。也可在项目根目录运行以下命令。
+1. In the extracted `Hive` folder or the repository root, run the following command. On Windows, you can also double-click `Start-Hive.cmd`.
 
    ```sh
    python scripts/start.py
    ```
 
-2. 打开 [三维控制台](http://127.0.0.1:8000/console/)，创建账户。默认仅监听本机，数据保存在当前目录的 `.hive/`。端口冲突时可用 `python scripts/start.py --port 8080`，并相应修改链接中的端口。
-3. 按 <kbd>S</kbd> 进入系统设置。可先按 [本地演练](docs/rehearsal.md) 运行脚本模型，仅授权 `files.read` 和 `files.write`。处理自己的问题时，配置兼容 OpenAI 的模型及需要的工具授权。外部服务可能计费。
-4. 按 <kbd>K</kbd> 提交目标，单击蜂房看工蜂活动，双击定位。按 <kbd>D</kbd> 切换自动运镜，按 <kbd>T</kbd> 调整视图。任务完成后选择「查看报告」。
+2. Open [Alveary](http://127.0.0.1:8000/console/) and select **Create account** to create an account. The launcher listens on localhost and stores data in `.hive/`. To change the port, use `python scripts/start.py --port 8080` and adjust the links below.
+3. Press <kbd>S</kbd>. In **Model**, add an OpenAI-compatible model. In **Authorization**, grant only the tools the job needs. External providers may charge for requests. To rehearse with scripted responses, follow the instructions below instead.
+4. Press <kbd>K</kbd> to submit a goal. Click a cell to inspect a worker, or double-click to center it. <kbd>D</kbd> toggles camera tracking and <kbd>T</kbd> opens visual settings. Select **View report** on a finished task.
 
-**启动后的本机入口**　[三维控制台](http://127.0.0.1:8000/console/) · [工作空间](http://127.0.0.1:8000/legacy/) · [工作大屏](http://127.0.0.1:8000/work-screen/) · [报告中心](http://127.0.0.1:8000/report/) · [并行编码](http://127.0.0.1:8000/coding/) · [API 文档](http://127.0.0.1:8000/docs)
+<details>
+<summary><b>Run a local exercise without a paid model</b></summary>
 
-## 运行原理与开发
+Leave the first terminal running. In another terminal in the same directory, run one of the following commands.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/rehearsal_model.py --port 8010
+```
+
+```sh
+.venv/bin/python scripts/rehearsal_model.py --port 8010
+```
+
+In **Hive settings → Model**, enter `http://127.0.0.1:8010/v1`, model `rehearsal-scripted` and an arbitrary non-secret placeholder for the key. Use **Test connection** and **Save model**. In **Authorization**, create a grant with only `files.read` and `files.write`. Submit a text goal in Alveary, such as “Plan a stargazing night and include a weather contingency.” The script deliberately omits a risk in the first draft. Watch for objections, a revision and a final report. The fixture supports colony turns and connection tests only. Switch to your own provider for real questions.
+
+</details>
+
+**Local views after startup**
+
+[3D console](http://127.0.0.1:8000/console/) · [Workspace](http://127.0.0.1:8000/legacy/) · [Work screen](http://127.0.0.1:8000/work-screen/) · [Reports](http://127.0.0.1:8000/report/) · [Coding](http://127.0.0.1:8000/coding/) · [API](http://127.0.0.1:8000/docs)
+
+## How it works
 
 ```mermaid
 flowchart LR
-    A[目标与授权] --> B[(共享黑板)]
-    B --> C[工蜂领取工作]
-    C -->|证据和提案| B
-    B --> D{独立评审}
-    D -->|退回修订| B
-    D -->|通过| E[报告与证据]
-    E -.-> F[经验卡]
+    A[Goal and grant] --> B[(Blackboard)]
+    B --> C[Workers claim tasks]
+    C -->|Evidence and drafts| B
+    B --> D{Review}
+    D -->|Revise| B
+    D -->|Accept| E[Report]
+    E -.-> F[Experience]
     F -.-> C
 ```
 
-工蜂通过黑板共享结构化成果。控制台按当前身份显示操作、证据和评审意见，不展示工蜂的私有推理过程。经验卡按可见范围和适用条件检索，不更新模型权重。
+The blackboard holds structured contributions. The console shows permitted actions, evidence and review comments. Internal reasoning stays private. Experience cards are retrieved by scope and applicability. Model weights stay unchanged.
 
-[运行原理与排查](docs/runtime.md) · [蜂群设计](docs/COLONY.md) · [功能与源码索引](docs/features.md) · [可选检索服务](docs/local-search-stack.md) · [贡献指南](CONTRIBUTING.md) · [反馈问题](https://github.com/Zhou-Jia1/Autonomous-Hive/issues)
+[Runtime and troubleshooting](docs/runtime.md) · [Colony design](docs/COLONY.md) · [Feature and code index](docs/features.md) · [Optional search services](docs/local-search-stack.md) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Zhou-Jia1/Autonomous-Hive/issues)
 
 <details>
-<summary><b>源码核验、发行范围与许可证</b></summary>
+<summary><b>Verify the source and check the license</b></summary>
 
-开源内容包括原版 Python 运行时、Alveary 控制台和工作空间。企业业务套件、独立安全测试与助理产品、内部部署资料、运行数据库和凭据均不随包发布。可选服务需要单独部署。
+The public tree contains the original Python runtime, Alveary console and workspace. Separate enterprise, security testing and assistant products, deployment data, accounts and credentials are excluded. Optional services have their own setup.
 
-首次安装前，从 Git 克隆的目录运行 `python scripts/verify_release.py` 和 `git status --short`。从全新解压的原版 ZIP 运行 `python scripts/verify_release.py --strict`。`SOURCE_MAP.json` 记录来源类别，`SHA256SUMS` 记录文件摘要。旧版大屏离线演示另有清单，ZIP 摘要见 [发布页](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.1.0)。
+In a fresh Git clone, run `python scripts/verify_release.py` and `git status --short`. Use `python scripts/verify_release.py --strict` only on a freshly extracted runtime or source ZIP before installation. `SOURCE_MAP.json` records the provenance of each file. `SHA256SUMS` records its digest. The [release checksums](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/SHA256SUMS) cover all five ZIP downloads.
 
-原创部分采用 [Apache-2.0](LICENSE)。请同时阅读 [NOTICE](NOTICE)、[第三方声明](THIRD_PARTY.md) 和 [安全说明](SECURITY.md)。Swarm 集成保留其 [MIT 许可证](integrations/swarm/LICENSE)。
+Original material is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE), [third-party terms](THIRD_PARTY.md) and [security guidance](SECURITY.md). The Swarm integration retains its [MIT license](integrations/swarm/LICENSE).
 
 </details>

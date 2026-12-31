@@ -60,7 +60,7 @@ async def run_worker(data_dir, database_url, queues="general", drain_file=None):
         try:
             while not exiting.is_set() and not (drain_file and drain_file.exists()):
                 if getattr(store, "cluster", None) and store.cluster.fenced.is_set():
-                    raise RuntimeError("工作节点的集群租约已失效，请检查共享目录和数据库连接后重新启动")
+                    raise RuntimeError("The worker lost its cluster lease. Check shared storage and database connectivity before restarting.")
                 done, _ = await asyncio.wait([runtime.loop_task], timeout=0.25)
                 if done:
                     return runtime.loop_task.result()

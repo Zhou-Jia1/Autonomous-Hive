@@ -68,7 +68,7 @@ export class WebSocketTransport implements HiveTransport {
 
   constructor(options: WebSocketTransportOptions) {
     const url = new URL(options.url);
-    if (url.protocol !== 'ws:' && url.protocol !== 'wss:') throw new Error("WebSocket 地址必须使用 ws:// 或 wss://");
+    if (url.protocol !== 'ws:' && url.protocol !== 'wss:') throw new Error("WebSocket URL must use ws:// or wss://");
     this.opts = {
       ...DEFAULTS,
       ...options,
@@ -105,7 +105,7 @@ export class WebSocketTransport implements HiveTransport {
   private settlePending() {
     for (const [id, p] of this.pending) {
       clearTimeout(p.timer);
-      p.resolve({ requestId: id, ok: false, error: "连接已断开，命令结果尚未确认，请先核对任务状态。" });
+      p.resolve({ requestId: id, ok: false, error: "Disconnected before confirmation. Check the task before trying again." });
     }
     this.pending.clear();
   }
@@ -132,15 +132,15 @@ export class WebSocketTransport implements HiveTransport {
   send(raw: unknown): Promise<CommandResult> {
     const id = requestId();
     const parsed = Command.safeParse(raw);
-    if (!parsed.success) return Promise.resolve({ requestId: id, ok: false, error: "命令无效" });
+    if (!parsed.success) return Promise.resolve({ requestId: id, ok: false, error: "Invalid command" });
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      return Promise.resolve({ requestId: id, ok: false, error: "尚未连接集群" });
+      return Promise.resolve({ requestId: id, ok: false, error: "Not connected to the cluster" });
     }
-    if (this.awaitingSnapshot) return Promise.resolve({ requestId: id, ok: false, error: "正在同步蜂群，请稍后再试。" });
+    if (this.awaitingSnapshot) return Promise.resolve({ requestId: id, ok: false, error: "Synchronizing the colony. Try again shortly." });
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        resolve({ requestId: id, ok: false, error: "等待集群响应超时，请先核对任务状态。" });
+        resolve({ requestId: id, ok: false, error: "The cluster did not respond in time. Check the task before trying again." });
       }, this.opts.commandTimeoutMs);
       this.pending.set(id, { resolve, timer });
       this.write({ v: PROTOCOL_VERSION, type: 'command', id, data: parsed.data });
@@ -153,7 +153,7 @@ export class WebSocketTransport implements HiveTransport {
     this.clearTimers();
     this.status.emit(
       this.attempts ? 'reconnecting' : 'connecting',
-      this.attempts ? `正在重新连接：${this.info.label}（第 ${this.attempts} 次）` : this.info.label,
+      this.attempts ? `Reconnecting to ${this.info.label} (attempt ${this.attempts})` : this.info.label,
     );
     let ws: WebSocket;
     try {
@@ -166,7 +166,7 @@ export class WebSocketTransport implements HiveTransport {
     this.bumpIdle(); // Covers TCP setup and a stalled token provider as well.
     ws.onopen = () => { if (this.wanted && ws === this.ws) void this.handshake(ws); };
     ws.onmessage = (m) => { if (this.wanted && ws === this.ws) this.onMessage(m); };
-    ws.onerror = () => { if (this.wanted && ws === this.ws) this.status.emit('error', "连接异常"); };
+    ws.onerror = () => { if (this.wanted && ws === this.ws) this.status.emit('error', "Connection error"); };
     ws.onclose = (ev) => {
       if (this.ws !== ws) return;
       this.ws = null;
@@ -178,7 +178,7 @@ export class WebSocketTransport implements HiveTransport {
         this.lastErrorCode = ev.code === 4401 ? 'unauthorized' : 'forbidden';
         this.status.emit(
           'error',
-          ev.code === 4401 ? "请登录后查看蜂群" : "此页面未获准连接蜂巢",
+          ev.code === 4401 ? "Sign in to the hive to view this colony" : "This page is not allowed to connect to the hive",
         );
         return;
       }
@@ -228,7 +228,7 @@ export class WebSocketTransport implements HiveTransport {
     if (!parsed.success) {
       const env = (json ?? {}) as { v?: unknown; seq?: unknown; type?: unknown };
       if (env.v !== undefined && env.v !== PROTOCOL_VERSION) {
-        this.status.emit('error', `协议版本 v${String(env.v)} 不受支持，所需版本为 v${PROTOCOL_VERSION})`);
+        this.status.emit('error', `Protocol v${String(env.v)} is not supported (expected v${PROTOCOL_VERSION})`);
       } else if (!this.awaitingSnapshot && typeof env.seq === 'number' && env.seq > this.lastSeq &&
           (env.seq !== this.lastSeq + 1 || typeof env.type !== 'string' || Object.hasOwn(EventSchemas, env.type))) {
         this.resync();
@@ -292,7 +292,7 @@ export class WebSocketTransport implements HiveTransport {
     this.syncTimer = setTimeout(() => {
       if (this.ws === socket && this.awaitingSnapshot) socket.close(4000, 'snapshot timeout');
     }, this.opts.idleTimeoutMs);
-    this.status.emit(this.attempts ? 'reconnecting' : 'connecting', '正在同步蜂群数据');
+    this.status.emit(this.attempts ? 'reconnecting' : 'connecting', 'Synchronizing colony data');
   }
 
   private reject(reason: string) {
@@ -313,7 +313,7 @@ export class WebSocketTransport implements HiveTransport {
     if (!this.wanted) return;
     const base = Math.min(15_000, 500 * 2 ** this.attempts++);
     const delay = base * (0.6 + Math.random() * 0.8);
-    this.status.emit('reconnecting', `将在 ${Math.round(delay / 1000)} 秒后重试`);
+    this.status.emit('reconnecting', `Retrying in ${Math.round(delay / 1000)} seconds`);
     this.reconnectTimer = setTimeout(() => this.open(), delay);
   }
 

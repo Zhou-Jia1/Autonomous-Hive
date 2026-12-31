@@ -1,3 +1,4 @@
+import { countLabel } from '../count';
 import { useEffect, useState } from "react";
 import { Check, Plug, Plus, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { api, date, post } from "../api";
@@ -5,16 +6,16 @@ import type { Entity } from "../api";
 import { Modal } from "../components/ui";
 
 const stages: Record<string, string> = {
-  worker: "自主工蜂",
-  workflow: "流程步骤",
-  verifier: "验收工蜂",
-  diagnostic: "诊断工蜂",
+  worker: "Autonomous workers",
+  workflow: "Workflow steps",
+  verifier: "Reviewer",
+  diagnostic: "Diagnostic worker",
 };
 const modes: Record<string, string> = {
-  orchestrated: "编排",
-  hybrid: "混合",
-  hive: "蜂巢",
-  colony: "蜂群",
+  orchestrated: "Orchestrated",
+  hybrid: "Hybrid",
+  hive: "Hive",
+  colony: "Colony",
 };
 const transports: Record<string, string> = {
   streamable_http: "HTTP",
@@ -76,10 +77,10 @@ export function MCPSettings({
       );
       setNotice(
         discover
-          ? `测试通过，发现 ${result.tools.length} 个工具。请在长期授权中选择允许工蜂使用的工具。`
+          ? `Test passed. Found ${countLabel(result.tools.length, 'tool')}. Select the tools workers may use under Grants.`
           : remove
-            ? "MCP 服务已删除。"
-            : "MCP 设置已更新。",
+            ? "MCP server deleted."
+            : "MCP settings updated.",
       );
       refresh();
     } catch (error) {
@@ -94,9 +95,9 @@ export function MCPSettings({
       <div className="mcp-intro">
         <Plug size={23} />
         <div>
-          <strong>外部工具，按工蜂授权使用</strong>
+          <strong>External tools for your workers</strong>
           <p>
-            连接服务、测试并发现工具，再到长期授权中勾选。也可在工蜂详情中进一步收窄服务范围。
+            Connect a server, test it and select discovered tools under Grants. Narrow access further in each worker’s details.
           </p>
         </div>
       </div>
@@ -113,7 +114,7 @@ export function MCPSettings({
       <div className="mcp-grid">
         <button className="mcp-add" onClick={() => setEditing(null)}>
           <Plus size={30} />
-          <strong>添加 MCP</strong>
+          <strong>Add MCP server</strong>
           <span>Streamable HTTP · SSE · STDIO</span>
         </button>
         {servers.map((server) => {
@@ -138,7 +139,7 @@ export function MCPSettings({
                 </div>
                 <button
                   role="switch"
-                  aria-label={`启用 ${server.name}`}
+                  aria-label={`Enable ${server.name}`}
                   aria-checked={server.enabled}
                   className={`toggle-switch ${server.enabled ? "on" : ""}`}
                   disabled={!editable || !!busy}
@@ -148,13 +149,13 @@ export function MCPSettings({
                 </button>
               </div>
               <div className="mcp-tool-count">
-                <strong>{server.tools?.length || 0}</strong> 个已发现工具{" "}
+                <strong>{server.tools?.length || 0}</strong>  tools discovered{" "}
                 <span className={`mcp-health ${server.discovery_status}`}>
                   {server.discovery_status === "ready"
-                    ? "最近测试通过"
+                    ? "Last test passed"
                     : server.discovery_status === "error"
-                      ? "需要检查"
-                      : "尚未测试"}
+                      ? "Needs attention"
+                      : "Not tested"}
                 </span>
               </div>
               <p className="mcp-endpoint">
@@ -164,13 +165,13 @@ export function MCPSettings({
               </p>
               {server.retrieval && (
                 <p className="field-hint">
-                  联网路由 · 优先级 {server.retrieval.priority ?? 100}
-                  {server.retrieval.search_tool ? ` · 搜索 ${server.retrieval.search_tool}` : ""}
-                  {server.retrieval.read_tool ? ` · 阅读 ${server.retrieval.read_tool}` : ""}
+                  Web routing · Priority {server.retrieval.priority ?? 100}
+                  {server.retrieval.search_tool ? ` · Search ${server.retrieval.search_tool}` : ""}
+                  {server.retrieval.read_tool ? ` · Read ${server.retrieval.read_tool}` : ""}
                 </p>
               )}
               <div className="mcp-scope">
-                <small>执行模式</small>
+                <small>Execution mode</small>
                 <div>
                   {Object.entries(modes).map(([mode, label]) => (
                     <label key={mode}>
@@ -194,7 +195,7 @@ export function MCPSettings({
                 </div>
               </div>
               <div className="mcp-scope">
-                <small>向这些工蜂阶段开放</small>
+                <small>Available to these worker stages</small>
                 <div>
                   {Object.entries(stages).map(([stage, label]) => (
                     <label key={stage}>
@@ -219,7 +220,7 @@ export function MCPSettings({
               </div>
               {server.tools?.length > 0 && (
                 <details className="mcp-tool-list">
-                  <summary>工具目录与开放范围</summary>
+                  <summary>Tools and access</summary>
                   {server.tools.map((tool: Entity) => (
                     <label key={tool.name}>
                       <input
@@ -256,10 +257,10 @@ export function MCPSettings({
               <div className="mcp-card-footer">
                 <small>
                   {server.last_checked_at
-                    ? `上次检查 ${date(server.last_checked_at)}`
+                    ? `Last checked ${date(server.last_checked_at)}`
                     : server.transport === "stdio"
-                      ? "STDIO 需要 Docker 与预装服务镜像"
-                      : "支持私有或团队共享连接"}
+                      ? "STDIO requires Docker and an image with the server installed"
+                      : "Supports private and shared connections"}
                 </small>
                 {editable && (
                   <div>
@@ -269,11 +270,11 @@ export function MCPSettings({
                       onClick={() => action(server, undefined, true)}
                     >
                       <RefreshCw size={14} />
-                      {busy === server.id ? "处理中…" : "测试并获取工具"}
+                      {busy === server.id ? "Processing…" : "Test and discover"}
                     </button>
                     <button
                       className="icon-button"
-                      aria-label={`编辑 ${server.name}`}
+                      aria-label={`Edit ${server.name}`}
                       disabled={!!busy}
                       onClick={() => setEditing(server)}
                     >
@@ -281,12 +282,12 @@ export function MCPSettings({
                     </button>
                     <button
                       className="icon-button danger"
-                      aria-label={`删除 ${server.name}`}
+                      aria-label={`Delete ${server.name}`}
                       disabled={!!busy}
                       onClick={() => {
                         if (
                           window.confirm(
-                            `删除 MCP 服务「${server.name}」？已有调用回执将保留。`,
+                            `Delete MCP server “${server.name}”? Existing call receipts will be retained.`,
                           )
                         )
                           action(server, undefined, false, true);
@@ -307,7 +308,7 @@ export function MCPSettings({
           close={() => setEditing(undefined)}
           done={() => {
             setEditing(undefined);
-            setNotice("连接已保存，点击“测试并获取工具”以发现工具。");
+            setNotice("Connection saved. Select “Test and discover” to list tools.");
             refresh();
           }}
         />
@@ -377,7 +378,7 @@ function MCPForm({
     } catch (error) {
       setError(
         error instanceof SyntaxError
-          ? "启动参数、请求头或环境变量的 JSON 格式不正确。"
+          ? "Invalid JSON in arguments, headers or environment variables."
           : (error as Error).message,
       );
     } finally {
@@ -386,7 +387,7 @@ function MCPForm({
   }
   return (
     <Modal
-      title={item ? "编辑 MCP 服务" : "添加 MCP 服务"}
+      title={item ? "Edit MCP server" : "Add MCP server"}
       close={close}
       busy={busy}
     >
@@ -399,73 +400,70 @@ function MCPForm({
               ? { search_tool: "search", read_tool: "read_page", priority: 100 }
               : null)}
           />
-          将此服务接入工蜂的联网搜索与阅读
+          Use this server for web search and reading
         </label>
         {fields.retrieval && (
           <fieldset className="retrieval-config">
-            <legend>结构化检索路由</legend>
+            <legend>Structured retrieval</legend>
             <label>
-              搜索工具名称
+              Search tool name
               <input value={fields.retrieval.search_tool || ""}
                 placeholder="search"
                 onChange={(event) => set("retrieval", { ...fields.retrieval, search_tool: event.target.value })} />
             </label>
             <label>
-              正文阅读工具名称
+              Reader tool name
               <input value={fields.retrieval.read_tool || ""}
                 placeholder="read_page"
                 onChange={(event) => set("retrieval", { ...fields.retrieval, read_tool: event.target.value })} />
             </label>
             <label>
-              路由优先级（数值越小越优先）
+              Routing priority (lower first)
               <input type="number" min="0" max="10000"
                 value={fields.retrieval.priority ?? 100}
                 onChange={(event) => set("retrieval", { ...fields.retrieval, priority: event.target.value })} />
             </label>
             <p className="field-hint">
-              工具须返回 structuredContent：搜索提供 results 列表，阅读提供完整 content 正文。
-              请先测试并发现工具，再在长期授权中勾选这些工具；本地服务还需要允许内网连接。
-              工蜂和上级任务的 MCP 范围仍然生效。失败会自动尝试其他已授权入口。
+              Tools must return structuredContent with a results array for searches or the full content string for reading. Test the connection, then select tools under Grants. Local servers need private network access. Worker and parent MCP scopes apply. Failures fall back to other permitted routes.
             </p>
           </fieldset>
         )}
         <label>
-          服务名称
+          Server name
           <input
             required
             value={fields.name}
             onChange={(event) => set("name", event.target.value)}
-            placeholder="例如：浏览器、知识库、数据服务"
+            placeholder="e.g. Browser, knowledge base, data service"
           />
         </label>
         <label>
-          连接方式
+          Transport
           <select
             value={fields.transport}
             onChange={(event) => set("transport", event.target.value)}
           >
             <option value="streamable_http">Streamable HTTP</option>
             <option value="sse">SSE</option>
-            <option value="stdio">STDIO（隔离容器）</option>
+            <option value="stdio">STDIO (isolated container)</option>
           </select>
         </label>
         {fields.transport === "stdio" ? (
           <>
             <p className="notice">
-              STDIO 在无网络 Docker
-              容器中运行，服务需要预装在镜像中；工蜂只挂载自己的任务工作区。
+              STDIO runs in a Docker container without network access. Install the server in the image. Each worker mounts only its task workspace.
             </p>
             <label>
-              启动命令
+              Command
               <input
                 required
                 value={fields.command}
                 onChange={(event) => set("command", event.target.value)}
-                placeholder="例如 node 或 python"
+                placeholder="e.g. node or python"
               />
             </label>
             <label>
-              启动参数 JSON
+              Arguments (JSON)
               <textarea
                 className="code-input"
                 value={args}
@@ -474,15 +472,15 @@ function MCPForm({
               />
             </label>
             <label>
-              执行镜像（可选）
+              Container image (optional)
               <input
                 value={fields.image}
                 onChange={(event) => set("image", event.target.value)}
-                placeholder="使用部署环境配置的默认镜像"
+                placeholder="Use the deployment default"
               />
             </label>
             <label>
-              环境变量 JSON
+              Environment (JSON)
               <textarea
                 className="code-input"
                 autoComplete="off"
@@ -496,7 +494,7 @@ function MCPForm({
         ) : (
           <>
             <label>
-              服务地址
+              Server URL
               <input
                 required
                 type="url"
@@ -510,7 +508,7 @@ function MCPForm({
               />
             </label>
             <label>
-              认证请求头 JSON
+              Auth headers (JSON)
               <textarea
                 className="code-input"
                 autoComplete="off"
@@ -528,21 +526,21 @@ function MCPForm({
                   set("allow_private_network", event.target.checked)
                 }
               />
-              此连接需要访问内网
+              Allow this connection to access a private network
               <span className="field-hint">
-                实际执行时，任务的长期授权也需要允许访问内网。
+                The task grant must also allow access to the private network.
               </span>
             </label>
           </>
         )}
         <p className="field-hint">
           {item?.has_secrets
-            ? "敏感配置已加密保存，留空保留，填写 {} 清空对应配置。"
-            : "请求头与环境变量加密保存，不向工蜂或列表返回明文。"}
+            ? "Sensitive settings are encrypted. Leave blank to keep them or enter {} to clear a setting."
+            : "Headers and environment variables are encrypted. Workers and list views never receive plaintext."}
         </p>
         <div className="form-grid">
           <label>
-            请求超时（秒）
+            Timeout (seconds)
             <input
               type="number"
               min={1}
@@ -553,13 +551,13 @@ function MCPForm({
             />
           </label>
           <label>
-            可见范围
+            Visibility
             <select
               value={fields.scope}
               onChange={(event) => set("scope", event.target.value)}
             >
-              <option value="private">仅自己</option>
-              <option value="team">团队共享</option>
+              <option value="private">Only me</option>
+              <option value="team">Team</option>
             </select>
           </label>
         </div>
@@ -569,7 +567,7 @@ function MCPForm({
             checked={fields.enabled}
             onChange={(event) => set("enabled", event.target.checked)}
           />
-          启用此 MCP 服务
+          Enable this MCP server
         </label>
         {error && (
           <p className="error" role="alert">
@@ -577,7 +575,7 @@ function MCPForm({
           </p>
         )}
         <button className="primary" disabled={busy}>
-          {busy ? "保存中…" : "保存连接"}
+          {busy ? "Saving…" : "Save connection"}
           <Check size={16} />
         </button>
       </form>

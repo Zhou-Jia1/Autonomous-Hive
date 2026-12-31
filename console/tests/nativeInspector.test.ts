@@ -120,8 +120,8 @@ function render(component: React.ComponentType) {
 describe('native console controls and display-window disclosure', () => {
   it('links to the native console workspaces without separate products', () => {
     const html = render(TopBar);
-    expect(html).toMatch(/<a\b[^>]*href="\/legacy\/"[^>]*>工作空间<\/a>/);
-    expect(html).toMatch(/<a\b[^>]*href="\/work-screen\/"[^>]*>工作大屏<\/a>/);
+    expect(html).toMatch(/<a\b[^>]*href="\/legacy\/"[^>]*>Workspace<\/a>/);
+    expect(html).toMatch(/<a\b[^>]*href="\/work-screen\/"[^>]*>Work screen<\/a>/);
     expect(html).not.toMatch(/href="\/(?:security|enterprise|platform|assistant)\b/);
   });
 
@@ -130,7 +130,7 @@ describe('native console controls and display-window disclosure', () => {
     useUi.getState().select(native.id);
     const html = render(inspector.Inspector);
     expect(html).toContain('waiting_approval'); expect(html).toContain('coding');
-    expect(html).not.toContain('退役'); expect(html).not.toContain('暂停'); expect(html).toContain('/legacy/coding.html');
+    expect(html).not.toContain('Retire'); expect(html).not.toContain('Pause'); expect(html).toContain('/legacy/coding.html');
   });
 
   it('hides native task cancel/report controls and links to the work screen', () => {
@@ -139,13 +139,13 @@ describe('native console controls and display-window disclosure', () => {
     useHive.setState(s => ({ hive: { ...initialHiveState(), tasks: { [root.id]: root }, objectiveOrder: [root.id] }, connection: { ...s.connection,
       info: { kind: 'websocket', api: '', label: 'test', canPause: false, canSetSpeed: false, canSetWorkload: false } } }));
     const html = render(ObjectivesPanel);
-    expect(html).not.toContain('取消目标'); expect(html).not.toContain('/legacy/');
+    expect(html).not.toContain('Cancel objective'); expect(html).not.toContain('/legacy/');
     expect(html).toContain('/work-screen/'); expect(html).toContain('waiting_approval');
   });
 
   it('discloses incomplete display windows without implying a runtime execution cap', () => {
     useHive.setState(s => ({ hive: { ...initialHiveState(), view: { agentShown: 2000, agentTotal: 2200, taskShown: 5000, taskTotal: 6000, complete: false } }, connection: s.connection }));
     const html = render(TopBar);
-    expect(html).toContain('视图窗口'); expect(html).toContain('不限制后台执行数量'); expect(html).toContain('2000/2200'); expect(html).toContain('5000/6000');
+    expect(html).toContain('In view: workers'); expect(html).toContain('No limit on background work'); expect(html).toContain('2000/2200'); expect(html).toContain('5000/6000');
   });
 });

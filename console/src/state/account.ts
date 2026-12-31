@@ -7,7 +7,7 @@ import { telemetry } from './telemetry';
 /**
  * Who is signed in to the hive backend. Only used when the console is connected
  * to that backend (transport info has an `api` base); the simulator has no accounts.
- *   unknown    not checked yet, or the backend is unreachable
+ *   unknown not checked yet, or the backend is unreachable
  *   signed-out the backend requires a sign-in
  *   signed-in  `user` is set
  */

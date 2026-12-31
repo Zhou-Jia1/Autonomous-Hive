@@ -28,21 +28,21 @@ class RoutingPolicy(Contract):
     currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     max_estimated_cost: Decimal | None = Field(
         default=None, ge=0, max_digits=24, decimal_places=15, allow_inf_nan=False,
-        description="按账户单价与预留用量估算的单次调用上限，不代表平台账单。",
+        description="Estimated per-call limit based on the account's prices and reserved usage. Actual provider charges may differ.",
     )
     max_output_tokens: int | None = Field(default=None, ge=256, le=65536, strict=True)
     review_max_output_tokens: int | None = Field(default=None, ge=256, le=65536, strict=True)
-    latency_target_ms: int | None = Field(default=None, gt=0, strict=True, description="优先满足的历史延迟目标")
+    latency_target_ms: int | None = Field(default=None, gt=0, strict=True, description="Preferred latency based on past calls")
 
     @model_validator(mode="after")
     def budget_currency(self):
         if self.max_estimated_cost is not None and self.currency is None:
-            raise ValueError("设置单次预估费用上限时需明确币种。")
+            raise ValueError("Specify a currency for the estimated cost limit per call.")
         return self
 
 
 class RoutingUpdate(Contract):
-    version: int = Field(ge=0, strict=True, description="首次配置传 0，更新时传当前版本。")
+    version: int = Field(ge=0, strict=True, description="Use 0 for initial setup and the current version for updates.")
     policy: RoutingPolicy
 
 
@@ -50,7 +50,7 @@ class RoutePreview(Contract):
     provider_id: str | None = Field(default=None, min_length=1)
     is_verifier: bool = False
     mode: Literal["hive", "colony"] = "hive"
-    input_tokens: int = Field(ge=0, strict=True, description="预计输入用量，已包含公共消息开销。")
+    input_tokens: int = Field(ge=0, strict=True, description="Estimated input usage including shared message overhead.")
 
 
 def ordinary_configuration(provider):
@@ -197,11 +197,11 @@ class ModelRouter:
         if update.version == 0:
             doc, created = self.store.create_once(POLICIES, changes, principal, "ordinary-v1")
             if not created:
-                raise ConflictError("模型选择策略已存在，请刷新后重试。")
+                raise ConflictError("A routing policy already exists. Refresh and retry.")
         else:
             docs = self.store.query(POLICIES, principal, filters={"owner_id": principal.user_id}, limit=1)
             if not docs:
-                raise ConflictError("模型选择策略还未创建。")
+                raise ConflictError("No routing policy has been created yet.")
             doc = self.store.update(POLICIES, docs[0]["id"], principal, changes, expected_version=update.version)
         return {"version": doc["version"], "policy": doc["policy"]}
 

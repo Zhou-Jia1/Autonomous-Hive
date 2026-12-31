@@ -44,8 +44,8 @@ describe('Hive Protocol schema', () => {
 
   it('validates commands and client frames', () => {
     expect(Command.safeParse({ type: 'objective.submit', text: 'Audit the thing' }).success).toBe(true);
-    expect(Command.safeParse({ type: 'objective.submit', text: '天气' }).success).toBe(true);
-    expect(Command.safeParse({ type: 'objective.submit', text: '雨' }).success).toBe(true);
+    expect(Command.safeParse({ type: 'objective.submit', text: 'Weather' }).success).toBe(true);
+    expect(Command.safeParse({ type: 'objective.submit', text: 'Rain' }).success).toBe(true);
     expect(Command.safeParse({ type: 'objective.submit', text: '  ' }).success).toBe(false);
     expect(Command.safeParse({ type: 'agent.spawn', caste: 'wizard' }).success).toBe(false);
     expect(ClientFrame.safeParse({ v: 1, type: 'hello', data: { client: 'test', resumeFrom: 10 } }).success).toBe(true);

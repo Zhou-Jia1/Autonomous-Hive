@@ -99,11 +99,11 @@ def _live(runtime, c, user, snapshot):
             or task["owner_id"] != user.user_id or task["status"] != "running" or task.get("mode") != "colony"
             or not runtime.same_execution_generation(task, snapshot)
             or task_input_digest(task) != task_input_digest(snapshot)):
-        raise ConflictError("原蜂群目标、策略或执行租约已变化。")
+        raise ConflictError("The original goal, policy or lease changed.")
     if task.get("grant_id"):
         grant = store._get(c, "grants", task["grant_id"], user)
         if grant.get("revoked") or (grant.get("expires_at") is not None and grant["expires_at"] <= time.time()):
-            raise AccessError("原蜂群授权已撤销或过期。")
+            raise AccessError("The original swarm authorization was revoked or expired.")
     return user, task
 
 
@@ -111,11 +111,11 @@ def _turn(runtime, c, user, task, agent_id, turn_id, record):
     row = c.execute("SELECT * FROM documents WHERE kind=? AND tenant_id=? AND id=?",
         ("agents", user.tenant_id, agent_id)).fetchone()
     if row is None:
-        raise ConflictError("原工蜂不存在。")
+        raise ConflictError("Original worker not found.")
     agent = runtime.store._document(row)
     if (not turn_id or agent.get("turn_id") != turn_id or agent.get("mission_id") != task["id"]
             or agent.get("lease_until", 0) <= time.time() or agent.get("paused") or agent.get("retired")):
-        raise ConflictError("原工蜂执行回合已停止或被接替。")
+        raise ConflictError("The original worker turn stopped or was superseded.")
     record = runtime.store._get(c, "contributions", record["id"], user)
     if (record.get("input_contract_protocol") != INPUT_PROTOCOL
             or record.get("task_input_digest") != task_input_digest(task)
@@ -126,7 +126,7 @@ def _turn(runtime, c, user, task, agent_id, turn_id, record):
             or record.get("work") != agent.get("work") or record.get("focus_id") != agent.get("focus_id")
             or type(record.get("goal_version")) is not int or record["goal_version"] != task["goal_version"]
             or type(record.get("policy_version")) is not int or record["policy_version"] != task["policy_version"]):
-        raise ConflictError("黑板交接缺少当前目标的实际工蜂贡献。")
+        raise ConflictError("The blackboard handoff lacks a worker contribution for the current goal.")
     Contribution.model_validate(record["contribution"])
     return agent, record
 
@@ -135,7 +135,7 @@ def quorum_snapshot(task):
     explicit, maximum, used = task.get("quorum"), task.get("max_steps", 60), task.get("total_steps_used", 0)
     if ((explicit is not None and (type(explicit) is not int or explicit <= 0))
             or type(maximum) is not int or maximum <= 0 or type(used) is not int or used < 0):
-        raise ConflictError("蜂群候选缺少有效的步数与法定票数依据。")
+        raise ConflictError("The swarm candidate lacks valid step and quorum records.")
     return {"protocol": QUORUM_PROTOCOL, "configured_quorum": explicit,
         "acceptance_digest": stable_id(task.get("acceptance", [])), "has_acceptance": bool(task.get("acceptance")),
         "max_steps": maximum, "total_steps_used": used, "effective_quorum": quorum_for(task)}
@@ -143,11 +143,11 @@ def quorum_snapshot(task):
 
 def _quorum(snapshot, task):
     if not isinstance(snapshot, dict) or snapshot.get("protocol") != QUORUM_PROTOCOL:
-        raise ConflictError("候选缺少创建时冻结的法定票数依据。")
+        raise ConflictError("The candidate is missing the quorum snapshot from creation.")
     source = {"quorum": snapshot["configured_quorum"], "max_steps": snapshot["max_steps"],
         "total_steps_used": snapshot["total_steps_used"], "acceptance": task.get("acceptance", [])}
     if not _same(snapshot, quorum_snapshot(source)):
-        raise ConflictError("冻结的法定票数与预算依据不一致。")
+        raise ConflictError("The quorum snapshot does not match the budget record.")
     return snapshot["effective_quorum"]
 
 
@@ -192,12 +192,12 @@ def create_cell(runtime, user, snapshot, agent_id, turn_id, record, data, key, *
                 reference = store._get(c, CELLS, data[field], user)
                 _validate_cell(store, c, user, task, reference)
                 if reference["type"] != expected_type:
-                    raise ConflictError("黑板关联类型与实际工作不一致。")
+                    raise ConflictError("Blackboard link type does not match the work performed.")
         for identifier in data.get("builds_on", []):
             _validate_cell(store, c, user, task, store._get(c, CELLS, identifier, user))
         if data["type"] == CANDIDATE:
             if body["action"] not in {"propose", "refine"}:
-                raise ConflictError("候选必须来自实际提案或修订贡献。")
+                raise ConflictError("A candidate requires a proposal or revision from a worker.")
             data["quorum_snapshot"] = quorum_snapshot(task)
         if data["type"] == CRITIQUE:
             candidate = store._get(c, CELLS, data["candidate_id"], user, write=True)
@@ -206,20 +206,20 @@ def create_cell(runtime, user, snapshot, agent_id, turn_id, record, data, key, *
                     or body.get("action") != "critique" or record.get("work") != "evaluate"
                     or record.get("focus_id") != candidate["id"]
                     or data.get("candidate_revision") != candidate.get("revision", 1)):
-                raise ConflictError("评审与当前候选或版本不匹配。")
+                raise ConflictError("Review does not match the current candidate or version.")
             if candidate["author_id"] == agent_id:
-                raise ConflictError("工蜂不能为自己的候选投票。")
+                raise ConflictError("Workers cannot vote for their own candidates.")
             rows = c.execute("SELECT * FROM documents WHERE kind=? AND tenant_id=? AND task_id=?",
                 (CELLS, user.tenant_id, task["id"]))
             if any(cell.get("type") == CRITIQUE and cell.get("candidate_id") == candidate["id"]
                     and cell.get("author_id") == agent_id for cell in (store._document(r) for r in rows)):
-                raise ConflictError("此工蜂已经实际投过此候选。")
+                raise ConflictError("This worker has already voted on this candidate.")
             # The original contribution, agent lease, scope, candidate, generation
             # and reviewer are all validated first. A late vote cannot reopen it.
             if candidate["status"] in CLOSED_REVIEW_STATES:
-                raise ReviewWindowClosed("候选评审已结束，本轮意见未计入票数。")
+                raise ReviewWindowClosed("Review closed. This feedback did not count toward the vote.")
             if candidate["status"] != "open":
-                raise ConflictError("候选不在有效评审状态。")
+                raise ConflictError("Candidate unavailable for review.")
             data["vote_snapshot"] = {"weight": vote_weight(agent), "reputation": deepcopy(agent.get("reputation") or {}),
                 "quorum_digest": stable_id(candidate["quorum_snapshot"])}
         data.update(cell_protocol=CELL_PROTOCOL, contribution_id=record["id"], contribution_index=index,
@@ -245,10 +245,10 @@ def update_cell(runtime, user, snapshot, agent_id, turn_id, record, identifier, 
         _turn(runtime, c, user, task, agent_id, turn_id, record)
         cell = store._get(c, CELLS, identifier, user, write=True)
         if cell not in current_cells(task, [cell]):
-            raise ConflictError("旧目标黑板不能被当前回合修改。")
+            raise ConflictError("The current turn cannot modify the blackboard for a previous goal.")
         changes = change(cell)
         if set(changes) - {"status", "pheromone", "pheromone_t"}:
-            raise ConflictError("已交接黑板的实际内容不可原地改写。")
+            raise ConflictError("Blackboard entries cannot be rewritten after handoff.")
         return store._update(c, cell, user, changes, cell["version"]) if changes else cell
 
 
@@ -259,10 +259,10 @@ def _get(store, c, kind, identifier, user):
 def _validate_cell(store, c, user, task, cell, *, require_event=True):
     if (cell not in current_cells(task, [cell]) or cell["tenant_id"] != user.tenant_id
             or cell["owner_id"] != task["owner_id"] or cell["scope"] != task["scope"]):
-        raise ConflictError("蜂群黑板不属于当前目标或实际所有者。")
+        raise ConflictError("Blackboard goal or owner mismatch.")
     if cell["cell_protocol"] == SEED_PROTOCOL:
         if cell["type"] != QUESTION or cell.get("parent_id") or cell.get("author_id") is not None or cell["text"] != task["goal"][:4000]:
-            raise ConflictError("蜂群原生起点与实际目标不一致。")
+            raise ConflictError("The swarm's original objective does not match the recorded goal.")
     else:
         record = _get(store, c, "contributions", cell["contribution_id"], user)
         proof = cell["turn_proof"]
@@ -280,35 +280,35 @@ def _validate_cell(store, c, user, task, cell, *, require_event=True):
                 or type(proof.get("agent_version")) is not int or proof["agent_version"] < 1
                 or not isinstance(proof.get("recorded_at"), (float, int))
                 or proof.get("lease_until", 0) <= proof["recorded_at"]):
-            raise ConflictError("蜂群黑板的实际贡献或执行回合来源已变化。")
+            raise ConflictError("The source contribution or turn for this blackboard entry changed.")
         body = Contribution.model_validate(record["contribution"]).model_dump()
         kind, index = cell["type"], cell["contribution_index"]
         if type(index) is not int or index < 0:
-            raise ConflictError("贡献片段索引无效。")
+            raise ConflictError("Invalid contribution fragment index.")
         if kind == CANDIDATE:
             if (body["action"] not in {"propose", "refine"} or cell["text"] != body["summary"]
                     or not _same(cell["output"], body["output"]) or not _same(cell["lessons"], body["lessons"])
                     or (body["action"] == "refine" and cell.get("derived_from") != record.get("focus_id"))):
-                raise ConflictError("候选不等于实际工蜂产生的输出。")
+                raise ConflictError("The candidate differs from the worker's output.")
             _quorum(cell["quorum_snapshot"], task)
         elif kind == CRITIQUE:
             if (body["action"] != "critique" or cell["candidate_id"] != record["focus_id"]
                     or any(not _same(cell[k], body[k]) for k in ["stance", "severity", "issues"])
                     or cell["text"] != body["summary"]):
-                raise ConflictError("实际投票与保存的审核贡献不一致。")
+                raise ConflictError("The vote differs from the stored review.")
             vote = cell["vote_snapshot"]
             weight = vote.get("weight")
             if (type(weight) not in {int, float} or not math.isfinite(weight)
                     or weight != vote_weight({"reputation": vote["reputation"]})):
-                raise ConflictError("实际投票缺少合法的冻结权重。")
+                raise ConflictError("The vote lacks a valid recorded weight.")
         elif kind == FINDING:
             if body["action"] != "report" or cell["text"] != body["findings"][index]["claim"]:
-                raise ConflictError("事实黑板不等于实际报告贡献。")
+                raise ConflictError("The fact entry does not match the report contribution.")
         elif kind == QUESTION:
             if body["action"] != "ask" or cell["text"] != body["questions"][index]["text"]:
-                raise ConflictError("问题黑板不等于实际拆解贡献。")
+                raise ConflictError("The question entry does not match the decomposition contribution.")
         else:
-            raise ConflictError("未知蜂群黑板类型不能成为发布依据。")
+            raise ConflictError("Unsupported blackboard entry type for publication.")
     if require_event:
         expected = {"protocol": cell["cell_protocol"], "cell_id": cell["id"], "cell_digest": stable_id(cell_content(cell)),
             "contribution_id": cell.get("contribution_id"), "contribution_digest": cell.get("contribution_digest"),
@@ -319,7 +319,7 @@ def _validate_cell(store, c, user, task, cell, *, require_event=True):
             (user.tenant_id, CELLS, cell["id"], CELL_EVENT)))
         if (len(rows) != 1 or rows[0]["owner_id"] != task["owner_id"] or rows[0]["scope"] != task["scope"]
                 or rows[0]["task_id"] != task["id"] or not _same(json.loads(rows[0]["payload"]), expected)):
-            raise ConflictError("蜂群黑板缺少同事务实际回合交接事件。")
+            raise ConflictError("No turn handoff event in the blackboard transaction.")
     return {"id": cell["id"], "digest": stable_id(cell_content(cell)),
         "contribution_id": cell.get("contribution_id"), "contribution_digest": cell.get("contribution_digest")}
 
@@ -339,14 +339,14 @@ def _consensus(store, c, user, task, candidate):
         if (cell.get("status") != "active" or cell.get("candidate_revision") != candidate.get("revision")
                 or cell["author_id"] == candidate["author_id"] or cell["author_id"] in reviewers
                 or cell["vote_snapshot"]["quorum_digest"] != stable_id(candidate["quorum_snapshot"])):
-            raise ConflictError("实际审核必须独立、同版本且使用候选的冻结门槛。")
+            raise ConflictError("Reviews must be independent and use the same version and the candidate's original threshold.")
         reviewers.add(cell["author_id"])
         weights[cell["author_id"]] = cell["vote_snapshot"]["weight"]
         critiques.append(cell)
         refs.append({**ref, "weight": weights[cell["author_id"]], "reviewer_id": cell["author_id"]})
     result = tally(candidate, critiques, weights)
     if verdict(result, quorum) != "commit":
-        raise ConflictError("此候选尚未获得实际独立审核的冻结法定票数。")
+        raise ConflictError("The candidate has not reached the required quorum of independent reviews.")
     graph, seen, stack = [], set(), list(candidate.get("builds_on", []))
     if candidate.get("derived_from"):
         stack.append(candidate["derived_from"])
@@ -357,7 +357,7 @@ def _consensus(store, c, user, task, candidate):
             continue
         seen.add(identifier)
         if identifier == candidate["id"] or identifier not in by_id:
-            raise ConflictError("候选引用了旧目标、循环或不存在的黑板来源。")
+            raise ConflictError("The candidate references a previous goal, a circular dependency or a missing entry.")
         cell = by_id[identifier]
         graph.append(_validate_cell(store, c, user, task, cell))
         if cell["type"] == FINDING:
@@ -387,7 +387,7 @@ def reject(runtime, user, snapshot, candidate_id):
                 reviews.append(cell)
         weights = {cell["author_id"]: cell["vote_snapshot"]["weight"] for cell in reviews}
         if verdict(tally(candidate, reviews, weights), _quorum(candidate["quorum_snapshot"], task)) != "refuted":
-            raise ConflictError("候选的实际冻结投票尚未判定驳回。")
+            raise ConflictError("The recorded votes have not rejected this candidate.")
         store._update(c, candidate, user, {"status": "refuted"}, candidate["version"])
         store._event(c, user, task["id"], "colony.consensus.closed", {"id": candidate_id, "outcome": "rejected"},
             scope=task["scope"], owner_id=task["owner_id"], source_kind=CELLS, source_id=candidate_id)
@@ -400,7 +400,7 @@ def publish(runtime, user, snapshot, candidate_id):
         user, task = _live(runtime, c, user, snapshot)
         candidate = store._get(c, CELLS, candidate_id, user, write=True)
         if candidate.get("status") != "open":
-            raise ConflictError("此蜂群候选已被处理。")
+            raise ConflictError("This swarm candidate was already processed.")
         consensus, evidence = _consensus(store, c, user, task, candidate)
         validate(candidate["output"], task.get("output_schema", {"type": "object"}))
         artifact = store._create(c, "artifacts", {"summary": candidate["text"], "output": candidate["output"],
@@ -433,10 +433,10 @@ def publish(runtime, user, snapshot, candidate_id):
 def validate_swarm_publication(store, c, user, task, artifact, publication):
     candidate = _get(store, c, CELLS, publication["consensus"]["candidate"]["id"], user)
     if candidate.get("status") != "committed" or task.get("status") != "completed":
-        raise ConflictError("蜂群候选及任务没有实际提交完成。")
+        raise ConflictError("The swarm candidate and task have not both been committed.")
     consensus, evidence = _consensus(store, c, user, task, candidate)
     if (not _same(consensus, publication.get("consensus")) or not _same(evidence, artifact.get("evidence"))
             or not _same(candidate.get("output"), artifact.get("output"))
             or artifact.get("summary") != candidate.get("text")
             or not _same(artifact.get("lessons", []), candidate.get("lessons", []))):
-        raise ConflictError("发布后的蜂群输出、实际来源或冻结投票已变化。")
+        raise ConflictError("Swarm output, provenance or votes changed after publication.")

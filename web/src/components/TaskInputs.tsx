@@ -19,13 +19,13 @@ export function TaskInputs({
       <label className="file-drop">
         <FilePlus2 size={20} />
         <span>
-          添加任务附件
-          <small>可一次选择多个文件；资料上传完成后才开始执行。</small>
+          Attach files
+          <small>Select multiple files. Execution starts once all uploads finish.</small>
         </span>
         <input
           type="file"
           multiple
-          aria-label="任务附件"
+          aria-label="Task attachments"
           onChange={(event) => {
             setFiles([...files, ...Array.from(event.target.files || [])]);
             event.target.value = "";
@@ -43,7 +43,7 @@ export function TaskInputs({
               <button
                 type="button"
                 className="icon-button"
-                aria-label={`移除附件 ${file.name}`}
+                aria-label={`Remove file ${file.name}`}
                 onClick={() =>
                   setFiles(files.filter((_, position) => position !== index))
                 }
@@ -55,17 +55,17 @@ export function TaskInputs({
         </div>
       )}
       <details className="knowledge-selection">
-        <summary>引用知识资料（可选）</summary>
+        <summary>Reference materials (optional)</summary>
         <label className="checkbox-field">
           <input
             type="checkbox"
             checked={selected === null}
             onChange={(event) => setSelected(event.target.checked ? null : [])}
           />
-          按需检索当前可见的知识库
+          Search available knowledge as needed
         </label>
         <p className="field-hint">
-          团队共享任务只检索已共享的知识；也可取消自动检索，只选择指定来源。
+          Team tasks only search shared material. Turn off automatic retrieval to use only selected sources.
         </p>
         {selected !== null &&
           sources
@@ -84,12 +84,12 @@ export function TaskInputs({
                   }
                 />
                 {source.name}
-                <small>{source.scope === "team" ? "团队共享" : "私有"}</small>
+                <small>{source.scope === "team" ? "Team" : "Private"}</small>
               </label>
             ))}
         {!sources.length && (
           <p className="field-hint">
-            知识库尚无资料，可先在左侧“知识资料”中导入。
+            No sources yet. Import a file under Knowledge.
           </p>
         )}
       </details>

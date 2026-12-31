@@ -3,7 +3,7 @@ import type { Command, CommandResult, HiveEvent } from '../protocol/schema';
 import type { HiveTransport } from '../transport/types';
 import { useHive, useUi } from './stores';
 import { telemetry } from './telemetry';
-import { systemText } from '../i18n/zh';
+import { systemText } from '../i18n/en';
 import { accountScope, useAccount } from './account';
 
 type Listener = (e: HiveEvent) => void;
@@ -126,7 +126,7 @@ export class HiveHub {
     if (epoch !== this.identityEpoch) return res;
     const ui = useUi.getState();
     if (!res.ok) {
-      const error = res.error ?? "命令执行失败";
+      const error = res.error ?? "Command failed";
       ui.toast(systemText(error), 'error');
       // The hive backend names the Setup section that fixes the problem.
       if (this.transport.info.api !== undefined && error.includes('Setup →')) ui.open('setup');
@@ -139,6 +139,6 @@ export const HubContext = createContext<HiveHub | null>(null);
 
 export function useHub(): HiveHub {
   const hub = useContext(HubContext);
-  if (!hub) throw new Error("蜂巢连接上下文不可用");
+  if (!hub) throw new Error("HubContext missing");
   return hub;
 }

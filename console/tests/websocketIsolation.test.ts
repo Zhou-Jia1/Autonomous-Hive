@@ -86,7 +86,7 @@ describe('superseded socket isolation', () => {
     const { transport, old } = begin(); old.message(snapshot('start'));
     const outcome = transport.send({ type: 'agent.spawn', caste: 'builder' });
     old.close();
-    expect(await outcome).toMatchObject({ ok: false, error: expect.stringContaining('核对') });
+    expect(await outcome).toMatchObject({ ok: false, error: expect.stringContaining('Check') });
     vi.advanceTimersByTime(1_000);
     const next = Socket.instances[1]; next.open();
     expect(JSON.parse(next.sent[0]).data.resumeFrom).toBe(1);

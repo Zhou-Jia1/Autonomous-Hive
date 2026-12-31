@@ -10,10 +10,10 @@ export class DeferredSection extends Component<Props, { failed: boolean }> {
 
   render() {
     if (this.state.failed) return <section role="alert">
-      <p>{this.props.name}未能打开。请先保存当前页面的其他输入，再重新加载。</p>
-      <button type="button" onClick={() => location.reload()}>重新加载页面</button>
+      <p>Could not open {this.props.name}. Save any changes on the page before reloading.</p>
+      <button type="button" onClick={() => location.reload()}>Reload page</button>
     </section>;
-    return <Suspense fallback={<p role="status">正在加载{this.props.name}…</p>}>
+    return <Suspense fallback={<p role="status">Loading {this.props.name}…</p>}>
       {this.props.children}
     </Suspense>;
   }

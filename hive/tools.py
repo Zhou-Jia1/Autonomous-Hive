@@ -252,7 +252,7 @@ class Tools:
 
     def authorized(self, principal, task, name):
         if name.startswith(("security.", "enterprise.", "assistant.")):
-            raise ToolError("该工具不在蜂巢发行范围内。")
+            raise ToolError("This tool is outside the Hive distribution.")
         principal = self.store.principal(principal.user_id)
         current = self.store.get("tasks", task["id"], principal)
         if current["status"] in {"paused", "cancelled", "failed"}:
@@ -260,9 +260,9 @@ class Tools:
         if current.get("lease_epoch") != task.get("lease_epoch"):
             raise ToolError("Worker execution lease has been superseded")
         if current.get("tool_scope") is not None and name not in current["tool_scope"]:
-            raise ToolError("该工具不在当前工蜂的任务范围内。")
+            raise ToolError("This tool is outside the current worker's scope.")
         if current.get("grant_id") != task.get("grant_id"):
-            raise ToolError("工蜂授权已变更，请重新获取任务。")
+            raise ToolError("Worker access changed. Fetch the task again.")
         if not task.get("grant_id"):
             raise ToolError("Task requires an active authorization")
         grant = self.store.get("grants", task["grant_id"], principal)
@@ -284,7 +284,7 @@ class Tools:
         for item in items:
             if item["name"] == "coding.run":
                 readiness = self.coding.health()
-                item["requirements"] = [{"name": "Docker 并行编码执行器", "ready": readiness["ready"]}]
+                item["requirements"] = [{"name": "Docker parallel coding runner", "ready": readiness["ready"]}]
                 item["available"] = readiness["ready"]
                 item["availability"] = "ready" if readiness["ready"] else "dependency_missing"
         return items
@@ -332,9 +332,9 @@ class Tools:
         """
         allowed = {"status", "receipt", "error", "execution_outcome"}
         if operation.get("kind") != "operations" or set(changes) - allowed:
-            raise ValueError("工具回执只能更新既有操作的执行结果。")
+            raise ValueError("A tool receipt can only record the result of an existing operation.")
         if changes.get("status") not in {"completed", "failed", "unknown"}:
-            raise ValueError("工具回执的目标状态无效。")
+            raise ValueError("Invalid target state for tool receipt.")
         identity = (
             "id", "tenant_id", "owner_id", "scope", "task_id", "name", "operation_key",
             "arguments", "input_digest", "grant_version", "step", "decision_id", "replay_safe",
@@ -344,13 +344,13 @@ class Tools:
 
         def finish(current):
             if any(current.get(field) != operation.get(field) for field in identity):
-                raise ConflictError("工具操作的身份或输入已改变，拒绝登记结果。")
+                raise ConflictError("Operation identity or input changed. Result was not recorded.")
             if current["status"] in {"completed", "failed"}:
                 if all(current.get(field) == value for field, value in changes.items()):
                     return {}
-                raise ConflictError("已确认的工具回执不能被另一结果覆盖。")
+                raise ConflictError("A confirmed receipt cannot be overwritten with a different result.")
             if current["status"] not in {"started", "unknown"}:
-                raise ConflictError("工具操作当前状态不能登记执行结果。")
+                raise ConflictError("The tool operation cannot accept a result in its current state.")
             return changes
 
         return self.store.system_mutate("operations", operation["id"], operation["tenant_id"], finish)
@@ -397,7 +397,7 @@ class Tools:
                 raise ToolError(f"Unknown active capability {name}")
             custom = self.store.get("capabilities", custom["id"], principal)
             if not capability_visible(self.store, principal, task, custom):
-                raise ToolError("此能力不属于当前业务任务。")
+                raise ToolError("This capability is outside the current task.")
             definition = custom
         validate(arguments, definition["input_schema"])
         digest = hashlib.sha256(
@@ -567,13 +567,13 @@ class Tools:
             # Cancellation cannot prove that an admitted executor had no effect,
             # including a thread or subprocess which may outlive the coroutine.
             self._finish_operation(operation, {
-                "status": "unknown", "error": "工具调用中断，必须核对实际执行结果。",
+                "status": "unknown", "error": "Tool call interrupted. Verify the actual outcome.",
                 "execution_outcome": "unconfirmed",
             })
             raise
         except Exception as exc:
             if committed:
-                return {**receipt, "summary": "正式执行结果已保留，回执读取中断，请核对原意图状态。",
+                return {**receipt, "summary": "The result was saved but receipt retrieval was interrupted. Check the original intent status.",
                         "protected_access": "projection_error"}
             retrieval = bool(mcp and mcp.get("retrieval_role"))
             if (name in {"web.search", "web.read", "image.ocr"} or retrieval) and isinstance(
@@ -641,7 +641,7 @@ class Tools:
     def resolve_receipt(self, principal, task, receipt):
         if not isinstance(receipt, dict) or "enterprise_reference" not in receipt:
             return receipt
-        raise ToolError("业务系统的受保护回执不能在蜂巢中展开。")
+        raise ToolError("Hive cannot expand a protected application receipt.")
 
     def archive(self, task, operation_id, result):
         directory = long_path(self.data_dir / "receipts" / task["tenant_id"] / task["id"])
@@ -745,7 +745,7 @@ class Tools:
                 (item for item in self.mcp.definitions(principal, task) if item["name"] == name), None
             )
             if not definition:
-                raise MCPError("MCP 工具已经停用或不再向此工蜂开放。", uncertain=False)
+                raise MCPError("This MCP tool is disabled or no longer available to this worker.", uncertain=False)
             return await self.mcp.call(principal, task, grant, definition, arguments, self.workspace(task))
         if name in {"web.search", "web.read"}:
             return await WebRouter(self).call(principal, task, grant, name, arguments, operation_key)
@@ -779,7 +779,7 @@ class Tools:
                 except (ValueError, UnicodeDecodeError):
                     protected = None
                 if isinstance(protected, dict) and protected.get("protocol") == "enterprise_receipt_v1":
-                        raise ToolError("受保护回执不可展开。")
+                        raise ToolError("Cannot expand a protected receipt.")
             text = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
             content, matches = project({"content": text}, "text", arguments.get("terms"))
             return text_page(
@@ -843,7 +843,7 @@ class Tools:
             if source.get("root_id", source["id"]) != task.get("root_id", task["id"]):
                 raise ToolError("Evidence belongs to a different root task")
             if document["kind"] == "operations" and document.get("receipt", {}).get("enterprise_reference"):
-                raise ToolError("受保护回执不可展开。")
+                raise ToolError("Cannot expand a protected receipt.")
             from hive.evidence import project
 
             view = arguments.get("view", "json")
@@ -944,7 +944,7 @@ class Tools:
             if not provider_id:
                 providers = [item for item in self.store.query("providers", principal, limit=1000) if item.get("enabled", True)]
                 if not providers:
-                    raise ToolError("编码执行需要当前可见的模型连接。")
+                    raise ToolError("Coding requires a visible model connection.")
                 provider_id = min(providers, key=lambda item: (-item.get("priority", 0), item["id"]))["id"]
             request = {"repository_id": source["id"], "goal": arguments["goal"], "grant_id": task["grant_id"],
                        "provider_id": provider_id, "phase": arguments.get("phase", "run"),
@@ -952,10 +952,10 @@ class Tools:
             return self.coding.create(principal, request, task["id"] + ":" + operation_key, task=task)
         run = self.coding._owned(principal, "coding_runs", arguments["run_id"])
         if run["task_id"] != task["id"] and run.get("origin_task_id") != task["id"]:
-            raise ToolError("编码任务不属于当前工蜂。")
+            raise ToolError("This coding task belongs to another worker.")
         if name == "coding.status":
             return self.coding.get(principal, run["id"])
-        return self.coding.cancel(principal, run["id"], arguments.get("reason", "工蜂停止编码执行"))
+        return self.coding.cancel(principal, run["id"], arguments.get("reason", "Worker stopped the coding run"))
 
     def credential_headers(self, principal, grant, credential_id):
         if not credential_id:

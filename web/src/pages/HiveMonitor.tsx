@@ -36,21 +36,21 @@ const kinds: Record<
   string,
   { label: string; color: string; icon: typeof Bot }
 > = {
-  tasks: { label: "目标 / 工蜂", color: "#5d65d8", icon: Bot },
-  decisions: { label: "决策", color: "#8b5cf6", icon: GitBranch },
-  operations: { label: "工具调用", color: "#347fea", icon: Wrench },
-  artifacts: { label: "产物", color: "#ed9b1b", icon: FileCheck2 },
-  memories: { label: "继承经验", color: "#0d9a9b", icon: Sparkles },
+  tasks: { label: "Objective / worker", color: "#5d65d8", icon: Bot },
+  decisions: { label: "Decision", color: "#8b5cf6", icon: GitBranch },
+  operations: { label: "Tool calls", color: "#347fea", icon: Wrench },
+  artifacts: { label: "Artifacts", color: "#ed9b1b", icon: FileCheck2 },
+  memories: { label: "Inherited lessons", color: "#0d9a9b", icon: Sparkles },
 };
 const relations: Record<string, { label: string; color: string }> = {
-  spawn: { label: "派生", color: "#19aa8e" },
-  dependency: { label: "依赖", color: "#6863e6" },
-  decision: { label: "决策", color: "#9b79df" },
-  call: { label: "调用", color: "#4c8ee9" },
-  produce: { label: "产出", color: "#efa325" },
-  evidence: { label: "证据", color: "#ef6c88" },
-  verify: { label: "验收", color: "#df647f" },
-  inherit: { label: "继承", color: "#1f9f9a" },
+  spawn: { label: "Spawned", color: "#19aa8e" },
+  dependency: { label: "Dependency", color: "#6863e6" },
+  decision: { label: "Decision", color: "#9b79df" },
+  call: { label: "Call", color: "#4c8ee9" },
+  produce: { label: "Output", color: "#efa325" },
+  evidence: { label: "Evidence", color: "#ef6c88" },
+  verify: { label: "Review", color: "#df647f" },
+  inherit: { label: "Inherited", color: "#1f9f9a" },
 };
 
 function RuntimeNode({ data }: NodeProps<Node<Entity>>) {
@@ -64,13 +64,13 @@ function RuntimeNode({ data }: NodeProps<Node<Entity>>) {
         <span>
           <Icon size={15} />
           {data.is_root
-            ? "目标"
+            ? "Objective"
             : data.kind === "tasks"
               ? data.stage === "verifier"
-                ? "验收工蜂"
+                ? "Reviewer"
                 : data.stage === "diagnostic"
-                  ? "诊断工蜂"
-                  : "工蜂"
+                  ? "Diagnostic worker"
+                  : "Agent"
               : kinds[data.kind]?.label}
         </span>
         <Badge
@@ -79,12 +79,12 @@ function RuntimeNode({ data }: NodeProps<Node<Entity>>) {
         />
       </div>
       <strong>{data.label}</strong>
-      <p>{data.summary || "等待新的运行记录"}</p>
+      <p>{data.summary || "Waiting for activity"}</p>
       <div className="runtime-node-footer">
         <code>{data.record_id.slice(0, 8)}</code>
         {data.kind === "tasks" ? (
           <span>
-            {data.decision_count} 决策 · {data.operation_count} 调用
+            {data.decision_count} Decision · {data.operation_count} Call
           </span>
         ) : (
           <span>{date(data.created_at)}</span>
@@ -301,7 +301,7 @@ export function HiveMonitor({
           ? automatic[node.id]
           : old.get(node.id) || automatic[node.id],
         selected: node.id === selected,
-        ariaLabel: `${kinds[node.kind]?.label}：${node.label}，${statuses[node.status] || node.status}`,
+        ariaLabel: `${kinds[node.kind]?.label}: ${node.label}, ${statuses[node.status] || node.status}`,
       }));
     });
     previousTopology.current = topology;
@@ -330,9 +330,9 @@ export function HiveMonitor({
   );
   const workers = visible.filter((node: Entity) => node.kind === "tasks");
   const lanes = [
-    { label: "正在执行", statuses: ["running"], tone: "running" },
+    { label: "Running", statuses: ["running"], tone: "running" },
     {
-      label: "等待 / 暂停",
+      label: "Waiting / paused",
       statuses: [
         "queued",
         "sleeping",
@@ -343,9 +343,9 @@ export function HiveMonitor({
       ],
       tone: "waiting",
     },
-    { label: "需要关注", statuses: ["blocked", "failed"], tone: "blocked" },
+    { label: "Attention", statuses: ["blocked", "failed"], tone: "blocked" },
     {
-      label: "已完成",
+      label: "Completed",
       statuses: ["completed", "cancelled"],
       tone: "completed",
     },
@@ -362,9 +362,9 @@ export function HiveMonitor({
     <div className="hive-monitor">
       <div className="monitor-toolbar">
         <label>
-          观察的任务
+          Selected task
           <select
-            aria-label="观察的任务"
+            aria-label="Selected task"
             value={rootId}
             onChange={(event) => {
               setRootId(event.target.value);
@@ -375,7 +375,7 @@ export function HiveMonitor({
             }}
           >
             <option value="" disabled>
-              选择一个任务宇宙
+              Select a task
             </option>
             {roots.map((root) => (
               <option key={root.id} value={root.id}>
@@ -386,9 +386,9 @@ export function HiveMonitor({
         </label>
         <div className="monitor-view-switch" role="tablist">
           {[
-            { id: "graph", label: "运行关系图", icon: GitBranch },
-            { id: "board", label: "蜂巢看板", icon: LayoutGrid },
-            { id: "timeline", label: "运行时间线", icon: List },
+            { id: "graph", label: "Graph", icon: GitBranch },
+            { id: "board", label: "Board", icon: LayoutGrid },
+            { id: "timeline", label: "Timeline", icon: List },
           ].map(({ id, label, icon: Icon }) => (
             <button
               role="tab"
@@ -404,7 +404,7 @@ export function HiveMonitor({
         </div>
         <span className="monitor-live">
           <span />
-          {history ? "历史浏览" : loading ? "同步中" : "随运行记录更新"}
+          {history ? "History" : loading ? "Syncing" : "Follow live activity"}
         </span>
       </div>
       {error && (
@@ -415,12 +415,12 @@ export function HiveMonitor({
       {!rootId ? (
         <div className="monitor-empty">
           <Hexagon size={50} />
-          <h2>蜂巢将在目标出现后展开</h2>
-          <p>创建任务即可自动生成运行图，无需预先绘制流程。</p>
+          <h2>The colony appears when you start a task</h2>
+          <p>Create a task to generate its graph automatically.</p>
         </div>
       ) : !snapshot ? (
         <div className="monitor-empty">
-          {loading ? "正在读取任务宇宙…" : "运行数据暂不可用。"}
+          {loading ? "Loading task activity…" : "Activity data is unavailable."}
         </div>
       ) : (
         <>
@@ -428,54 +428,54 @@ export function HiveMonitor({
             <div>
               <Bot size={17} />
               <strong>{snapshot.worker_count}</strong>
-              <span>工蜂 / 任务</span>
+              <span>{snapshot.worker_count === 1 ? "Worker / task" : "Workers / tasks"}</span>
             </div>
             <div>
               <Activity size={17} />
               <strong>{snapshot.counts.running || 0}</strong>
-              <span>正在执行</span>
+              <span>Running</span>
             </div>
             <div>
               <Wrench size={17} />
               <strong>{snapshot.totals?.operations || 0}</strong>
-              <span>工具调用</span>
+              <span>{snapshot.totals?.operations === 1 ? "Tool call" : "Tool calls"}</span>
             </div>
             <div>
               <FileCheck2 size={17} />
               <strong>{snapshot.states?.artifacts?.verified || 0}</strong>
-              <span>已验证产物</span>
+              <span>{snapshot.states?.artifacts?.verified === 1 ? "Verified artifact" : "Verified artifacts"}</span>
             </div>
             <div>
-              <span>已消耗</span>
+              <span>Used</span>
               <strong>{number(snapshot.tokens_used)}</strong>
-              <span>Token</span>
+              <span>Tokens</span>
             </div>
           </div>
           <div className="monitor-filters">
             <div className="monitor-search">
               <Search size={15} />
               <input
-                aria-label="搜索运行节点"
-                placeholder="搜索已加载的工蜂、决策、工具或产物…"
+                aria-label="Search nodes"
+                placeholder="Search loaded workers, decisions, tools or artifacts…"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
             </div>
             <select
-              aria-label="筛选运行状态"
+              aria-label="Filter by status"
               value={status}
               onChange={(event) => setStatus(event.target.value)}
             >
-              <option value="">全部状态</option>
-              <option value="running">执行中</option>
-              <option value="blocked">需要关注</option>
-              <option value="completed">已完成</option>
-              <option value="waiting_children">等待子任务</option>
+              <option value="">All statuses</option>
+              <option value="running">Running</option>
+              <option value="blocked">Attention</option>
+              <option value="completed">Completed</option>
+              <option value="waiting_children">Waiting for subtasks</option>
             </select>
             {view === "graph" && (
               <button className="text-button" onClick={rearrange}>
                 <Maximize2 size={14} />
-                重新布局
+                Reset layout
               </button>
             )}
           </div>
@@ -486,10 +486,10 @@ export function HiveMonitor({
               className="monitor-surface"
               aria-label={
                 view === "graph"
-                  ? "蜂巢运行关系图"
+                  ? "Hive activity graph"
                   : view === "board"
-                    ? "蜂巢工作看板"
-                    : "蜂巢运行时间线"
+                    ? "Hive board"
+                    : "Hive timeline"
               }
             >
               {view === "graph" ? (
@@ -557,7 +557,7 @@ export function HiveMonitor({
                     />
                   </ReactFlow>
                   <div className="graph-hint">
-                    拖动画布移动 · 滚轮缩放 · 点击节点查看工蜂、决策与证据
+                    Drag to pan · Scroll to zoom · Select a node to inspect work, decisions and evidence
                   </div>
                 </>
               ) : view === "board" ? (
@@ -598,14 +598,14 @@ export function HiveMonitor({
                                 {modes[node.mode as keyof typeof modes]}
                               </span>
                               <span>
-                                {node.operation_count} 次工具调用
+                                {node.operation_count} tool calls
                                 <ArrowUpRight size={12} />
                               </span>
                             </footer>
                           </button>
                         ))}
                         {!items.length && (
-                          <p className="lane-empty">当前没有工蜂处于这个状态</p>
+                          <p className="lane-empty">No workers in this state</p>
                         )}
                       </section>
                     );
@@ -614,7 +614,7 @@ export function HiveMonitor({
               ) : (
                 <div className="runtime-timeline">
                   <p className="field-hint">
-                    按记录生成时间排序，显示当前记录状态。
+                    Ordered by creation time. Each item shows its current state.
                   </p>
                   {[...visible]
                     .sort((a: Entity, b: Entity) =>
@@ -654,15 +654,15 @@ export function HiveMonitor({
               />
             )}
           </div>
-          <section className="monitor-history" aria-label="加载完整运行历史">
+          <section className="monitor-history" aria-label="Load full history">
             <div className="section-heading">
               <div>
-                <strong>运行历史</strong>
+                <strong>Run history</strong>
                 <p className="field-hint">
-                  总数包含全部可见记录，画布分批加载。
+                  Totals include all visible records. Nodes load in batches.
                   {history
-                    ? `正在浏览 ${date(snapshot.as_of)} 的记录，可继续加载到最早一条。`
-                    : "默认展示工蜂和产物，勾选决策或工具调用可展开执行细节。"}
+                    ? `Viewing ${date(snapshot.as_of)} records. Load more to reach the oldest records.`
+                    : "Workers and artifacts appear by default. Select decisions or tool calls to see execution details."}
                 </p>
               </div>
               {history && (
@@ -673,7 +673,7 @@ export function HiveMonitor({
                     setReload((value) => value + 1);
                   }}
                 >
-                  返回实时
+                  Back to live
                 </button>
               )}
             </div>
@@ -683,7 +683,7 @@ export function HiveMonitor({
                 return (
                   <div key={kind}>
                     <span>
-                      {kinds[kind]?.label || "继承经验来源"}：已加载{" "}
+                      {kinds[kind]?.label || "Sources of inherited lessons"}: loaded{" "}
                       {page.loaded} / {page.total}
                     </span>
                     {page.next_cursor ? (
@@ -693,11 +693,11 @@ export function HiveMonitor({
                         onClick={() => loadOlder(kind)}
                       >
                         {loadingKind === kind
-                          ? "加载中…"
-                          : `继续加载${kinds[kind]?.label || "经验来源"}`}
+                          ? "Loading…"
+                          : `Load more ${kinds[kind]?.label || "Lesson sources"}`}
                       </button>
                     ) : (
-                      <small className="muted">已加载全部</small>
+                      <small className="muted">All loaded</small>
                     )}
                   </div>
                 );

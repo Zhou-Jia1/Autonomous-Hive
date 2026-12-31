@@ -29,7 +29,7 @@ class MemberStatusUpdate(BaseModel):
     @classmethod
     def meaningful(cls, value):
         if not value.strip():
-            raise ValueError("账号状态变更须说明原因。")
+            raise ValueError("Provide a reason for the account status change.")
         return value.strip()
 
 
@@ -256,15 +256,15 @@ class Auth:
                 "SELECT * FROM users WHERE id=? AND tenant_id=?", (user_id, principal.tenant_id)
             ).fetchone()
             if target is None:
-                raise NotFoundError("当前团队成员不存在。")
+                raise NotFoundError("Team member not found.")
             if not body.enabled and user_id == principal.user_id:
-                raise AccessError("管理员不能停用自己的账号。")
+                raise AccessError("Administrators cannot disable their own accounts.")
             current = member_state(self.store, connection, principal.tenant_id, user_id)
             if current["status_version"] != body.version:
-                raise ConflictError("成员状态版本已变化，请刷新成员列表后重试。")
+                raise ConflictError("Member status version changed. Refresh the member list and retry.")
             if (not body.enabled and target["role"] == "admin" and current["enabled"]
                     and self._enabled_admins(connection, principal.tenant_id) <= 1):
-                raise AccessError("不能停用最后一个有效管理员。")
+                raise AccessError("Cannot disable the last active administrator.")
             identifier = member_state_id(principal.tenant_id, user_id)
             row = connection.execute(
                 "SELECT kind,id,tenant_id,owner_id,scope,task_id,data,version,created_at,updated_at "

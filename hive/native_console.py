@@ -24,7 +24,7 @@ def agent_id(tenant_id, task_id):
 
 
 def title(task, limit=240):
-    return _text(task.get("title") or task.get("goal") or "工作节点", limit)
+    return _text(task.get("title") or task.get("goal") or "Worker node", limit)
 
 
 def provenance(task, *, kind="native_task", root_id=None):

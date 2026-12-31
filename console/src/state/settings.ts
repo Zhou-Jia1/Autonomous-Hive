@@ -78,41 +78,41 @@ const x = (v: number) => `${v.toFixed(2)}×`;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export const PARAMS: ParamDef[] = [
-  { key: 'theme', label: "主题", group: 'Look', kind: 'choice', options: [{ value: 'night', label: "夜间" }, { value: 'day', label: "日间" }] },
-  { key: 'renderer', label: "显示模式", group: 'Look', kind: 'choice', options: [{ value: '3d', label: "3D 蜂巢" }, { value: '2d', label: "二维地图" }], hint: "3D 需要 WebGL2，不支持时自动切换为二维地图" },
-  { key: 'bloom', label: "泛光强度", group: 'Look', kind: 'range', min: 0, max: 2.5, step: 0.05, format: x, hint: "仅用于 3D：明亮边缘向外扩散的光晕" },
-  { key: 'cellGlow', label: "蜂房亮度", group: 'Look', kind: 'range', min: 0, max: 2, step: 0.05, format: x },
-  { key: 'cellGap', label: "蜂房间距", group: 'Look', kind: 'range', min: 0, max: 0.3, step: 0.01, format: pct },
-  { key: 'honeyFill', label: "显示进度填充", group: 'Look', kind: 'toggle', hint: "蜂房内的填充高度表示任务进度" },
-  { key: 'labels', label: "蜂房标签", group: 'Look', kind: 'choice', options: [{ value: 'auto', label: "自动" }, { value: 'always', label: "始终显示" }, { value: 'off', label: "关闭" }] },
-  { key: 'showSpare', label: "显示空闲空间", group: 'Look', kind: 'toggle', hint: "显示蜂群外围的空蜂房轮廓" },
-  { key: 'lattice', label: "背景网格", group: 'Look', kind: 'range', min: 0, max: 1, step: 0.05, format: pct },
-  { key: 'vignette', label: "边缘暗角", group: 'Look', kind: 'range', min: 0, max: 1, step: 0.05, format: pct },
-  { key: 'grain', label: "画面颗粒", group: 'Look', kind: 'range', min: 0, max: 0.6, step: 0.02, format: pct },
-  { key: 'motes', label: "漂浮粒子数量", group: 'Look', kind: 'range', min: 0, max: 600, step: 10 },
+  { key: 'theme', label: "Theme", group: 'Look', kind: 'choice', options: [{ value: 'night', label: "Night" }, { value: 'day', label: "Day" }] },
+  { key: 'renderer', label: "Renderer", group: 'Look', kind: 'choice', options: [{ value: '3d', label: "3D hive" }, { value: '2d', label: "2D map" }], hint: "3D requires WebGL2. Falls back to 2D automatically." },
+  { key: 'bloom', label: "Bloom", group: 'Look', kind: 'range', min: 0, max: 2.5, step: 0.05, format: x, hint: "3D only · light bleeding from bright edges" },
+  { key: 'cellGlow', label: "Cell glow", group: 'Look', kind: 'range', min: 0, max: 2, step: 0.05, format: x },
+  { key: 'cellGap', label: "Cell spacing", group: 'Look', kind: 'range', min: 0, max: 0.3, step: 0.01, format: pct },
+  { key: 'honeyFill', label: "Progress fills cells", group: 'Look', kind: 'toggle', hint: "Task progress rises inside each cell" },
+  { key: 'labels', label: "Cell labels", group: 'Look', kind: 'choice', options: [{ value: 'auto', label: "Auto" }, { value: 'always', label: "Always" }, { value: 'off', label: "Close" }] },
+  { key: 'showSpare', label: "Show spare capacity", group: 'Look', kind: 'toggle', hint: "Outline empty cells around the colony" },
+  { key: 'lattice', label: "Backdrop lattice", group: 'Look', kind: 'range', min: 0, max: 1, step: 0.05, format: pct },
+  { key: 'vignette', label: "Vignette", group: 'Look', kind: 'range', min: 0, max: 1, step: 0.05, format: pct },
+  { key: 'grain', label: "Film grain", group: 'Look', kind: 'range', min: 0, max: 0.6, step: 0.02, format: pct },
+  { key: 'motes', label: "Drifting motes", group: 'Look', kind: 'range', min: 0, max: 600, step: 10 },
 
-  { key: 'director', label: "自动运镜", group: 'Motion', kind: 'toggle', hint: "镜头自动跟随最活跃的工蜂" },
-  { key: 'orbit', label: "镜头缓慢旋转", group: 'Motion', kind: 'range', min: 0, max: 1, step: 0.05, format: pct, hint: "仅用于 3D：镜头切换之间缓慢环绕" },
-  { key: 'directorPace', label: "镜头停留时间", group: 'Motion', kind: 'range', min: 4, max: 24, step: 0.5, unit: 's' },
-  { key: 'directorDepth', label: "近景放大倍数", group: 'Motion', kind: 'range', min: 1.2, max: 3.5, step: 0.05, format: x },
-  { key: 'animSpeed', label: "动画速度", group: 'Motion', kind: 'range', min: 0.4, max: 2, step: 0.05, format: x },
+  { key: 'director', label: "Auto director", group: 'Motion', kind: 'toggle', hint: "Camera follows the busiest agents" },
+  { key: 'orbit', label: "Camera drift", group: 'Motion', kind: 'range', min: 0, max: 1, step: 0.05, format: pct, hint: "3D only · slow orbit between shots" },
+  { key: 'directorPace', label: "Shot length", group: 'Motion', kind: 'range', min: 4, max: 24, step: 0.5, unit: 's' },
+  { key: 'directorDepth', label: "Close-up depth", group: 'Motion', kind: 'range', min: 1.2, max: 3.5, step: 0.05, format: x },
+  { key: 'animSpeed', label: "Animation speed", group: 'Motion', kind: 'range', min: 0.4, max: 2, step: 0.05, format: x },
 
-  { key: 'flightSpeed', label: "通信动画速度", group: 'Traffic', kind: 'range', min: 0.4, max: 2.5, step: 0.05, format: x },
-  { key: 'trailLength', label: "轨迹长度", group: 'Traffic', kind: 'range', min: 0.1, max: 1, step: 0.02, format: pct },
-  { key: 'messageGlow', label: "通信亮度", group: 'Traffic', kind: 'range', min: 0, max: 2, step: 0.05, format: x },
-  { key: 'swarm', label: "蜂群粒子密度", group: 'Traffic', kind: 'range', min: 0, max: 2, step: 0.05, format: x, hint: "仅用于 3D：工作中工蜂周围的活动粒子" },
-  { key: 'heartbeatWave', label: "心跳波纹", group: 'Traffic', kind: 'toggle', hint: "协调蜂的心跳会在蜂巢中形成波纹" },
+  { key: 'flightSpeed', label: "Message speed", group: 'Traffic', kind: 'range', min: 0.4, max: 2.5, step: 0.05, format: x },
+  { key: 'trailLength', label: "Trail length", group: 'Traffic', kind: 'range', min: 0.1, max: 1, step: 0.02, format: pct },
+  { key: 'messageGlow', label: "Message glow", group: 'Traffic', kind: 'range', min: 0, max: 2, step: 0.05, format: x },
+  { key: 'swarm', label: "Swarm density", group: 'Traffic', kind: 'range', min: 0, max: 2, step: 0.05, format: x, hint: "3D only · particles buzzing around working agents" },
+  { key: 'heartbeatWave', label: "Heartbeat waves", group: 'Traffic', kind: 'toggle', hint: "Orchestrator pulses ripple through the comb" },
 
-  { key: 'fieldStrength', label: "活动痕迹强度", group: 'Field', kind: 'range', min: 0, max: 2, step: 0.05, format: x, hint: "工作活动会留下逐渐消退的热力痕迹" },
-  { key: 'fieldPersistence', label: "活动痕迹时长", group: 'Field', kind: 'range', min: 0.2, max: 4, step: 0.1, unit: 's' },
-  { key: 'fieldSpread', label: "活动痕迹范围", group: 'Field', kind: 'range', min: 0, max: 1, step: 0.05, format: pct },
+  { key: 'fieldStrength', label: "Trace intensity", group: 'Field', kind: 'range', min: 0, max: 2, step: 0.05, format: x, hint: "Activity leaves a fading heat trace" },
+  { key: 'fieldPersistence', label: "Trace memory", group: 'Field', kind: 'range', min: 0.2, max: 4, step: 0.1, unit: 's' },
+  { key: 'fieldSpread', label: "Trace spread", group: 'Field', kind: 'range', min: 0, max: 1, step: 0.05, format: pct },
 
-  { key: 'simSpeed', label: "模拟速度", group: 'System', kind: 'range', min: 0.25, max: 3, step: 0.05, format: x, hint: "仅用于模拟器" },
-  { key: 'workload', label: "模拟目标数量", group: 'System', kind: 'range', min: 0, max: 5, step: 1, hint: "仅用于模拟器；设为 0 时等待手动提交目标" },
-  { key: 'quality', label: "渲染质量", group: 'System', kind: 'choice', options: [{ value: 'auto', label: "自动" }, { value: 'high', label: "高" }, { value: 'low', label: "低" }] },
-  { key: 'maxDpr', label: "最大像素比例", group: 'System', kind: 'range', min: 1, max: 2, step: 0.25, format: x },
-  { key: 'sound', label: "声音提示", group: 'System', kind: 'toggle', hint: "关键事件使用轻柔的合成提示音，默认关闭" },
-  { key: 'volume', label: "音量", group: 'System', kind: 'range', min: 0, max: 1, step: 0.05, format: pct },
+  { key: 'simSpeed', label: "Simulation speed", group: 'System', kind: 'range', min: 0.25, max: 3, step: 0.05, format: x, hint: "Simulator only" },
+  { key: 'workload', label: "Auto objectives", group: 'System', kind: 'range', min: 0, max: 5, step: 1, hint: "Simulator only · 0 = idle until you submit one" },
+  { key: 'quality', label: "Render quality", group: 'System', kind: 'choice', options: [{ value: 'auto', label: "Auto" }, { value: 'high', label: "High" }, { value: 'low', label: "Low" }] },
+  { key: 'maxDpr', label: "Max pixel ratio", group: 'System', kind: 'range', min: 1, max: 2, step: 0.25, format: x },
+  { key: 'sound', label: "Sonification", group: 'System', kind: 'toggle', hint: "Soft synthesized tones for key events · off by default" },
+  { key: 'volume', label: "Volume", group: 'System', kind: 'range', min: 0, max: 1, step: 0.05, format: pct },
 ];
 
 export const GROUPS: Group[] = ['Look', 'Motion', 'Traffic', 'Field', 'System'];
@@ -159,11 +159,11 @@ export interface Preset {
 }
 
 export const PRESETS: Preset[] = [
-  { id: 'showcase', name: "展示", blurb: "适合演示的丰富动态效果", values: DEFAULTS },
+  { id: 'showcase', name: "Showcase", blurb: "Rich motion for demos", values: DEFAULTS },
   {
     id: 'calm',
-    name: "舒缓",
-    blurb: "节奏缓慢、动态较少，适合长时间查看",
+    name: "Calm",
+    blurb: "Slow, low-motion, easy on the eyes",
     values: {
       ...DEFAULTS,
       simSpeed: 0.6,
@@ -183,8 +183,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'ops',
-    name: "工作",
-    blurb: "清晰标签和稳定视角",
+    name: "Work",
+    blurb: "Dense labels, steady camera",
     values: {
       ...DEFAULTS,
       director: false,
@@ -203,8 +203,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'projector',
-    name: "投影",
-    blurb: "明亮主题与高对比度",
+    name: "Projector",
+    blurb: "Light theme, high contrast",
     values: {
       ...DEFAULTS,
       theme: 'day',
@@ -248,8 +248,8 @@ export function diffFrom(a: VisualSettings, b: VisualSettings): SettingKey[] {
 /* Persistence (localStorage, preferences only)                        */
 /* ------------------------------------------------------------------ */
 
-const KEY = 'alveary.settings.v1';
-const MINE_KEY = 'alveary.mine.v1';
+const KEY = import.meta.env.MODE === 'offline' ? 'autonomous-hive.demo.settings.v1' : 'alveary.settings.v1';
+const MINE_KEY = import.meta.env.MODE === 'offline' ? 'autonomous-hive.demo.mine.v1' : 'alveary.mine.v1';
 
 export interface StoredSettings {
   preset: string;

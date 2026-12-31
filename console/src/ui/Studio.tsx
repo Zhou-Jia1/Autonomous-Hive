@@ -12,7 +12,7 @@ import {
 import { modifiedKeys, presetValues, useHive, useUi } from '../state/stores';
 import { Icon } from './Icon';
 import { toggleSound } from './TopBar';
-import { GROUP_LABEL } from '../i18n/zh';
+import { GROUP_LABEL } from '../i18n/en';
 
 const SIM_ONLY = new Set(['simSpeed', 'workload']);
 
@@ -28,7 +28,7 @@ export function Studio() {
   const fileRef = useRef<HTMLInputElement>(null);
   const modified = modifiedKeys();
 
-  const presets = [...PRESETS.map((p) => ({ id: p.id, name: p.name, blurb: p.blurb })), ...(mine ? [{ id: 'mine', name: "我的预设", blurb: "你保存的默认设置" }] : [])];
+  const presets = [...PRESETS.map((p) => ({ id: p.id, name: p.name, blurb: p.blurb })), ...(mine ? [{ id: 'mine', name: "Mine", blurb: "Your saved default" }] : [])];
 
   const exportJson = () => JSON.stringify({ app: 'alveary', version: 1, preset, values: settings }, null, 2);
 
@@ -39,16 +39,16 @@ export function Studio() {
     a.download = `alveary-settings-${preset}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    ui.toast("设置已导出", 'ok');
+    ui.toast("Settings exported", 'ok');
   };
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(exportJson());
-      ui.toast("设置已复制到剪贴板", 'ok');
+      ui.toast("Settings copied to clipboard", 'ok');
     } catch {
       setPaste(exportJson());
-      ui.toast("剪贴板不可用，请从文本框复制", 'warn');
+      ui.toast("Clipboard blocked — copy from the text box", 'warn');
     }
   };
 
@@ -58,25 +58,25 @@ export function Studio() {
       const values = sanitizeSettings(obj && typeof obj === 'object' && 'values' in obj ? obj.values : obj, settings);
       ui.importSettings({ ...values, sound: settings.sound }, typeof obj.preset === 'string' ? obj.preset : undefined);
       setPaste(null);
-      ui.toast("设置已导入", 'ok');
+      ui.toast("Settings imported", 'ok');
     } catch (err) {
-      ui.toast(`导入失败： ${(err as Error).message}`, 'error');
+      ui.toast(`Could not import: ${(err as Error).message}`, 'error');
     }
   };
 
   return (
-    <aside className="drawer studio" aria-label="视觉设置">
+    <aside className="drawer studio" aria-label="View settings">
       <header className="drawer-head">
         <div>
-          <h2>视觉设置</h2>
-          <p className="dim small">调整外观和动态效果，修改会立即生效并保存在当前浏览器中。</p>
+          <h2>View settings</h2>
+          <p className="dim small">Tune the look and motion. Changes apply live and are remembered in this browser.</p>
         </div>
-        <button className="icon-btn" onClick={() => ui.open(null)} aria-label="关闭视觉设置" title="关闭（Esc）">
+        <button className="icon-btn" onClick={() => ui.open(null)} aria-label="Close studio" title="Close (Esc)">
           <Icon name="close" />
         </button>
       </header>
 
-      <div className="presets" role="radiogroup" aria-label="视觉预设">
+      <div className="presets" role="radiogroup" aria-label="Presets">
         {presets.map((p) => (
           <button
             key={p.id}
@@ -87,14 +87,14 @@ export function Studio() {
           >
             <span className="preset-name">
               {p.name}
-              {preset === p.id && modified.size > 0 && <i className="mod-dot" title="已修改" />}
+              {preset === p.id && modified.size > 0 && <i className="mod-dot" title="modified" />}
             </span>
             <span className="preset-blurb">{p.blurb}</span>
           </button>
         ))}
       </div>
 
-      <nav className="tabs" role="tablist" aria-label="设置分类">
+      <nav className="tabs" role="tablist" aria-label="Setting groups">
         {GROUPS.map((g) => (
           <button key={g} role="tab" aria-selected={group === g} className={group === g ? 'on' : ''} onClick={() => setGroup(g)}>
             {GROUP_LABEL[g]}
@@ -123,56 +123,56 @@ export function Studio() {
           <textarea
             value={paste}
             onChange={(e) => setPaste(e.target.value)}
-            placeholder={'粘贴导出的 JSON，例如 {"values": {...}}'}
-            aria-label="JSON 格式设置"
+            placeholder={'Paste exported JSON, e.g. {"values": {...}}'}
+            aria-label="Settings JSON"
             spellCheck={false}
           />
           <div className="row">
             <button className="btn primary" onClick={() => importText(paste)}>
               
-              应用
+              Apply
             </button>
             <button className="btn ghost" onClick={() => setPaste(null)}>
               
-              关闭
+              Close
             </button>
           </div>
         </div>
       )}
 
       <footer className="drawer-foot">
-        <button className="btn" onClick={download} title="下载为 JSON 文件">
-          <Icon name="download" size={15} />  导出
+        <button className="btn" onClick={download} title="Download as .json">
+          <Icon name="download" size={15} />  Export
         </button>
         <button className="btn" onClick={() => void copy()}>
-          <Icon name="copy" size={15} />  复制
+          <Icon name="copy" size={15} />  Copy
         </button>
         <button className="btn" onClick={() => fileRef.current?.click()}>
-          <Icon name="upload" size={15} />  导入
+          <Icon name="upload" size={15} />  Import
         </button>
         <button className="btn ghost" onClick={() => setPaste('')}>
           
-          粘贴…
+          Paste…
         </button>
         <span className="grow" />
-        <button className="btn" onClick={() => (ui.saveAsMine(), ui.toast("已保存为默认设置", 'ok'))}>
+        <button className="btn" onClick={() => (ui.saveAsMine(), ui.toast("Saved as your default", 'ok'))}>
           
-          设为默认
+          Save as default
         </button>
         <button
           className="btn ghost"
-          title="恢复当前预设"
+          title="Restore the active preset"
           onClick={() => ui.applyPreset(presetValues(preset, mine) ? preset : 'showcase')}
         >
-          <Icon name="reset" size={15} />  重置
+          <Icon name="reset" size={15} />  Reset
         </button>
         <button
           className="btn ghost"
-          title="清除此页面保存在浏览器中的偏好设置"
-          onClick={() => (ui.forgetSaved(), ui.toast("已清除保存的偏好设置", 'ok'))}
+          title="Remove everything this page stored in your browser"
+          onClick={() => (ui.forgetSaved(), ui.toast("Stored preferences cleared", 'ok'))}
         >
           
-          清除偏好
+          Forget
         </button>
         <input
           ref={fileRef}
@@ -183,7 +183,7 @@ export function Studio() {
             const f = e.target.files?.[0];
             e.target.value = '';
             if (!f) return;
-            if (f.size > 64 * 1024) return ui.toast("设置文件过大，无法导入", 'error');
+            if (f.size > 64 * 1024) return ui.toast("File is too large to be a settings export", 'error');
             importText(await f.text());
           }}
         />
@@ -208,9 +208,9 @@ function Control({
   const set = useUi((s) => s.setSetting);
   const id = `ctl-${def.key}`;
   const label = (
-    <label htmlFor={id} onDoubleClick={onReset} title={def.hint ? `${def.hint} · 双击可重置` : "双击可重置"}>
+    <label htmlFor={id} onDoubleClick={onReset} title={def.hint ? `${def.hint} · double-click to reset` : "Double-click to reset"}>
       {def.label}
-      {modified && <i className="mod-dot" aria-label="已修改" />}
+      {modified && <i className="mod-dot" aria-label="modified" />}
     </label>
   );
 
@@ -258,7 +258,7 @@ function Control({
   const r = def as RangeDef;
   const v = value as number;
   const pct = ((v - r.min) / (r.max - r.min)) * 100;
-  const text = r.format ? r.format(v) : `${Number.isInteger(r.step) ? v : v.toFixed(r.step < 0.1 ? 2 : 1)}${r.unit === 's' ? '秒' : r.unit ?? ''}`;
+  const text = r.format ? r.format(v) : `${Number.isInteger(r.step) ? v : v.toFixed(r.step < 0.1 ? 2 : 1)}${r.unit === 's' ? 's' : r.unit ?? ''}`;
   return (
     <div className={`control range ${disabled ? 'disabled' : ''}`}>
       {label}

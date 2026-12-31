@@ -1,3 +1,4 @@
+import { countLabel } from '../count';
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -45,27 +46,27 @@ export function TaskList({
   );
   return (
     <>
-      <div className="button-group" style={{marginBottom:12}}><a className="secondary" href={reportUrl()} target="_blank" rel="noopener"><FileCheck2 size={16}/>报告中心</a></div>
+      <div className="button-group task-report-actions"><a className="secondary" href={reportUrl()} target="_blank" rel="noopener"><FileCheck2 size={16}/>Reports</a></div>
       {searchable && (
         <div className="search">
           <Search size={16} />
           <input
-            aria-label="搜索任务"
-            placeholder="搜索任务…"
+            aria-label="Search tasks"
+            placeholder="Search tasks…"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
       )}
       {!filtered.length ? (
-        <Empty>创建一个任务，描述你希望达到的结果。</Empty>
+        <Empty>Create a task and describe the result you want.</Empty>
       ) : (
         <div className="task-table">
           <div className="table-header">
-            <span>任务</span>
-            <span>状态</span>
-            <span>模式</span>
-            <span>更新时间</span>
+            <span>Task</span>
+            <span>Status</span>
+            <span>Mode</span>
+            <span>Updated</span>
           </div>
           {filtered.map((task) => (
             <button
@@ -163,28 +164,28 @@ export function CreateTask({
     }
   }
   return (
-    <Modal title="交给蜂巢一个目标" close={close} busy={busy}>
+    <Modal title="Give the colony a goal" close={close} busy={busy}>
       <form onSubmit={submit} aria-busy={busy}>
         <label>
-          任务名称
+          Task name
           <input
             name="title"
-            placeholder="这次希望完成什么？"
+            placeholder="What would you like to accomplish?"
             required
             maxLength={200}
             autoFocus
           />
         </label>
         <label>
-          目标与背景
+          Objective and context
           <textarea
             name="goal"
             rows={4}
             required
-            placeholder="描述期望结果、已有材料和需要注意的条件。"
+            placeholder="Describe the outcome, available materials and constraints."
           />
         </label>
-        <label>执行模式</label>
+        <label>Execution mode</label>
         <div className="mode-picker">
           {Object.entries(modes).map(([key, label]) => (
             <button
@@ -206,9 +207,9 @@ export function CreateTask({
         </div>
         <div className="form-grid">
           <label>
-            模型服务
+            Model provider
             <select name="provider_id" required defaultValue="auto">
-              <option value="auto">自动选择可用模型</option>
+              <option value="auto">Choose an available model</option>
               {providers
                 .filter((item) => item.enabled !== false)
                 .map((item) => (
@@ -219,14 +220,14 @@ export function CreateTask({
             </select>
           </label>
           <label>
-            长期授权
+            Grants
             <select
               name="grant_id"
               required
               value={grantId}
               onChange={(event) => setGrantId(event.target.value)}
             >
-              <option value="">选择执行授权</option>
+              <option value="">Select an execution grant</option>
               {grants.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -241,9 +242,9 @@ export function CreateTask({
           />
         )}
         <label>
-          复用流程
+          Reuse a workflow
           <select name="workflow_id">
-            <option value="">根据目标形成执行方法</option>
+            <option value="">Plan from the objective</option>
             {workflows.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -252,27 +253,27 @@ export function CreateTask({
           </select>
         </label>
         <label>
-          验收条件 <small>每行一项</small>
+          Acceptance criteria <small>One per line</small>
           <textarea
             name="acceptance"
             rows={2}
-            placeholder="交付物应满足哪些可验证条件？"
+            placeholder="What must the result demonstrate?"
           />
         </label>
         <div className="form-grid">
           <label>
-            Token 预算
+            Token budget
             <input
               name="token_budget"
               type="number"
               min={100}
               max={100000000}
-              placeholder="不限额"
+              placeholder="no cap"
             />
-            <span className="field-hint">留空表示不设 Token 上限。</span>
+            <span className="field-hint">Leave blank for unlimited tokens.</span>
           </label>
           <label>
-            模型调用预算（含子任务）
+            Model call budget (including subtasks)
             <input
               name="max_steps"
               type="number"
@@ -291,14 +292,14 @@ export function CreateTask({
           setSelected={setKnowledgeSources}
         />
         <label>
-          可见范围
+          Visibility
           <select name="scope">
-            <option value="private">仅自己</option>
-            <option value="team">团队共享</option>
+            <option value="private">Only me</option>
+            <option value="team">Team</option>
           </select>
         </label>
         {(!providers.length || !grants.length) && (
-          <p className="notice">请先在模型连接和长期授权中完成配置。</p>
+          <p className="notice">Set up a model connection and a grant first.</p>
         )}
         {error && (
           <p className="error" role="alert">
@@ -309,7 +310,7 @@ export function CreateTask({
           className="primary"
           disabled={busy || !providers.length || !grants.length}
         >
-          {busy ? "正在创建…" : "开始执行"}
+          {busy ? "Creating…" : "Run"}
           <ArrowUpRight size={16} />
         </button>
       </form>
@@ -369,7 +370,7 @@ export function TaskDetail({
     const clear=(cause:unknown) => {
       if (currentScope.current !== scope) return;
       eventCursor.current = 0; setFrame(null);setControlFrame(null);setSettingsOpen(false); setFeedback("");
-      setError((cause as Error).message || "当前任务资料不可读取，旧正文已隐藏。");
+      setError((cause as Error).message || "Cannot read this task. Previous content has been hidden.");
       deniedCallback.current?.(hostRoot.current.scope === scope ? hostRoot.current.identifier : id);
     };
     gates.current = { scope, gate: createLegacyTaskReadGate(clear),clear };
@@ -400,7 +401,7 @@ export function TaskDetail({
       .then(([value, incoming]) => {
         if (!token.isCurrent() || currentScope.current !== scope) return;
         const task = readableLegacyTask(value,id);
-        if (!Array.isArray(incoming)||incoming.some(value=>!value||typeof value !== "object"||!Number.isFinite(Number(value.id)))) throw new ApiRequestError("任务运行记录返回格式不完整。",200);
+        if (!Array.isArray(incoming)||incoming.some(value=>!value||typeof value !== "object"||!Number.isFinite(Number(value.id)))) throw new ApiRequestError("Incomplete task activity response.",200);
         hostRoot.current={scope,identifier:typeof task.root_id === "string" && task.root_id.trim() ? task.root_id : id};
         setFrame(previous => token.isCurrent() && currentScope.current === scope ? {scope,generation:token.generation,task,
           events:mergeEvents(previous?.scope === scope && previous.generation === token.generation ? previous.events : [],incoming)} : previous);
@@ -428,7 +429,7 @@ export function TaskDetail({
   async function control(action: string, mode?: string) {
     if (
       action === "cancel" &&
-      !window.confirm(task ? `取消任务「${task.title}」？执行将停止。` : "取消此任务？执行将停止。")
+      !window.confirm(task ? `Cancel “${task.title}”? Execution will stop.` : "Cancel this task and stop execution?")
     )
       return;
     const generation = gate.generation;
@@ -455,9 +456,9 @@ export function TaskDetail({
       updateAttempts(value=>value+1);
     }
   }
-  const attemptNotice = pendingControls.length > 0 && <p className="notice" role="status">有 {pendingControls.length} 个控制请求正在提交或等待核对。系统保留原请求，不会因读取失败自动重发；暂停和取消仍可单独办理。</p>;
-  const stopButtons = <><button className="secondary" disabled={busy || feedbackBusy || activeControls.some(value=>value.action === "pause")} onClick={()=>void control("pause")}>暂停任务</button><button className="secondary danger" disabled={busy || feedbackBusy || activeControls.some(value=>value.action === "cancel")} onClick={()=>void control("cancel")}>取消任务</button></>;
-  if (!task) return <section aria-label="当前任务读取状态"><button className="text-button back" onClick={back}><ArrowLeft size={15}/>返回任务</button><h1>任务资料</h1><p role={error ? "alert" : "status"}>{error || "正在读取任务…"}</p><p>当前没有可展示的任务正文。读取被拒绝不代表任务执行失败；本人仍可发出暂停或取消。</p>{controlValue && <p>最近核对的控制状态：<Badge value={controlValue.status}/></p>}{attemptNotice}<div className="button-group"><button className="secondary" onClick={readAgain} disabled={reading}>核对读取权限</button>{stopButtons}</div></section>;
+  const attemptNotice = pendingControls.length > 0 && <p className="notice" role="status">Pending control requests: {pendingControls.length}. If a read fails, Hive keeps the original requests and does not resend them automatically. You can still pause or cancel the task.</p>;
+  const stopButtons = <><button className="secondary" disabled={busy || feedbackBusy || activeControls.some(value=>value.action === "pause")} onClick={()=>void control("pause")}>Pause task</button><button className="secondary danger" disabled={busy || feedbackBusy || activeControls.some(value=>value.action === "cancel")} onClick={()=>void control("cancel")}>Cancel task</button></>;
+  if (!task) return <section aria-label="Task access status"><button className="text-button back" onClick={back}><ArrowLeft size={15}/>Back to task</button><h1>Task data</h1><p role={error ? "alert" : "status"}>{error || "Loading task…"}</p><p>No task content is available. Read access denied does not mean execution failed. You can still pause or cancel your task.</p>{controlValue && <p>Last confirmed status: <Badge value={controlValue.status}/></p>}{attemptNotice}<div className="button-group"><button className="secondary" onClick={readAgain} disabled={reading}>Check access</button>{stopButtons}</div></section>;
   const terminal = ["completed", "cancelled", "failed"].includes(task.status);
   const currentChildren: Entity[] =
     task.current_children ??
@@ -475,7 +476,7 @@ export function TaskDetail({
     <>
       <button className="text-button back" onClick={back}>
         <ArrowLeft size={15} />
-        返回任务
+        Back to task
       </button>
       <div className="page-heading">
         <div>
@@ -484,16 +485,16 @@ export function TaskDetail({
               value={task.status}
               reason={task.cancellation_kind || task.blocked_reason}
             />
-            <span>{task.scope === "private" ? "私有任务" : "团队任务"}</span>
-            <span>优先级 {task.priority ?? 0}</span>
-            <span>策略 v{task.policy_version}</span>
+            <span>{task.scope === "private" ? "Private task" : "Team task"}</span>
+            <span>Priority {task.priority ?? 0}</span>
+            <span>Policy v{task.policy_version}</span>
           </div>
           <h1>{task.title}</h1>
           <p>{task.goal}</p>
         </div>
         <div className="button-group">
-          {task.mode === "colony" && <a className="secondary" href={reportUrl() + "?replay=" + encodeURIComponent(id)} target="_blank" rel="noopener"><Play size={16}/>任务复盘</a>}
-          {task.artifacts?.length > 0 && <a className="primary" href={reportUrl(id)} target="_blank" rel="noopener"><FileCheck2 size={16}/>查看报告</a>}
+          {task.mode === "colony" && <a className="secondary" href={reportUrl() + "?replay=" + encodeURIComponent(id)} target="_blank" rel="noopener"><Play size={16}/>Mission replay</a>}
+          {task.artifacts?.length > 0 && <a className="primary" href={reportUrl(id)} target="_blank" rel="noopener"><FileCheck2 size={16}/>View report</a>}
           <button
             className="secondary"
             disabled={busy}
@@ -514,11 +515,11 @@ export function TaskDetail({
               }
             }}
           >
-            保存为模板
+            Save as template
           </button>
           <button className="secondary" onClick={() => observe(id)}>
             <GitBranch size={15} />
-            查看蜂巢工作
+            View activity
           </button>
           <button
             className="secondary"
@@ -529,7 +530,7 @@ export function TaskDetail({
             }}
           >
             <Settings2 size={15} />
-            任务设置
+            Task settings
           </button>
           {!terminal && (
             <>
@@ -550,17 +551,17 @@ export function TaskDetail({
                   <Pause size={15} />
                 )}
                 {busy || activeControls.length > 0
-                  ? "处理中…"
+                  ? "Processing…"
                   : task.status === "paused" || task.status === "blocked"
-                    ? "继续执行"
-                    : "暂停"}
+                    ? "Resume"
+                    : "Pause"}
               </button>
               <button
                 className="secondary danger"
                 disabled={busy || feedbackBusy || activeControls.some(value=>value.action === "cancel")}
                 onClick={() => control("cancel")}
               >
-                取消任务
+                Cancel task
               </button>
             </>
           )}
@@ -571,16 +572,16 @@ export function TaskDetail({
           {error}
         </p>
       )}
-      {reading && <p className="muted" role="status">正在核对当前任务资料…</p>}
+      {reading && <p className="muted" role="status">Checking task data…</p>}
       {attemptNotice}
       {settingsSaved && (
         <p className="success" role="status">
-          任务设置已保存。
+          Task settings saved.
         </p>
       )}
       {templateSaved && (
         <p className="success" role="status">
-          已保存为私有任务模板，可在左侧“任务模板”中编辑和复用。
+          Saved as a private template. Find it under Templates to edit and reuse it.
         </p>
       )}
       {task.error && <p className="notice">{task.error}</p>}
@@ -588,15 +589,15 @@ export function TaskDetail({
         task.cancellation_kind === "replanned" && (
           <div className="notice">
             <p>
-              此分支已由新方案接替：{task.cancellation_reason}{" "}
-              原有证据和执行记录仍可查阅。
+              Branch superseded by a new plan: {task.cancellation_reason}{" "}
+              Previous evidence and execution history remain available.
             </p>
             {task.superseded_by?.task_id && (
               <button
                 className="text-button"
                 onClick={() => select(task.superseded_by.task_id)}
               >
-                查看接替方案 · v{task.superseded_by.goal_version}
+                View replacement · v{task.superseded_by.goal_version}
               </button>
             )}
           </div>
@@ -610,25 +611,25 @@ export function TaskDetail({
       <div className="task-detail-grid">
         <section className="panel">
           <div className="section-heading">
-            <h2>执行状态</h2>
+            <h2>Execution status</h2>
             <span className="muted">{date(task.updated_at)}</span>
           </div>
           <div className="detail-stats">
             <div>
-              <small>Token</small>
+              <small>Tokens</small>
               <strong>
                 {number(task.tokens_used)}{" "}
                 <span>
                   /{" "}
                   {task.token_budget == null
-                    ? "不限额"
+                    ? "no cap"
                     : number(task.token_budget)}
                 </span>
               </strong>
             </div>
             <div>
               <small>
-                {task.parent_id ? "执行轮次" : "模型调用（含子任务）"}
+                {task.parent_id ? "Rounds" : "Model calls (including subtasks)"}
               </small>
               <strong>
                 {task.parent_id
@@ -638,15 +639,15 @@ export function TaskDetail({
               </strong>
             </div>
             <div>
-              <small>当前方案子任务</small>
+              <small>Current subtasks</small>
               <strong>
                 {currentChildren.length}
-                <span> · 历史 {historicalChildren.length}</span>
+                <span> · History {historicalChildren.length}</span>
               </strong>
             </div>
           </div>
           <div className="mode-strip">
-            <span>执行策略</span>
+            <span>Execution policy</span>
             <div className="mode-picker">
               {Object.entries(modes).map(([value, label]) => (
                 <button
@@ -665,15 +666,14 @@ export function TaskDetail({
           </div>
           {task.pending_mode && (
             <p className="notice">
-              将在下一个安全检查点切换为
-              {modes[task.pending_mode as keyof typeof modes]}模式。
+              At the next safe checkpoint, switch to {modes[task.pending_mode as keyof typeof modes]} mode.
             </p>
           )}
           <div className="worker-map">
-            <h3>当前执行方案 · v{task.goal_version ?? 1}</h3>
+            <h3>Current plan · v{task.goal_version ?? 1}</h3>
             {task.plan_revision && (
               <p className="field-hint">
-                方案调整：{task.plan_revision.reason}
+                Plan change: {task.plan_revision.reason}
               </p>
             )}
             <div className="worker-root">
@@ -701,25 +701,25 @@ export function TaskDetail({
             {!currentChildren.length && (
               <p className="muted">
                 {terminal
-                  ? "此版本没有派生子任务。"
-                  : "当前由本工蜂直接执行，未派生子任务。"}
+                  ? "This version has no subtasks."
+                  : "The worker is handling this task directly."}
               </p>
             )}
             {(task.progress?.summary || task.last_summary) && (
               <p className="inspector-prose">
-                最近进展：{task.progress?.summary || task.last_summary}
+                Latest progress: {task.progress?.summary || task.last_summary}
               </p>
             )}
             {task.progress?.next_step && (
-              <p className="field-hint">下一步：{task.progress.next_step}</p>
+              <p className="field-hint">Next: {task.progress.next_step}</p>
             )}
             {!!historicalChildren.length && (
               <details className="worker-history">
                 <summary>
-                  历史方案（{historicalChildren.length} 个分支）
+                  Earlier plans ({countLabel(historicalChildren.length, 'branch', 'branches')})
                 </summary>
                 <p className="field-hint">
-                  以下分支属于先前版本，保留其证据与执行记录，供追溯。
+                  Branches from earlier versions retain their evidence and activity logs.
                 </p>
                 {historicalChildren.map((child: Entity) => (
                   <button
@@ -732,7 +732,7 @@ export function TaskDetail({
                       {child.title}
                       <small className="muted">
                         {" "}
-                        · 方案 v{child.parent_goal_version ?? 1}
+                        · Plan v{child.parent_goal_version ?? 1}
                       </small>
                     </span>
                     <Badge
@@ -746,7 +746,7 @@ export function TaskDetail({
           </div>
           {!!task.acceptance?.length && (
             <div className="acceptance">
-              <h3>验收条件</h3>
+              <h3>Acceptance criteria</h3>
               {task.acceptance.map((text: string, i: number) => (
                 <p key={i}>
                   <Circle size={13} />
@@ -758,7 +758,7 @@ export function TaskDetail({
         </section>
         <section className="panel">
           <div className="section-heading">
-            <h2>运行记录</h2>
+            <h2>Run history</h2>
             <Activity size={17} />
           </div>
           <EventList events={events.slice(-15).reverse()} />
@@ -767,11 +767,11 @@ export function TaskDetail({
       <WorkspacePanel key={`${scope}:${frame!.generation}`} task={task} revision={revision} refresh={refresh} readGate={gate}/>
       <section className="panel artifacts">
         <div className="section-heading">
-          <h2>产物与工具回执</h2>
-          <span className="muted">{task.artifacts?.length || 0} 个产物</span>
+          <h2>Artifacts and receipts</h2>
+          <span className="muted">{countLabel(task.artifacts?.length || 0, 'artifact')}</span>
         </div>
         {!task.artifacts?.length && !task.operations?.length ? (
-          <Empty>通过验证的产物与工具执行回执将保存在这里。</Empty>
+          <Empty>Verified artifacts and tool receipts will appear here.</Empty>
         ) : (
           <>
             {task.artifacts?.map((artifact: Entity) => (
@@ -779,10 +779,10 @@ export function TaskDetail({
                 <FileCheck2 size={20} />
                 <div>
                   <h3>{artifact.summary}</h3>
-                  <details><summary>查看原始结构化数据</summary><CitedOutput value={artifact.output} readGate={gate}/></details>
+                  <details><summary>View raw data</summary><CitedOutput value={artifact.output} readGate={gate}/></details>
                   <small>
-                    产物 ID <code>{artifact.id}</code> · {artifact.status === 'verified' ? '验证通过' : artifact.status === 'schema_validated' ? '待独立验证' : artifact.status === 'rejected' ? '未通过验证' : artifact.status} · 证据{" "}
-                    {artifact.evidence?.length || 0} 项
+                    Artifact ID <code>{artifact.id}</code> · {artifact.status === 'verified' ? 'Verified' : artifact.status === 'schema_validated' ? 'Awaiting independent review' : artifact.status === 'rejected' ? 'Verification failed' : artifact.status} · Evidence{" "}
+                    {countLabel(artifact.evidence?.length || 0, 'item')}
                   </small>
                 </div>
               </article>
@@ -798,7 +798,7 @@ export function TaskDetail({
                     download
                   >
                     <ArrowDownToLine size={15} />
-                    原始回执
+                    Original receipt
                   </a>
                 )}
                 <small>
@@ -811,7 +811,7 @@ export function TaskDetail({
       </section>
       <form
         className="feedback"
-        aria-label={terminal ? "创建后续任务" : "补充任务要求"}
+        aria-label={terminal ? "Create follow-up" : "Update requirements"}
         aria-busy={feedbackBusy}
         onSubmit={async (event) => {
           event.preventDefault();
@@ -834,12 +834,12 @@ export function TaskDetail({
         }}
       >
         <input
-          aria-label="补充要求"
+          aria-label="Additional requirements"
           disabled={feedbackBusy}
           placeholder={
             terminal
-              ? "基于当前成果发起后续任务…"
-              : "补充材料、纠正方向或提出新的要求…"
+              ? "Start a follow-up based on these results…"
+              : "Add context, correct the approach or update the requirements…"
           }
           value={feedback}
           onChange={(event) => setFeedback(event.target.value)}
@@ -849,11 +849,11 @@ export function TaskDetail({
           className="primary"
           disabled={feedbackBusy || busy || !feedback.trim()}
         >
-          {feedbackBusy ? "发送中…" : terminal ? "创建后续任务" : "发送"}
+          {feedbackBusy ? "Sending…" : terminal ? "Create follow-up" : "Send"}
           <ArrowUpRight size={16} />
         </button>
       </form>
-      {!!tasks.length && <small className="muted task-detail-id">任务 {id}</small>}
+      {!!tasks.length && <small className="muted task-detail-id">Task {id}</small>}
       {settingsOpen && (
         <TaskSettings
           task={task}
@@ -912,10 +912,10 @@ function TaskSettings({
     }
   }
   return (
-    <Modal title="任务设置" close={close} busy={busy}>
+    <Modal title="Task settings" close={close} busy={busy}>
       <form onSubmit={submit} aria-busy={busy}>
         <label>
-          优先级
+          Priority
           <input
             name="priority"
             type="number"
@@ -926,11 +926,11 @@ function TaskSettings({
             required
           />
           <span className="field-hint">
-            范围 -10 到 10，数值越大，等待执行时越优先。
+            From −10 to 10. Higher values move ahead in the queue.
           </span>
         </label>
         <label>
-          Token 预算
+          Token budget
           <input
             name="token_budget"
             type="number"
@@ -938,16 +938,16 @@ function TaskSettings({
             max={100000000}
             step={1}
             defaultValue={task.token_budget ?? ""}
-            placeholder="不限额"
+            placeholder="no cap"
           />
           <span className="field-hint">
-            已消耗 {number(task.tokens_used)}，已预留{" "}
-            {number(task.tokens_reserved)}。留空表示不限额；填写限额时至少为{" "}
-            {minimumTokens.toLocaleString("zh-CN")}。
+            Used {number(task.tokens_used)}, reserved{" "}
+            {number(task.tokens_reserved)}. Leave blank for unlimited use. The minimum limit is {" "}
+            {minimumTokens.toLocaleString("en-US")}.
           </span>
         </label>
         <label>
-          模型调用预算
+          Model call budget
           <input
             name="max_steps"
             type="number"
@@ -958,8 +958,8 @@ function TaskSettings({
             required
           />
           <span className="field-hint">
-            根任务预算覆盖自身与所有子任务的模型调用；预算至少为 {minimumSteps}
-            ， 不能低于已执行次数。
+            The root budget covers this task and all subtasks. Minimum {minimumSteps}
+            . Cannot be lower than calls already made.
           </span>
         </label>
         {error && (
@@ -968,7 +968,7 @@ function TaskSettings({
           </p>
         )}
         <button className="primary" disabled={busy}>
-          {busy ? "正在保存…" : "保存设置"}
+          {busy ? "Saving…" : "Save settings"}
           <Check size={16} />
         </button>
       </form>

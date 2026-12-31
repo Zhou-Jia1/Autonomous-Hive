@@ -10,7 +10,7 @@ import { Emitter, requestId, type ConnectionStatus, type HiveTransport, type Tra
 export class MockTransport implements HiveTransport {
   readonly info: TransportInfo = {
     kind: 'mock',
-    label: "浏览器内置模拟器",
+    label: "In-browser simulator",
     canPause: true,
     canSetSpeed: true,
     canSetWorkload: true,
@@ -28,8 +28,14 @@ export class MockTransport implements HiveTransport {
     this.last = performance.now();
   };
 
-  constructor(opts: SimOptions = {}) {
-    this.sim = new HiveSimulator(opts);
+  private showOpening: boolean;
+
+  constructor({ replayOpening = false, ...opts }: SimOptions & { replayOpening?: boolean } = {}) {
+    this.showOpening = replayOpening;
+    // Fill 40 seconds of history before opening the offline demo. End at the
+    // current time, and never replay this history on a reconnect.
+    const now = opts.startTime ?? Date.now();
+    this.sim = new HiveSimulator({ ...opts, startTime: now - (replayOpening ? 40_000 : 0) });
   }
 
   connect() {
@@ -37,6 +43,10 @@ export class MockTransport implements HiveTransport {
     this.status.emit('connecting', undefined);
     this.unsub = this.sim.onEvent((e) => this.events.emit(e));
     this.events.emit(this.sim.snapshot());
+    if (this.showOpening) {
+      this.showOpening = false;
+      for (let step = 0; step < 800; step++) this.sim.step(0.05);
+    }
     this.status.emit('open', this.info.label);
     this.last = performance.now();
     document.addEventListener('visibilitychange', this.onVis);
@@ -73,7 +83,7 @@ export class MockTransport implements HiveTransport {
     const id = requestId();
     const parsed = Command.safeParse(raw);
     if (!parsed.success) {
-      return { requestId: id, ok: false, error: parsed.error.issues[0]?.message ?? "命令无效" };
+      return { requestId: id, ok: false, error: parsed.error.issues[0]?.message ?? "Invalid command" };
     }
     // a little latency so optimistic UI paths get exercised
     await new Promise((r) => setTimeout(r, 60 + Math.random() * 80));

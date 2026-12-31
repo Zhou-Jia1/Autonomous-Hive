@@ -38,7 +38,7 @@ def test_real_lock_timeout_rolls_back_prior_write_and_original_identifier_can_re
     thread = Thread(target=holder); thread.start()
     assert ready.wait(5)
     try:
-        with pytest.raises(ConflictError, match='已回滚') as failure:
+        with pytest.raises(ConflictError, match='rolled back') as failure:
             with store._transaction() as connection:
                 connection.execute("SET LOCAL lock_timeout='100ms'")
                 store._create(connection, 'abort_probe', {'value': '实际事务内写入'}, user, 'private', None, 'original-command')
@@ -56,7 +56,7 @@ def test_real_lock_timeout_rolls_back_prior_write_and_original_identifier_can_re
 @pytest.mark.parametrize('fault', [psycopg.errors.DeadlockDetected, psycopg.errors.SerializationFailure])
 def test_explicit_known_abort_injection_rolls_back_real_postgres_write(conflict_store, fault):
     store, user = conflict_store
-    with pytest.raises(ConflictError, match='原请求标识'):
+    with pytest.raises(ConflictError, match='request ID'):
         with store._transaction() as connection:
             store._create(connection, 'abort_probe', {'value': '实际SQL写入后注入明确abort异常'}, user, 'private', None, 'rollback-proof')
             raise fault('explicit test fault after a real SQL write; not a real deadlock claim')

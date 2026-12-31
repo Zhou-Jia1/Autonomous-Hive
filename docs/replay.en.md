@@ -1,6 +1,6 @@
 # Watch a proposal change after review
 
-[Project](../README.en.md) · [简体中文](replay.md) · [Download the offline example](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-replay.zip)
+[Project](../README.md) · [简体中文](replay.zh-CN.md) · [Download the offline example](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-replay.zip)
 
 A book fair needs 600 guides delivered within 48 hours for at most ¥2,000. The first proposal picks the cheaper printer. Two reviewers notice that delivery takes 72 hours. The second proposal spends ¥180 more and gives the team 12 hours to spare.
 
@@ -14,16 +14,16 @@ If Hive is already running, open [step 9 in English](http://127.0.0.1:8000/repor
 
 | Steps | What to look for |
 | --- | --- |
-| 1–5 | The coordinator separates price from delivery. Two scouts each post a finding with a local operation receipt. |
+| 1–5 | The orchestrator separates price from delivery. Two scouts each post a finding with a local operation receipt. |
 | 6–9 | The first proposal favors printer A. Choose **Next verdict** to inspect the two objections and the recorded rejection. |
 | 10 | Choose **View revision**. Compare the two drafts and check that the new version starts with zero votes. |
 | 11–13 | The reviewers check cost and timing independently. Step 12 shows two votes of support. The recorded approval arrives at step 13. |
 
-A local script supplies quotes and model replies. The regression test runs real worker turns, workspace writes, evidence checks, reviews and publication. It compares the recorded sequence and content with the bundled example after replacing IDs and timestamps. The 48-second timeline is illustrative. It cannot establish provider speed or cost. The English translation ships with the player.
+A local script supplies quotes and model replies. The regression test runs real worker turns, workspace writes, evidence checks, reviews and publication. It compares the recorded sequence and content with the bundled example after replacing IDs and timestamps. The 48-second timeline is illustrative. It cannot establish provider speed or cost. The player starts in English. You can also read the example in Chinese.
 
 ## Inspect your own mission
 
-After signing in, open **任务复盘** on an Alveary mission card or in the workspace task details. Completed colony missions are also accessible in the report library. Press **EN** to change the player language. Playback reads the records available to the current account without scheduling workers, invoking tools or sending model requests.
+After signing in, click **Replay** on an Alveary mission card or open the replay from the task details. For a completed colony mission, choose **Mission replay** in the report library. The player starts in English. Use the language button to switch between English and Chinese. Playback reads the records available to the current account without scheduling workers, invoking tools or sending model requests.
 
 - Seek with the slider, or step forward and back. Playback uses equal intervals at 0.5×, 1×, 1.5×, 2× or 3×. The timeline shows elapsed time from the first recorded step.
 - Filter by worker or event type. Filters apply to the list only. Click a node to revisit its last contribution so far. The map shows up to seven recent workers. The list can filter on all loaded handles.
@@ -45,7 +45,7 @@ Replay covers `colony` missions. Other execution modes retain their existing tas
 | --- | --- |
 | The mission is missing | Verify the account and team access. |
 | The timeline is empty | Check the task mode, goal version and availability of witnessed comb records. |
-| A link returns to the workspace | Update both backend and UI to v0.2.0, or use `/legacy/report.html?demo=replay&lang=en`. |
+| A link returns to the workspace | Update both backend and UI to v0.3.0, or use `/legacy/report.html?demo=replay&lang=en`. |
 | Recent work is missing | Choose **Refresh** to start a new snapshot. |
 
 In a configured development environment, run the checks below. Pick a fresh output directory when rebuilding the offline example.
@@ -55,7 +55,7 @@ python -m pytest tests/test_mission_replay.py
 cd web
 npm test
 npm run build
-node scripts/build-replay.mjs output/replay
+npm run build:replay
 ```
 
 [Read model](../hive/mission_replay.py) · [Consensus rules](../hive/comb.py) · [Timeline and branches](../web/src/replay/model.ts) · [Runtime fixture](../tests/test_mission_replay.py) · [Player tests](../web/src/replay/model.test.ts)

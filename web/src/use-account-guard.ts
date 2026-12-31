@@ -6,7 +6,7 @@ const identity = (user: Entity) => JSON.stringify([user.tenant_id, user.user_id 
 
 function checkedIdentity(value: Entity) {
   if (!value?.tenant_id || !(value.user_id || value.id)) {
-    throw new ApiRequestError("登录状态响应不完整，请重新连接。", 502);
+    throw new ApiRequestError("The session response was incomplete. Reconnect to continue.", 502);
   }
   return value;
 }
@@ -20,7 +20,7 @@ export function useWorkspaceAccount() {
     setUser(checkedIdentity(value));
     setError("");
   }, []);
-  const expire = useCallback((message = "登录已失效，请重新登录后继续。后台任务状态会保留。") => {
+  const expire = useCallback((message = "Your session expired. Sign in again to continue. Background tasks retain their state.") => {
     setUser(null);
     setError(message);
   }, []);
@@ -44,7 +44,7 @@ export function useAccountGuard(user: Entity, expire: (message?: string) => void
   onExpire.current = expire;
   const userId = user.user_id || user.id;
   useLayoutEffect(() => bindWorkspaceViewer(userId, () => {
-    onExpire.current("登录账号已变更，请重新登录后继续。");
+    onExpire.current("The account changed. Sign in again to continue.");
   }), [owner, userId]);
   const probe = useRef<() => void>(() => {});
   useEffect(() => {
@@ -52,7 +52,7 @@ export function useAccountGuard(user: Entity, expire: (message?: string) => void
     let active = true;
     const invalidate = () => {
       active = false;
-      onExpire.current("登录账号或权限已变更，请重新登录后继续。");
+      onExpire.current("Your account or permissions changed. Sign in again to continue.");
     };
     const check = () => {
       if (!active) return;

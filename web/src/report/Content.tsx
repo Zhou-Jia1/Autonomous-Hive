@@ -75,12 +75,12 @@ export function ReportText({ text, context }: { text: string; context: Context }
 function Value({ value, context, depth=0, schema, sources=false, sourcePrefix='' }: {
   value: unknown; context: Context; depth?: number; schema?: Record<string,unknown>; sources?: boolean; sourcePrefix?: string;
 }) {
-  if (value === null || value === undefined) return <p className="report-muted">未提供</p>;
+  if (value === null || value === undefined) return <p className="report-muted">Not provided</p>;
   if (depth>24) return <pre>{JSON.stringify(value,null,2)}</pre>;
   if (typeof value === 'string') return <ReportText text={value} context={context}/>;
-  if (typeof value === 'boolean') return <span>{value ? '是' : '否'}</span>;
+  if (typeof value === 'boolean') return <span>{value ? 'Yes' : 'No'}</span>;
   if (Array.isArray(value)) {
-    if (!value.length) return <p className="report-muted">无</p>;
+    if (!value.length) return <p className="report-muted">None</p>;
     const keys = Array.from(new Set(value.flatMap(v=>isRecord(v) ? Object.keys(v) : [])));
     const tabular = !sources && keys.length>0 && keys.length<=8 && value.every(v=>isRecord(v) && Object.values(v).every(w=>w === null || typeof w !== 'object'));
     if (tabular) return <div className="report-table-wrap"><table><thead><tr>{keys.map(key=><th key={key}>{fieldLabel(key)}</th>)}</tr></thead>
@@ -93,7 +93,7 @@ function Value({ value, context, depth=0, schema, sources=false, sourcePrefix=''
     const properties = schema?.properties;
     const childSchema = isRecord(properties) && isRecord(properties[key]) ? properties[key] as Record<string,unknown> : undefined;
     if (['evidence','evidence_ids'].includes(key) && Array.isArray(item) && item.length>0 && item.every(v=>typeof v==='string' && /^[a-f0-9]{32,64}$/i.test(v))) {
-      return <details key={key} className="report-evidence"><summary>{fieldLabel(key,schema)}（{item.length} 项核验记录）</summary><Value value={item} context={context} depth={depth+1}/></details>;
+      return <details key={key} className="report-evidence"><summary>{fieldLabel(key,schema)} ({item.length} verification records)</summary><Value value={item} context={context} depth={depth+1}/></details>;
     }
     return <section key={key} className="report-field"><h3>{fieldLabel(key,schema)}</h3>
       <Value value={item} context={context} depth={depth+1} schema={childSchema}/></section>;

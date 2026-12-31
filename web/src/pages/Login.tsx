@@ -31,40 +31,40 @@ export function Login({ onLogin }: { onLogin: (user: Entity) => void }) {
         <div>
           <span className="eyebrow">AUTONOMOUS WORKSPACE</span>
           <h1>
-            让目标
+            Give your goals
             <br />
-            持续向前。
+             momentum.
           </h1>
-          <p>探索未知，复用经验。让每次工作都成为下一次进步的起点。</p>
+          <p>Work together, review the evidence and carry lessons into the next task.</p>
           <div className="login-orbit">
             <Hexagon size={110} strokeWidth={0.7} />
-            <span>目标</span>
-            <span>能力</span>
-            <span>证据</span>
+            <span>Objective</span>
+            <span>Tools</span>
+            <span>Evidence</span>
           </div>
         </div>
-        <small>个人边界 · 团队协作 · 持续演化</small>
+        <small>Private workspaces · Shared goals · Continuous learning</small>
       </div>
       <div className="login-panel">
         <form onSubmit={submit}>
-          <h2>{register ? "建立你的工作空间" : "回到工作空间"}</h2>
+          <h2>{register ? "Set up your workspace" : "Welcome back"}</h2>
           <p className="muted">
             {register
-              ? "创建团队，或使用邀请加入已有团队。"
-              : "登录后继续你的任务与长期目标。"}
+              ? "Create a team or join one with an invitation."
+              : "Sign in to pick up your tasks and standing goals."}
           </p>
           {register && (
             <label>
-              姓名
+              Name
               <input name="name" required autoComplete="name" />
             </label>
           )}
           <label>
-            邮箱
+            Email
             <input name="email" type="email" required autoComplete="email" />
           </label>
           <label>
-            密码
+            Password
             <input
               name="password"
               type="password"
@@ -77,11 +77,11 @@ export function Login({ onLogin }: { onLogin: (user: Entity) => void }) {
           {register && (
             <>
               <label>
-                团队名称
-                <input name="team_name" defaultValue="我的团队" />
+                Team name
+                <input name="team_name" defaultValue="My team" />
               </label>
               <label>
-                邀请令牌 <small>加入已有团队时填写</small>
+                Invite token <small>To join an existing team</small>
                 <input name="invite_token" />
               </label>
             </>
@@ -92,7 +92,7 @@ export function Login({ onLogin }: { onLogin: (user: Entity) => void }) {
             </p>
           )}
           <button className="primary" disabled={busy}>
-            {busy ? "连接中…" : register ? "创建账户" : "登录"}
+            {busy ? "Connecting…" : register ? "Create account" : "Sign in"}
             <ArrowUpRight size={16} />
           </button>
           <button
@@ -100,7 +100,7 @@ export function Login({ onLogin }: { onLogin: (user: Entity) => void }) {
             type="button"
             onClick={() => setRegister(!register)}
           >
-            {register ? "使用已有账户登录" : "创建账户或加入团队"}
+            {register ? "Sign in to an existing account" : "Create an account or join a team"}
           </button>
         </form>
       </div>

@@ -22,26 +22,26 @@ export const RESEARCH_TOOLS = [
   "knowledge.read",
 ];
 const labels: Record<string, string> = {
-  "web.search": "联网搜索",
-  "web.read": "网页正文阅读",
-  "image.ocr": "图片文字识别 OCR",
-  "files.read": "读取任务文件",
-  "files.write": "写入任务文件",
-  "files.list": "列出任务文件",
-  "artifacts.read": "读取证据回执",
-  "evidence.search": "检索已有证据",
-  "json.query": "JSON 查询",
-  "http.request": "HTTP 接口调用",
-  "http.download": "下载文件",
-  "python.run": "隔离 Python",
-  "process.run": "隔离命令执行",
-  "capabilities.propose": "提议新工具",
-  "capabilities.evaluate": "验证并启用新能力",
-  "capabilities.search": "发现并挂载能力",
-  "materials.list": "查看任务附件",
-  "materials.copy": "复制任务附件",
-  "knowledge.search": "检索知识资料",
-  "knowledge.read": "读取知识引用",
+  "web.search": "Web search",
+  "web.read": "Web page reader",
+  "image.ocr": "Image text recognition (OCR)",
+  "files.read": "Read task files",
+  "files.write": "Write task files",
+  "files.list": "List task files",
+  "artifacts.read": "Read evidence receipts",
+  "evidence.search": "Search existing evidence",
+  "json.query": "Query JSON",
+  "http.request": "Call HTTP APIs",
+  "http.download": "Download file",
+  "python.run": "Isolated Python",
+  "process.run": "Isolated commands",
+  "capabilities.propose": "Propose tools",
+  "capabilities.evaluate": "Verify and enable capabilities",
+  "capabilities.search": "Discover and attach capabilities",
+  "materials.list": "View task attachments",
+  "materials.copy": "Copy task attachments",
+  "knowledge.search": "Search knowledge",
+  "knowledge.read": "Read cited material",
 };
 const DATA_TOOLS = [
   "table.read",
@@ -64,21 +64,20 @@ export function ToolAccessSummary({ tools }: { tools: string[] }) {
   const allowed = (name: string) => tools.includes("*") || tools.includes(name);
   return (
     <div className="tool-access-summary">
-      <strong>生效的工具能力</strong>
+      <strong>Effective tools</strong>
       <p>
-        网页搜索：{allowed("web.search") ? "已开放" : "未授权"} · 网页阅读：
-        {allowed("web.read") ? "已开放" : "未授权"}
+        Web search: {allowed("web.search") ? "Allowed" : "Not granted"} · Web reading: {allowed("web.read") ? "Allowed" : "Not granted"}
       </p>
       <div className="tool-chips">
         {tools.map((name) => (
           <span key={name}>
-            {name === "*" ? "全部工具" : labels[name] || name}
+            {name === "*" ? "All tools" : labels[name] || name}
           </span>
         ))}
       </div>
       {!allowed("web.search") && (
         <p className="field-hint">
-          此授权无法搜索最新资料。需要时效性调查时，请在长期授权中选择“联网研究”。
+          This grant cannot search current sources. Enable Web research under Grants for time-sensitive tasks.
         </p>
       )}
     </div>
@@ -124,7 +123,7 @@ export function GrantToolPicker({ initial }: { initial: string[] }) {
   }
   return (
     <fieldset className="grant-tool-picker">
-      <legend>允许执行的工具</legend>
+      <legend>Allowed tools</legend>
       <input type="hidden" name="tools" value={selected.join(",")} />
       <div className="tool-presets">
         <button
@@ -132,39 +131,39 @@ export function GrantToolPicker({ initial }: { initial: string[] }) {
           className="secondary"
           onClick={() => setSelected(RESEARCH_TOOLS)}
         >
-          联网研究
+          Web research
         </button>
         <button
           type="button"
           className="secondary"
           onClick={() => setSelected(LOCAL_TOOLS)}
         >
-          仅本地文件
+          Local files only
         </button>
         <button
           type="button"
           className="secondary"
           onClick={() => setSelected([...RESEARCH_TOOLS, ...DATA_TOOLS])}
         >
-          数据分析
+          Data analysis
         </button>
         <button
           type="button"
           className="secondary"
           onClick={() => setSelected([...RESEARCH_TOOLS, ...DOCUMENT_TOOLS])}
         >
-          文档生产
+          Documents
         </button>
         <button
           type="button"
           className="secondary"
           onClick={() => setSelected(["*"])}
         >
-          全部工具
+          All tools
         </button>
       </div>
       <p className="field-hint">
-        授权名称只用于识别，实际权限由下面的工具选项决定。联网搜索与公开网页阅读无需另配搜索密钥。
+        The name identifies the grant. The tool selections below determine access. Web search and public page reading require no separate search key.
       </p>
       <div className="grant-tool-options">
         {names.map((name) => {
@@ -182,7 +181,7 @@ export function GrantToolPicker({ initial }: { initial: string[] }) {
                   : labels[name] || definition?.title || name}
                 <small>
                   {definition?.mcp_server_name
-                    ? definition.description || "MCP 工具"
+                    ? definition.description || "MCP tools"
                     : name}
                 </small>
               </span>
@@ -192,13 +191,12 @@ export function GrantToolPicker({ initial }: { initial: string[] }) {
       </div>
       {selected.includes("*") && (
         <p className="field-hint">
-          全部工具包括代码执行与 HTTP 写入能力；HTTP
-          仍受域名与凭据范围限制，隔离执行需要 Docker 环境。
+          All tools includes code execution and HTTP writes. Domain and credential restrictions still apply. Isolated execution requires Docker.
         </p>
       )}
       {error && (
         <p role="alert" className="error">
-          工具目录加载失败：{error}
+          Could not load tools: {error}
         </p>
       )}
     </fieldset>

@@ -37,7 +37,7 @@ def member_state(store, connection, tenant_id, user_id):
         return {"enabled": True, "status_version": 0, "reason": "", "actor_id": None, "updated_at": None}
     fields = json.loads(row["data"])
     if not isinstance(fields.get("enabled"), bool) or fields.get("user_id") != user_id:
-        raise AccessError("成员状态记录无效，请联系当前管理员核查。")
+        raise AccessError("Invalid membership record. Contact your administrator.")
     return {"enabled": fields["enabled"], "status_version": row["version"],
         "reason": fields.get("reason", ""), "actor_id": fields.get("actor_id"), "updated_at": row["updated_at"]}
 
@@ -48,12 +48,12 @@ def active_principal(store, connection, user, *, admin=False, lock=False):
         f"SELECT {columns} FROM users WHERE id=? AND tenant_id=?", (user.user_id, user.tenant_id)
     ).fetchone()
     if row is None or (admin and row["role"] != "admin"):
-        raise AccessError("需要当前团队的有效管理员。" if admin else "账户已不再是当前团队成员。")
+        raise AccessError("An active administrator of this team is required." if admin else "This account no longer belongs to the team.")
     state = member_state(store, connection, user.tenant_id, user.user_id)
     if not state["enabled"]:
-        raise AccessError("账户已停用，请联系当前团队管理员。")
+        raise AccessError("This account is disabled. Contact your team administrator.")
     expected = getattr(user, "identity_version", None)
     if expected is not None and expected != state["status_version"]:
-        raise AccessError("账号状态代际已变化，请重新登录或重新取得当前执行身份。")
+        raise AccessError("Account status generation changed. Sign in again or refresh the execution identity.")
     return Principal(row["id"], row["tenant_id"], row["name"], row["email"], row["role"],
         identity_version=state["status_version"])

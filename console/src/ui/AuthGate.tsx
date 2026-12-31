@@ -107,15 +107,15 @@ function SignIn({ api }: { api: HiveApi }) {
               email: email.trim(),
               password,
               name: name.trim() || email.split('@')[0],
-              team_name: team.trim() || "我的团队",
+              team_name: team.trim() || "My team",
               ...(invite.trim() ? { invite_token: invite.trim() } : {}),
             });
       setPassword('');
       useAccount.getState().setUser(user);
       // HiveHub owns the socket lifecycle for all account changes.
-      useUi.getState().toast(mode === 'signin' ? `已登录： ${user.name}` : `欢迎， ${user.name}，你的蜂群已就绪。`, 'ok');
+      useUi.getState().toast(mode === 'signin' ? `Signed in as ${user.name}` : `Welcome, ${user.name}. Your colony is ready.`, 'ok');
     } catch (err) {
-      setError(err instanceof Error ? err.message : "登录失败");
+      setError(err instanceof Error ? err.message : "Sign-in failed");
     } finally {
       setBusy(false);
     }
@@ -139,28 +139,26 @@ function SignIn({ api }: { api: HiveApi }) {
         <header className="auth-head">
           <BrandMark />
           <div>
-            <h2 id="auth-title">{mode === 'signin' ? "登录蜂巢工作空间" : "创建蜂巢工作空间"}</h2>
-            <p className="dim small">{BRAND.name}  已连接真实蜂巢后端，蜂群仅对你的团队开放。</p>
+            <h2 id="auth-title">{mode === 'signin' ? "Sign in to your hive" : "Start a colony"}</h2>
+            <p className="dim small">{BRAND.name} is connected to a live hive backend. Its colony is private to your team.</p>
           </div>
         </header>
 
         <div className="seg auth-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'on' : ''} onClick={() => setMode('signin')}>
-            
-            登录
+            Sign in
           </button>
           <button type="button" role="tab" aria-selected={mode === 'create'} className={mode === 'create' ? 'on' : ''} onClick={() => setMode('create')}>
-            
-            创建账户
+            Create account
           </button>
         </div>
 
         <label className="field">
-          <span>邮箱</span>
+          <span>Email</span>
           <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
         </label>
         <label className="field">
-          <span>密码</span>
+          <span>Password</span>
           <input
             type="password"
             autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
@@ -170,22 +168,22 @@ function SignIn({ api }: { api: HiveApi }) {
             required
             aria-invalid={tooShort}
           />
-          {mode === 'create' && <small className={tooShort ? 'warn-text' : 'dim'}>至少 10 个字符</small>}
+          {mode === 'create' && <small className={tooShort ? 'warn-text' : 'dim'}>At least 10 characters</small>}
         </label>
         {mode === 'create' && (
           <>
             <div className="field-row">
               <label className="field">
-                <span>你的姓名</span>
-                <input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={email.split('@')[0] || "请输入姓名"} />
+                <span>Your name</span>
+                <input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={email.split('@')[0] || "Your name"} />
               </label>
               <label className="field">
-                <span>团队</span>
-                <input value={team} onChange={(e) => setTeam(e.target.value)} placeholder="我的团队" disabled={!!invite.trim()} />
+                <span>Team</span>
+                <input value={team} onChange={(e) => setTeam(e.target.value)} placeholder="My team" disabled={!!invite.trim()} />
               </label>
             </div>
             <label className="field">
-              <span>邀请码 <em className="dim">选填，用于加入现有团队</em></span>
+              <span>Invitation code <em className="dim">optional, joins an existing team</em></span>
               <input value={invite} onChange={(e) => setInvite(e.target.value)} autoComplete="off" spellCheck={false} />
             </label>
           </>
@@ -198,14 +196,13 @@ function SignIn({ api }: { api: HiveApi }) {
         )}
 
         <button className="btn primary auth-submit" type="submit" disabled={busy || !email || !password || tooShort}>
-          {busy ? "正在处理…" : mode === 'signin' ? "登录" : "创建账户"}
+          {busy ? "Working…" : mode === 'signin' ? "Sign in" : "Create account"}
         </button>
         <a className="link auth-note" href="/legacy/report.html?demo=replay" target="_blank" rel="noopener">
-          观看蜂群复盘示例 · 无需登录 ↗
+          Explore mission replay · No sign-in required ↗
         </a>
         <p className="dim small auth-note">
-          
-          登录会话由后端通过 HttpOnly Cookie 管理，页面不会保存你的密码或会话令牌。
+          The backend keeps your session in an HttpOnly cookie. This page never stores your password or session token.
         </p>
       </form>
     </div>

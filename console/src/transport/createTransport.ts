@@ -26,7 +26,7 @@ export function createTransport(search: string): TransportChoice {
     return {
       transport: new WebSocketTransport({
         url: `${scheme}://${location.host}/api/hive/ws`,
-        label: "蜂巢后端",
+        label: "Hive backend",
         api: '',
       }),
     };
@@ -42,10 +42,10 @@ export function createTransport(search: string): TransportChoice {
           .filter(Boolean);
         return { transport: new WebSocketTransport({ url, trustedHosts: trusted }) };
       } catch (err) {
-        return { transport: mock(q), warning: `WebSocket 地址无效（${(err as Error).message}），已切换到模拟器。` };
+        return { transport: mock(q), warning: `Invalid WebSocket URL (${(err as Error).message}). Using the simulator.` };
       }
     }
-    return { transport: mock(q), warning: "未提供 WebSocket 地址，已切换到模拟器。" };
+    return { transport: mock(q), warning: "No WebSocket URL given. Using the simulator." };
   }
   return { transport: mock(q) };
 }

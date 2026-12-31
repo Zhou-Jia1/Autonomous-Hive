@@ -18,7 +18,7 @@ from hive.api import create_app
 from hive.models import GrantCreate, ProviderCreate
 
 
-@pytest.mark.skipif(os.environ.get("HIVE_TEST_CODING_DOCKER") != "1", reason="需要显式启用本地 Docker 联合测试")
+@pytest.mark.skipif(os.environ.get("HIVE_TEST_CODING_DOCKER") != "1", reason="Explicitly enable the local Docker integration test to run it")
 def test_real_docker_model_relay_and_verified_candidate(tmp_path, monkeypatch):
     with socket.socket() as reservation:
         reservation.bind(("0.0.0.0", 0))
@@ -26,7 +26,7 @@ def test_real_docker_model_relay_and_verified_candidate(tmp_path, monkeypatch):
     monkeypatch.setenv("HIVE_CODING_RELAY_BASE_URL", f"http://host.docker.internal:{port}/api/coding/relay")
     app = create_app(tmp_path, run_workers=False)
     service = app.state.runtime.tools.coding
-    assert service.health()["ready"], "执行镜像必须先构建完成"
+    assert service.health()["ready"], "Build the runner image before testing"
     calls = []
     plan = {"goal": "Change the fixture value to 42", "globalAcceptance": ["node --test test/value.test.js"],
         "tasks": [{"id": "value", "kind": "implement", "title": "Correct the fixture value",

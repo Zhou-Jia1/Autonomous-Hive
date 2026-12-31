@@ -41,16 +41,16 @@ def api_bases(base_url):
         parsed = urlsplit(base_url.strip())
         _ = parsed.port
     except ValueError as exc:
-        raise ValueError("API 地址格式不正确，请检查主机名和端口。") from exc
+        raise ValueError("Invalid API URL. Check the hostname and port.") from exc
     if (
         parsed.scheme not in {"http", "https"}
         or not parsed.hostname
         or parsed.username is not None
         or parsed.password is not None
     ):
-        raise ValueError("API 地址须为 HTTP(S) 地址，且不能包含账号密码。")
+        raise ValueError("Use an HTTP(S) API URL without credentials.")
     if parsed.query or parsed.fragment:
-        raise ValueError("API 地址不能包含查询参数或片段；请在 API Key 中填写密钥。")
+        raise ValueError("The API URL cannot contain a query or fragment. Enter the key in the API key field.")
     path = parsed.path.rstrip("/")
     for suffix in ("/chat/completions", "/responses", "/messages", "/models"):
         if path.endswith(suffix):

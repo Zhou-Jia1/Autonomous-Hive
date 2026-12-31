@@ -211,7 +211,7 @@ def test_cookie_switch_rejects_offline_command_without_selecting_another_actor(t
         }).json()
         headers = {"Origin": "http://testserver", "X-Expected-User-Id": actor["user_id"]}
         stale = client.post(url, headers=headers, json=request)
-        assert stale.status_code == 409 and "登录账号已更换" in stale.json()["detail"]
+        assert stale.status_code == 409 and "signed-in account has changed" in stale.json()["detail"]
         assert client.get(url).json() == []
         headers["X-Expected-User-Id"] = second["user_id"]
         response = client.post(url, headers=headers, json=request)

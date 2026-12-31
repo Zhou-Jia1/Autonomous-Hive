@@ -16,19 +16,19 @@ import { CasteGlyph } from './CasteGlyph';
 import { CASTE_META, CASTE_ORDER } from './format';
 import { Icon } from './Icon';
 import { ModelRouting } from './ModelRouting';
-import { providerState, systemText } from '../i18n/zh';
+import { countLabel, providerState, systemText } from '../i18n/en';
 
 type Tab = 'model' | 'routing' | 'access' | 'colony' | 'account';
 
 const TABS: [Tab, string][] = [
-  ['model', "模型"],
-  ['routing', "选模与费用"],
-  ['access', "授权"],
-  ['colony', "蜂群"],
-  ['account', "账户"],
+  ['model', "Model"],
+  ['routing', "Routing & costs"],
+  ['access', "Authorization"],
+  ['colony', "Colony"],
+  ['account', "Account"],
 ];
 
-const message = (err: unknown) => systemText(err instanceof Error ? err.message : '请求失败');
+const message = (err: unknown) => systemText(err instanceof Error ? err.message : 'Request failed');
 
 /** Everything a live hive needs before it can work: a model, a tool authorization, a colony. */
 export function Setup() {
@@ -56,28 +56,28 @@ export function Setup() {
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="help setup" role="dialog" aria-modal="true" aria-label="蜂巢系统设置">
+      <div className="help setup" role="dialog" aria-modal="true" aria-label="Hive settings">
         <header className="drawer-head">
           <div>
-            <h2>蜂巢系统设置</h2>
+            <h2>Hive settings</h2>
             <p className="dim small">
               
-              任务需要可用模型和执行授权，工蜂只能调用授权范围内的工具。
+              Connect a model and grant access to the tools your agents need.
             </p>
-            <a href="/legacy/" target="_blank" rel="noopener">MCP 与高级工具</a>
+            <a href="/legacy/" target="_blank" rel="noopener">MCP & advanced tools</a>
           </div>
-          <button className="icon-btn" onClick={close} aria-label="关闭系统设置" autoFocus>
+          <button className="icon-btn" onClick={close} aria-label="Close setup" autoFocus>
             <Icon name="close" />
           </button>
         </header>
-        <nav className="setup-tabs" aria-label="系统设置分类">
+        <nav className="setup-tabs" aria-label="Setup sections">
           {TABS.map(([id, label]) => {
             const done = id === 'model' ? ready.model : id === 'access' ? ready.access : null;
             return (
               <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)} aria-pressed={tab === id}>
                 {done !== null && <i className={`step ${done ? 'ok' : providers === null ? '' : 'todo'}`} aria-hidden="true" />}
                 {label}
-                {done === false && providers !== null && <span className="sr-only">  （需要配置）</span>}
+                {done === false && providers !== null && <span className="sr-only">  (required)</span>}
               </button>
             );
           })}
@@ -115,7 +115,7 @@ function Section({ title, children, aside }: { title: string; children: ReactNod
 /* ------------------------------------------------------------------ */
 
 const EMPTY: ProviderDraft = {
-  name: "主要模型",
+  name: "Primary model",
   base_url: 'https://api.openai.com/v1',
   model: '',
   api_key: '',
@@ -141,14 +141,14 @@ function ModelSection({ api, providers, onChange, onRoute }: {
       if (kind === 'models') {
         const res = await api.listModels(probe);
         setModels(res.models.map((m) => m.id));
-        setResult({ ok: true, text: `${res.models.length} 个可用模型，服务地址： ${res.base_url}` });
+        setResult({ ok: true, text: `${countLabel(res.models.length, 'model')} available at ${res.base_url}` });
       } else if (kind === 'test') {
         setResult({ ok: true, text: describe(await api.testProvider({ ...probe, model: draft.model.trim() })) });
       } else {
-        await api.createProvider({ ...draft, base_url: draft.base_url.trim(), model: draft.model.trim(), name: draft.name.trim() || "模型" });
+        await api.createProvider({ ...draft, base_url: draft.base_url.trim(), model: draft.model.trim(), name: draft.name.trim() || "Model" });
         setDraft(EMPTY);
         setModels([]);
-        toast("模型连接已保存", 'ok');
+        toast("Model connected", 'ok');
         await onChange();
       }
     } catch (err) {
@@ -181,11 +181,11 @@ function ModelSection({ api, providers, onChange, onRoute }: {
 
   return (
     <>
-      <Section title="模型连接" aside={<button className="mini-btn text" onClick={onRoute}>配置自动选模与单价</button>}>
+      <Section title="Model connections" aside={<button className="mini-btn text" onClick={onRoute}>Set model routing and prices</button>}>
         {providers === null ? (
-          <p className="dim small">正在加载…</p>
+          <p className="dim small">Loading…</p>
         ) : providers.length === 0 ? (
-          <p className="dim small">尚未配置模型。可在下方连接兼容 OpenAI 的服务，密钥由后端加密保存，不会返回页面。</p>
+          <p className="dim small">No model yet. Connect any OpenAI-compatible endpoint below. Its key is sealed by the backend and never sent back to this page.</p>
         ) : (
           <ul className="setup-list">
             {providers.map((p) => (
@@ -193,14 +193,14 @@ function ModelSection({ api, providers, onChange, onRoute }: {
                 <div className="grow">
                   <b>{p.name}</b> <span className="mono small">{p.model}</span>
                   <div className="dim small mono">
-                    {host(p.base_url)} · {p.has_api_key ? '密钥已保存' : '未配置密钥'} · {providerState(p.enabled).status}
+                    {host(p.base_url)} · {p.has_api_key ? 'Key saved' : 'No key'} · {providerState(p.enabled).status}
                   </div>
                 </div>
                 <button className="mini-btn text" onClick={() => void testSaved(p)} disabled={testing === p.id}>
-                  {testing === p.id ? "正在测试…" : "测试"}
+                  {testing === p.id ? "Testing…" : "Test"}
                 </button>
-                <button className={`chip ${p.enabled ? 'on' : ''}`} onClick={() => void toggle(p)} aria-pressed={p.enabled} aria-label={`${providerState(p.enabled).action}：${p.name}`} title={providerState(p.enabled).action}>
-                  {p.enabled ? '停用' : '启用'}
+                <button className={`chip ${p.enabled ? 'on' : ''}`} onClick={() => void toggle(p)} aria-pressed={p.enabled} aria-label={`${providerState(p.enabled).action}: ${p.name}`} title={providerState(p.enabled).action}>
+                  {p.enabled ? 'Disable' : 'Enable'}
                 </button>
               </li>
             ))}
@@ -208,8 +208,8 @@ function ModelSection({ api, providers, onChange, onRoute }: {
         )}
       </Section>
 
-      <Section title="新建模型连接">
-        <p className="dim small">下方用于新增连接。已保存的模型显示在上方；至少启用一个连接后，任务才能调用模型。</p>
+      <Section title="Connect a model">
+        <p className="dim small">Add a connection below. Saved models appear above. Enable a connection to let tasks call a model.</p>
         <form
           className="setup-form"
           onSubmit={(e) => {
@@ -219,22 +219,22 @@ function ModelSection({ api, providers, onChange, onRoute }: {
         >
           <div className="field-row">
             <label className="field">
-              <span>名称</span>
+              <span>Name</span>
               <input value={draft.name} onChange={(e) => set('name', e.target.value)} />
             </label>
             <label className="field">
-              <span>API 地址</span>
+              <span>API base URL</span>
               <input value={draft.base_url} onChange={(e) => set('base_url', e.target.value)} spellCheck={false} inputMode="url" />
             </label>
           </div>
           <div className="field-row">
             <label className="field">
-              <span>API 密钥</span>
+              <span>API key</span>
               <input type="password" value={draft.api_key} onChange={(e) => set('api_key', e.target.value)} autoComplete="off" spellCheck={false} />
             </label>
             <label className="field">
-              <span>模型</span>
-              <input value={draft.model} onChange={(e) => set('model', e.target.value)} list="setup-models" spellCheck={false} placeholder="模型标识" />
+              <span>Model</span>
+              <input value={draft.model} onChange={(e) => set('model', e.target.value)} list="setup-models" spellCheck={false} placeholder="Model ID" />
               <datalist id="setup-models">
                 {models.map((m) => (
                   <option key={m} value={m} />
@@ -243,7 +243,7 @@ function ModelSection({ api, providers, onChange, onRoute }: {
             </label>
           </div>
           <div className="field">
-            <span>输出 Token 参数</span>
+            <span>Output limit parameter</span>
             <div className="seg">
               {(['max_tokens', 'max_completion_tokens'] as const).map((v) => (
                 <button type="button" key={v} className={draft.output_token_parameter === v ? 'on' : ''} onClick={() => set('output_token_parameter', v)}>
@@ -259,13 +259,13 @@ function ModelSection({ api, providers, onChange, onRoute }: {
           )}
           <div className="setup-actions">
             <button type="button" className="btn" onClick={() => void run('models')} disabled={!!busy || !draft.base_url}>
-              {busy === 'models' ? "正在获取…" : "获取可用模型"}
+              {busy === 'models' ? "Listing…" : "List models"}
             </button>
             <button type="button" className="btn" onClick={() => void run('test')} disabled={!!busy || !draft.model}>
-              {busy === 'test' ? "正在测试…" : "测试模型连接"}
+              {busy === 'test' ? "Testing…" : "Test connection"}
             </button>
             <button type="submit" className="btn primary" disabled={!!busy || !draft.model || !draft.base_url}>
-              {busy === 'save' ? "正在保存…" : "保存模型"}
+              {busy === 'save' ? "Saving…" : "Save model"}
             </button>
           </div>
         </form>
@@ -275,7 +275,7 @@ function ModelSection({ api, providers, onChange, onRoute }: {
 }
 
 function describe(t: ProviderTest) {
-  return `${systemText(t.message)} ${t.model} · ${t.latency_ms} 毫秒 · ${t.tokens} Token${t.usage_reported ? '' : '（估算）'}`;
+  return `${systemText(t.message)} ${t.model} · ${t.latency_ms} ms · ${countLabel(t.tokens, 'token')}${t.usage_reported ? '' : ' (estimate)'}`;
 }
 
 function host(url: string) {
@@ -292,7 +292,7 @@ function host(url: string) {
 
 function AccessSection({ api, grants, onChange }: { api: HiveApi; grants: Grant[] | null; onChange: () => Promise<void> }) {
   const [tools, setTools] = useState<Set<string>>(() => new Set(STANDARD_TOOLS.map((t) => t.id)));
-  const [name, setName] = useState("蜂巢任务授权");
+  const [name, setName] = useState("Console missions");
   const [cap, setCap] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -312,9 +312,9 @@ function AccessSection({ api, grants, onChange }: { api: HiveApi; grants: Grant[
     setError(null);
     try {
       const daily = cap.trim() ? Number(cap) : null;
-      if (daily !== null && (!Number.isInteger(daily) || daily < 100)) throw new Error("Token 日预算须为不小于 100 的整数");
-      await api.createGrant({ name: name.trim() || "蜂巢任务授权", tools: [...tools], daily_tokens: daily });
-      toast("执行授权已创建", 'ok');
+      if (daily !== null && (!Number.isInteger(daily) || daily < 100)) throw new Error("Daily token cap must be a whole number of at least 100");
+      await api.createGrant({ name: name.trim() || "Console missions", tools: [...tools], daily_tokens: daily });
+      toast("Authorization created", 'ok');
       await onChange();
     } catch (err) {
       setError(message(err));
@@ -326,7 +326,7 @@ function AccessSection({ api, grants, onChange }: { api: HiveApi; grants: Grant[
   const revoke = async (g: Grant) => {
     try {
       await api.revokeGrant(g.id);
-      toast(`已撤销授权“${g.name}”`, 'ok');
+      toast(`Revoked “${g.name}”`, 'ok');
       await onChange();
     } catch (err) {
       toast(message(err), 'error');
@@ -335,28 +335,28 @@ function AccessSection({ api, grants, onChange }: { api: HiveApi; grants: Grant[
 
   return (
     <>
-      <Section title="执行授权">
+      <Section title="Authorizations">
         {grants === null ? (
-          <p className="dim small">正在加载…</p>
+          <p className="dim small">Loading…</p>
         ) : grants.length === 0 ? (
-          <p className="dim small">尚无可用授权，创建后才能执行任务。</p>
+          <p className="dim small">None yet. Missions cannot start until you create one.</p>
         ) : (
           <ul className="setup-list">
             {grants.map((g) => (
               <li key={g.id} className={active(g) ? '' : 'off'}>
                 <div className="grow">
                   <b>{g.name}</b>
-                  {g === newest && <span className="tag-ok">用于新建任务</span>}
+                  {g === newest && <span className="tag-ok">Default for new objectives</span>}
                   <div className="dim small">
-                    {g.tools.length} 个工具{g.domains.length ? ` · ${g.domains.length} 个域名` : ''}
-                    {g.daily_tokens ? ` · ${g.daily_tokens.toLocaleString('zh-CN')} Token/日` : ' · Token 不限额'}
-                    {g.revoked ? ' · 已撤销' : !active(g) ? ' · 已过期' : ''}
+                    {countLabel(g.tools.length, 'tool')}{g.domains.length ? ` · ${countLabel(g.domains.length, 'domain')}` : ''}
+                    {g.daily_tokens ? ` · ${g.daily_tokens.toLocaleString('en-US')} tokens/day` : ' · Unlimited tokens'}
+                    {g.revoked ? ' · Revoked' : !active(g) ? ' · Expired' : ''}
                   </div>
                 </div>
                 {active(g) && (
                   <button className="mini-btn danger text" onClick={() => void revoke(g)}>
                     
-                    撤销授权
+                    Revoke
                   </button>
                 )}
               </li>
@@ -365,10 +365,10 @@ function AccessSection({ api, grants, onChange }: { api: HiveApi; grants: Grant[
         )}
       </Section>
 
-      <Section title="新建执行授权" aside={<span className="dim small">{tools.size}  / {STANDARD_TOOLS.length}  个工具</span>}>
+      <Section title="New authorization" aside={<span className="dim small">{tools.size}  / {countLabel(STANDARD_TOOLS.length, 'tool')}</span>}>
         <p className="dim small">
           
-          请确认工蜂可执行的操作。此处的默认工具不访问私有网络或发送凭据，网页工具仅用于只读公网检索。
+          Review what agents may do. Nothing here reaches private networks or sends credentials; web tools are read-only and public.
         </p>
         <ul className="tool-list">
           {STANDARD_TOOLS.map((t) => (
@@ -383,21 +383,21 @@ function AccessSection({ api, grants, onChange }: { api: HiveApi; grants: Grant[
         </ul>
         <div className="field-row">
           <label className="field">
-            <span>名称</span>
+            <span>Name</span>
             <input value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="field">
             <span>
               
-              Token 日预算 <em className="dim">选填</em>
+              Daily token budget <em className="dim">optional</em>
             </span>
-            <input value={cap} onChange={(e) => setCap(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric" placeholder="不限额" />
+            <input value={cap} onChange={(e) => setCap(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric" placeholder="no cap" />
           </label>
         </div>
         {error && <p className="setup-result err">{error}</p>}
         <div className="setup-actions">
           <button className="btn primary" onClick={() => void create()} disabled={busy || tools.size === 0}>
-            {busy ? "正在创建…" : "创建授权"}
+            {busy ? "Creating…" : "Create authorization"}
           </button>
         </div>
       </Section>
@@ -430,7 +430,7 @@ function ColonySection({ api }: { api: HiveApi }) {
   }, [load]);
 
   if (error) return <p className="setup-result err">{error}</p>;
-  if (!data) return <p className="dim small">正在加载…</p>;
+  if (!data) return <p className="dim small">Loading…</p>;
 
   const live = data.agents.filter((a) => !a.retired);
   const byCaste = CASTE_ORDER.map((c) => ({ caste: c, agents: live.filter((a) => a.caste === c) }));
@@ -447,28 +447,28 @@ function ColonySection({ api }: { api: HiveApi }) {
   return (
     <>
       <Section
-        title="蜂群"
+        title="Colony"
         aside={
           <button className="mini-btn text" onClick={() => void load()}>
             
-            刷新
+            Refresh
           </button>
         }
       >
         <div className="setup-stats">
-          <Stat label="工蜂" value={String(live.length)} />
-          <Stat label="专业化程度" value={data.division_of_labour.toFixed(2)} hint="0 表示通用分工，1 表示高度专业化；每只工蜂至少完成 3 轮后计算" />
-          <Stat label="自动扩缩容" value={data.regulation ? "开启" : "关闭"} hint="需求持续增加时孵化工蜂，长期空闲时回收工蜂" />
+          <Stat label="Agent" value={String(live.length)} />
+          <Stat label="Specialization" value={data.division_of_labour.toFixed(2)} hint="0 = generalists, 1 = specialists. Requires 3 turns per agent." />
+          <Stat label="Autoscaling" value={data.regulation ? "On" : "Close"} hint="Adds agents to a caste under sustained demand and retires long-idle ones" />
         </div>
         {admin && (
           <div className="setup-actions">
             <button className="btn" onClick={() => void setRegulation(!data.regulation)}>
-              {data.regulation ? "关闭自动扩缩容" : "开启自动扩缩容"}
+              {data.regulation ? "Disable autoscaling" : "Enable autoscaling"}
             </button>
           </div>
         )}
       </Section>
-      <Section title="工蜂分工">
+      <Section title="Agent roles">
         <ul className="caste-table">
           {byCaste.map(({ caste, agents }) => {
             const limits = data.limits[caste];
@@ -479,23 +479,23 @@ function ColonySection({ api }: { api: HiveApi }) {
                 <div className="grow">
                   <b>{CASTE_META[caste].label}</b> <span className="dim small">{CASTE_META[caste].role}</span>
                   <div className="dim small mono">
-                    {agents.length}  活跃{limits ? ` · 范围 ${limits[0]}–${limits[1]}` : ''}  · 信誉 {rep.toFixed(2)}
+                    {agents.length} active{limits ? ` · bounds ${limits[0]}–${limits[1]}` : ''} · reputation {rep.toFixed(2)}
                   </div>
                 </div>
                 {admin && (
                   <button
                     className="mini-btn text"
-                    onClick={() => void hub.command({ type: 'agent.spawn', caste: caste as Caste }, `已添加${CASTE_META[caste].one}`).then(load)}
+                    onClick={() => void hub.command({ type: 'agent.spawn', caste: caste as Caste }, `Added ${CASTE_META[caste].one}`).then(load)}
                   >
                     
-                    + 添加
+                    + Add
                   </button>
                 )}
               </li>
             );
           })}
         </ul>
-        {!admin && <p className="dim small">只有团队管理员可以调整蜂群。</p>}
+        {!admin && <p className="dim small">Only team administrators can change the colony.</p>}
       </Section>
     </>
   );
@@ -521,7 +521,7 @@ function AccountSection({ api }: { api: HiveApi }) {
   const toast = useUi((s) => s.toast);
   const [code, setCode] = useState<string | null>(null);
 
-  if (!user) return <p className="dim small">尚未登录。</p>;
+  if (!user) return <p className="dim small">Not signed in.</p>;
 
   const signOut = async () => {
     try {
@@ -545,42 +545,42 @@ function AccountSection({ api }: { api: HiveApi }) {
 
   return (
     <>
-      <Section title="当前账户">
+      <Section title="Account">
         <dl className="setup-dl">
-          <dt>名称</dt>
+          <dt>Name</dt>
           <dd>{user.name}</dd>
-          <dt>邮箱</dt>
+          <dt>Email</dt>
           <dd className="mono">{user.email}</dd>
-          <dt>团队</dt>
+          <dt>Team</dt>
           <dd>{team ?? '—'}</dd>
-          <dt>身份</dt>
-          <dd>{user.role === 'admin' ? "管理员" : "成员"}</dd>
+          <dt>Role</dt>
+          <dd>{user.role === 'admin' ? "Administrator" : "Member"}</dd>
         </dl>
         <div className="setup-actions">
           <button className="btn" onClick={() => void signOut()}>
             
-            退出登录
+            Sign out
           </button>
         </div>
       </Section>
       {user.role === 'admin' && (
-        <Section title="邀请团队成员">
-          <p className="dim small">邀请码可供一位新成员在注册时加入当前团队和蜂群。</p>
+        <Section title="Invite a teammate">
+          <p className="dim small">An invitation code lets one person join this team (and its colony) when they create an account.</p>
           {code ? (
             <div className="invite-code">
               <code>{code}</code>
               <button
                 className="mini-btn text"
-                onClick={() => void navigator.clipboard?.writeText(code).then(() => toast("邀请码已复制", 'ok'))}
+                onClick={() => void navigator.clipboard?.writeText(code).then(() => toast("Invitation code copied", 'ok'))}
               >
-                <Icon name="copy" size={14} />  复制
+                <Icon name="copy" size={14} />  Copy
               </button>
             </div>
           ) : (
             <div className="setup-actions">
               <button className="btn" onClick={() => void invite()}>
                 
-                生成邀请码
+                Create invitation code
               </button>
             </div>
           )}

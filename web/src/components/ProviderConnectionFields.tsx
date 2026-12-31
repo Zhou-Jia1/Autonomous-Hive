@@ -1,3 +1,4 @@
+import { countLabel } from '../count';
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { FlaskConical, List, LoaderCircle } from "lucide-react";
@@ -70,8 +71,8 @@ export function ProviderConnectionFields({
       setFeedback({
         ok: false,
         message: !values.base_url
-          ? "请先填写 API 地址。"
-          : "请先填写或选择要测试的模型。",
+          ? "Enter an API URL first."
+          : "Enter or select a model to test.",
       });
       return;
     }
@@ -101,13 +102,13 @@ export function ProviderConnectionFields({
         setFeedback({
           ok: true,
           message: result.models.length
-            ? `已获取 ${result.models.length} 个模型，选择后可测试是否可调用。`
-            : "服务返回了空模型列表，可手动填写模型标识后测试。",
+            ? `Found ${countLabel(result.models.length, 'model')}. Select one to test it.`
+            : "No models returned. Enter a model ID manually to test it.",
         });
       } else {
         setFeedback({
           ok: true,
-          message: `测试通过 · ${result.latency_ms} ms · ${result.usage_reported === false ? "估算 " : ""}${result.tokens} Token · 结构化输出正常`,
+          message: `Test passed · ${result.latency_ms} ms · ${result.usage_reported === false ? "estimated " : ""}${countLabel(result.tokens, 'token')} · Structured output verified`,
         });
       }
     } catch (error) {
@@ -124,7 +125,7 @@ export function ProviderConnectionFields({
   return (
     <div className="provider-connection-fields">
       <label>
-        API 地址
+        API base URL
         <input
           name="base_url"
           type="url"
@@ -137,13 +138,13 @@ export function ProviderConnectionFields({
         />
       </label>
       <label>
-        模型标识
+        Model ID
         <input
           name="model"
           required
           value={model}
           onChange={(event) => setModel(event.target.value)}
-          placeholder="输入模型标识，或获取列表后选择"
+          placeholder="Type an ID or select a model from the list"
         />
       </label>
       <label>
@@ -161,8 +162,8 @@ export function ProviderConnectionFields({
         {item && (
           <span className="field-hint">
             {item.has_api_key
-              ? "已保存密钥；留空使用原密钥进行获取和测试。"
-              : "无密钥连接可留空。"}
+              ? "A key is saved. Leave this blank to use it for discovery and testing."
+              : "Leave blank for keyless connections."}
           </span>
         )}
       </label>
@@ -178,7 +179,7 @@ export function ProviderConnectionFields({
           ) : (
             <List size={16} />
           )}
-          {pending === "models" ? "正在获取…" : "获取可用模型"}
+          {pending === "models" ? "Listing…" : "List models"}
         </button>
         <button
           className="secondary"
@@ -191,12 +192,11 @@ export function ProviderConnectionFields({
           ) : (
             <FlaskConical size={16} />
           )}
-          {pending === "test" ? "正在测试…" : "测试模型"}
+          {pending === "test" ? "Testing…" : "Test model"}
         </button>
       </div>
       <p className="field-hint">
-        获取列表无需填写模型。测试会发送一次小型模型请求，可能产生少量 Token
-        费用。
+        You can fetch the list without a model ID. Testing sends a small request that may incur a charge.
       </p>
       {feedback && (
         <p
@@ -213,16 +213,16 @@ export function ProviderConnectionFields({
       {models.length > 0 && (
         <div className="provider-model-picker">
           <label>
-            搜索可用模型
+            Search models
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="按模型名称筛选"
+              placeholder="Filter by name"
             />
           </label>
           <label>
-            选择可用模型（{filtered.length} / {models.length}）
+            Select a model ({filtered.length} / {models.length})
             <select
               value={filtered.some(({ id }) => id === model) ? model : ""}
               onChange={(event) => {
@@ -230,7 +230,7 @@ export function ProviderConnectionFields({
               }}
             >
               <option value="">
-                {filtered.length ? "选择后填入模型标识" : "没有匹配的模型"}
+                {filtered.length ? "Select to fill in the model ID" : "No matching models"}
               </option>
               {filtered.map(({ id }) => (
                 <option key={id} value={id}>

@@ -1,3 +1,4 @@
+import { countLabel } from '../count';
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -24,15 +25,15 @@ import { JsonBlock } from "../components/NodeInspector";
 import { EvaluationForm, ResourceForm } from "./Resources";
 
 const sourceLabels: Record<string, string> = {
-  builtin: "内置",
+  builtin: "Built-in",
   mcp: "MCP",
-  custom: "自定义",
+  custom: "Custom",
 };
 const availability: Record<string, string> = {
-  ready: "可执行",
-  candidate: "待验证",
-  revoked: "已撤销",
-  dependency_missing: "需要执行环境",
+  ready: "Runnable",
+  candidate: "Pending verification",
+  revoked: "Revoked",
+  dependency_missing: "Runtime required",
 };
 const icons: Record<string, typeof Box> = {
   research: Globe,
@@ -142,45 +143,45 @@ export function CapabilityLibrary({
     <div className="capability-library">
       <section className="capability-intro">
         <div>
-          <span className="eyebrow">蜂巢能力网络</span>
-          <h2>按任务发现，按需扩展</h2>
+          <span className="eyebrow">Hive capabilities</span>
+          <h2>Discover tools as you work</h2>
           <p>
-            从文件处理到业务系统，让工蜂找到合适的工具。接入新的服务和验证过的方法后，能力会持续进入这张网络。
+            Workers find tools for file operations, external services and more. Connect a service or verify a new method to make it available.
           </p>
           <div className="capability-totals">
             <span>
               <strong>{items.filter((item) => item.available).length}</strong>{" "}
-              可执行能力
+              Ready to run
             </span>
             <span>
               <strong>
                 {items.filter((item) => item.source === "custom").length}
               </strong>{" "}
-              自定义能力
+              Custom tools
             </span>
             <span>
               <strong>
                 {items.filter((item) => item.source === "mcp").length}
               </strong>{" "}
-              MCP 工具
+              MCP tools
             </span>
           </div>
         </div>
         <div className="capability-entrypoints">
           <button className="primary" onClick={() => setEditing(null)}>
             <Plus size={16} />
-            新建能力
+            New capability
           </button>
           <button className="secondary" onClick={() => setImporting("openapi")}>
-            <Layers3 size={16} />从 OpenAPI 扩展
+            <Layers3 size={16} />Import OpenAPI
           </button>
           <button className="secondary" onClick={() => setImporting("package")}>
             <Upload size={16} />
-            导入能力包
+            Import bundle
           </button>
           <button className="text-button" onClick={openMCP}>
             <Plug size={16} />
-            连接 MCP 服务
+            Connect MCP
             <ArrowUpRight size={13} />
           </button>
         </div>
@@ -199,18 +200,18 @@ export function CapabilityLibrary({
         <label className="capability-search">
           <Search size={17} />
           <input
-            aria-label="搜索能力"
-            placeholder="搜索能力、工具名称或服务…"
+            aria-label="Search capabilities"
+            placeholder="Search capabilities, tools or services…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
         <select
-          aria-label="能力来源"
+          aria-label="Source"
           value={source}
           onChange={(event) => setSource(event.target.value)}
         >
-          <option value="">全部来源</option>
+          <option value="">All sources</option>
           {Object.entries(sourceLabels).map(([key, label]) => (
             <option key={key} value={key}>
               {label}
@@ -218,11 +219,11 @@ export function CapabilityLibrary({
           ))}
         </select>
         <select
-          aria-label="能力状态"
+          aria-label="Status"
           value={state}
           onChange={(event) => setState(event.target.value)}
         >
-          <option value="">全部状态</option>
+          <option value="">All statuses</option>
           {Object.entries(availability).map(([key, label]) => (
             <option key={key} value={key}>
               {label}
@@ -230,13 +231,13 @@ export function CapabilityLibrary({
           ))}
         </select>
       </div>
-      <div className="capability-categories" role="group" aria-label="能力分类">
+      <div className="capability-categories" role="group" aria-label="Category">
         <button
           aria-pressed={!category}
           className={!category ? "active" : ""}
           onClick={() => setCategory("")}
         >
-          全部能力 <small>{items.length}</small>
+          All capabilities <small>{items.length}</small>
         </button>
         {catalogue.categories.map((item: Entity) => {
           const count = items.filter(
@@ -257,12 +258,12 @@ export function CapabilityLibrary({
       </div>
       <div className="capability-results-heading">
         <span>
-          {loading ? "正在读取能力网络…" : `找到 ${filtered.length} 项能力`}
+          {loading ? "Loading capabilities…" : `Found ${countLabel(filtered.length, 'capability', 'capabilities')}`}
         </span>
         {items.some((item) => item.source === "custom") && (
           <button className="text-button" disabled={busy} onClick={exportAll}>
             <Download size={14} />
-            导出自定义能力包
+            Export custom bundle
           </button>
         )}
       </div>
@@ -288,7 +289,7 @@ export function CapabilityLibrary({
               <div className="capability-card-tags">
                 <span>{sourceLabels[item.source]}</span>
                 {item.scope && (
-                  <span>{item.scope === "team" ? "团队共享" : "仅自己"}</span>
+                  <span>{item.scope === "team" ? "Team" : "Only me"}</span>
                 )}
                 {item.requirements
                   .filter((entry: Entity) => !entry.ready)
@@ -299,15 +300,15 @@ export function CapabilityLibrary({
               <footer>
                 <span>
                   {item.usage.calls
-                    ? `${item.usage.calls} 次调用 · ${item.usage.completed} 次完成`
-                    : "尚无调用记录"}
+                    ? `${countLabel(item.usage.calls, 'call')} · ${item.usage.completed} completed`
+                    : "No calls yet"}
                 </span>
                 <button
                   className="text-button"
-                  aria-label={`查看 ${item.title}`}
+                  aria-label={`View ${item.title}`}
                   onClick={() => setSelected(item.name)}
                 >
-                  查看详情
+                  View details
                   <ArrowUpRight size={13} />
                 </button>
               </footer>
@@ -318,8 +319,8 @@ export function CapabilityLibrary({
       {!loading && !filtered.length && (
         <div className="capability-empty">
           <Search size={30} />
-          <h3>没有匹配的能力</h3>
-          <p>调整关键词，或从 MCP、OpenAPI 和自定义能力接入所需工具。</p>
+          <h3>No matching capabilities</h3>
+          <p>Change your search or add tools with MCP, OpenAPI or a custom capability.</p>
           <button
             className="secondary"
             onClick={() => {
@@ -329,13 +330,13 @@ export function CapabilityLibrary({
               setState("");
             }}
           >
-            清除筛选
+            Clear filters
           </button>
         </div>
       )}
       <p className="field-hint">
-        工蜂只会使用长期授权允许的能力。自定义能力通过真实验证后开放；工具调用、回执和成功记录持续保留。
-        {catalogue.usage_window}。
+        Only granted capabilities are available to workers. Custom tools must pass verification. Calls, receipts and outcomes are recorded.
+        {catalogue.usage_window}.
       </p>
       {detail && (
         <CapabilityDetail
@@ -364,7 +365,7 @@ export function CapabilityLibrary({
           done={() => {
             setEditing(undefined);
             setNotice(
-              "候选能力已保存，配置改变后需要重新验证。请在长期授权中选择允许使用的工具。",
+              "Candidate saved. Verify again after configuration changes. Select permitted tools under Grants.",
             );
             refresh();
           }}
@@ -379,8 +380,8 @@ export function CapabilityLibrary({
             setEvaluating(null);
             setNotice(
               result.status === "active"
-                ? "验证通过，能力已启用。"
-                : "验证未通过，请查看结果后调整配置。",
+                ? "Verification passed. Capability enabled."
+                : "Verification failed. Check the results and update the configuration.",
             );
             refresh();
           }}
@@ -393,7 +394,7 @@ export function CapabilityLibrary({
           done={(count) => {
             setImporting(null);
             setNotice(
-              `已导入 ${count} 项候选能力。添加验证用例并运行验证后，才能向工蜂开放。`,
+              `Imported ${countLabel(count, 'candidate')}. Add test cases and verify each one before making it available to workers.`,
             );
             refresh();
           }}
@@ -464,31 +465,31 @@ function CapabilityDetail({
         <div className="capability-card-tags">
           <span>{sourceLabels[item.source]}</span>
           <span>{availability[item.availability]}</span>
-          {item.read_only && <span>只读</span>}
+          {item.read_only && <span>Read-only</span>}
         </div>
         {item.requirements.map((entry: Entity) => (
           <p className={entry.ready ? "field-hint" : "notice"} key={entry.name}>
-            {entry.ready ? "已就绪" : "需要配置"} · {entry.name}
+            {entry.ready ? "Ready" : "Setup required"} · {entry.name}
           </p>
         ))}
         <details open>
-          <summary>输入契约</summary>
+          <summary>Input contract</summary>
           <JsonBlock value={item.input_schema} />
         </details>
         {item.output_schema && (
           <details>
-            <summary>输出契约</summary>
+            <summary>Output contract</summary>
             <JsonBlock value={item.output_schema} />
           </details>
         )}
         {item.source === "custom" && (
           <>
             <details>
-              <summary>执行配置</summary>
+              <summary>Execution settings</summary>
               <JsonBlock value={item.configuration} />
             </details>
             <details>
-              <summary>验证用例与结果</summary>
+              <summary>Test cases and results</summary>
               <JsonBlock
                 value={{
                   test_cases: item.test_cases,
@@ -497,7 +498,7 @@ function CapabilityDetail({
               />
             </details>
             <details>
-              <summary>近期调用记录（最多 20 条）</summary>
+              <summary>Recent calls (up to 20)</summary>
               {operations.length ? (
                 operations.map((operation) => (
                   <p key={operation.id}>
@@ -507,11 +508,11 @@ function CapabilityDetail({
                   </p>
                 ))
               ) : (
-                <p className="field-hint">尚无当前身份可见的调用记录。</p>
+                <p className="field-hint">No calls visible to this account.</p>
               )}
             </details>
             <p className="field-hint">
-              导出会去掉独立凭据引用。自定义代码和验证数据会保留，请按共享范围选择接收方。
+              Exports omit credential references but include custom code and test data. Check who can receive them.
             </p>
           </>
         )}
@@ -524,10 +525,10 @@ function CapabilityDetail({
           {writable && (
             <>
               <button className="primary" onClick={edit}>
-                编辑能力
+                Edit capability
               </button>
               <button className="secondary" onClick={evaluate}>
-                运行验证
+                Run verification
               </button>
               {item.status !== "revoked" && (
                 <button
@@ -537,7 +538,7 @@ function CapabilityDetail({
                     setBusy(true);
                     try {
                       await post(`/capabilities/${item.id}/revoke`);
-                      onNotice("能力已撤销。");
+                      onNotice("Capability revoked.");
                       refresh();
                       close();
                     } catch (error) {
@@ -547,7 +548,7 @@ function CapabilityDetail({
                     }
                   }}
                 >
-                  撤销能力
+                  Revoke capability
                 </button>
               )}
             </>
@@ -555,7 +556,7 @@ function CapabilityDetail({
           {item.source === "custom" && (
             <button className="secondary" disabled={busy} onClick={exportOne}>
               <Download size={14} />
-              导出能力
+              Export capability
             </button>
           )}
           {item.source === "mcp" && (
@@ -566,7 +567,7 @@ function CapabilityDetail({
                 openMCP();
               }}
             >
-              设置 MCP 服务
+              Configure MCP
             </button>
           )}
         </div>
@@ -627,7 +628,7 @@ function CapabilityImport({
           document.capabilities.length > 300
         )
           throw new Error(
-            "能力包需要 version: 1 和 1 至 300 项 capabilities 数组。",
+            "A bundle must have version 1 and an array of 1–300 capabilities.",
           );
         result = {
           operations: document.capabilities.map((candidate: Entity) => ({
@@ -643,7 +644,7 @@ function CapabilityImport({
     } catch (error) {
       setError(
         error instanceof SyntaxError
-          ? "请提供有效的 JSON 文档。"
+          ? "Enter a valid JSON document."
           : (error as Error).message,
       );
     } finally {
@@ -652,18 +653,18 @@ function CapabilityImport({
   }
   return (
     <Modal
-      title={kind === "openapi" ? "从 OpenAPI 扩展能力" : "导入能力包"}
+      title={kind === "openapi" ? "Import capabilities from OpenAPI" : "Import bundle"}
       close={close}
       busy={busy}
     >
       <div className="capability-import">
         <p className="field-hint">
           {kind === "openapi"
-            ? "上传 OpenAPI 3.0 / 3.1 JSON 或粘贴内容。预览会标明不支持的接口；导入时不会调用服务。"
-            : "导入其他蜂巢导出的能力包。所有项目作为候选导入，独立验证后启用。"}
+            ? "Upload or paste an OpenAPI 3.0 or 3.1 JSON document. Preview flags unsupported endpoints. Import does not contact the service."
+            : "Import a bundle from another Hive instance. Each candidate requires separate verification."}
         </p>
-        <label>
-          选择 JSON 文件
+        <label className="upload-inline secondary">
+          Choose JSON file
           <input
             type="file"
             accept=".json,application/json"
@@ -671,7 +672,7 @@ function CapabilityImport({
               const file = event.target.files?.[0];
               if (!file) return;
               if (file.size > (kind === "openapi" ? 2000000 : 5000000)) {
-                setError("文件超过允许的大小。");
+                setError("File exceeds the size limit.");
                 return;
               }
               setText(await file.text());
@@ -683,7 +684,7 @@ function CapabilityImport({
           <>
             <div className="form-grid">
               <label>
-                能力名称前缀
+                Name prefix
                 <input
                   value={prefix}
                   onChange={(event) => {
@@ -693,7 +694,7 @@ function CapabilityImport({
                 />
               </label>
               <label>
-                可见范围
+                Visibility
                 <select
                   value={scope}
                   onChange={(event) => {
@@ -701,17 +702,17 @@ function CapabilityImport({
                     clear();
                   }}
                 >
-                  <option value="private">仅自己</option>
-                  <option value="team">团队共享</option>
+                  <option value="private">Only me</option>
+                  <option value="team">Team</option>
                 </select>
               </label>
             </div>
             <label>
-              服务基础地址（可选）
+              Base URL (optional)
               <input
                 type="url"
                 value={base}
-                placeholder="留空使用文档 servers 地址"
+                placeholder="Leave blank to use the document’s servers"
                 onChange={(event) => {
                   setBase(event.target.value);
                   clear();
@@ -719,7 +720,7 @@ function CapabilityImport({
               />
             </label>
             <label>
-              服务凭据（可选）
+              Credential (optional)
               <select
                 value={credential}
                 onChange={(event) => {
@@ -727,7 +728,7 @@ function CapabilityImport({
                   clear();
                 }}
               >
-                <option value="">不使用服务凭据</option>
+                <option value="">No credential</option>
                 {credentials.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
@@ -738,7 +739,7 @@ function CapabilityImport({
           </>
         )}
         <label>
-          JSON 文档
+          JSON document
           <textarea
             className="code-input"
             rows={9}
@@ -760,13 +761,13 @@ function CapabilityImport({
           onClick={inspect}
         >
           <Search size={15} />
-          {busy ? "处理中…" : "预览能力"}
+          {busy ? "Processing…" : "Preview capabilities"}
         </button>
         {preview && (
           <div className="capability-import-preview">
             <h3>
-              选择要导入的能力（{selected.length} / {preview.operations.length}
-              ）
+              Select capabilities ({selected.length} / {preview.operations.length}
+              )
             </h3>
             {preview.operations.map((entry: Entity, index: number) => (
               <label
@@ -825,7 +826,7 @@ function CapabilityImport({
               }}
             >
               <Check size={16} />
-              导入 {selected.length} 项候选能力
+              Import {countLabel(selected.length, 'candidate')}
             </button>
           </div>
         )}

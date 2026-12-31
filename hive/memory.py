@@ -26,7 +26,7 @@ class Memory:
             if artifact.get("status") != "verified":
                 raise ValueError("Evidence must be an independently verified artifact")
             if card.get("task_id") and card["task_id"] != artifact.get("task_id"):
-                raise ValueError("经验验证不能跨任务保护分区。")
+                raise ValueError("Experience verification cannot cross task access boundaries.")
 
         def apply(card):
             if card.get("status") == "revoked":

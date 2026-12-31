@@ -1,3 +1,4 @@
+import { countLabel } from '../count';
 import { useEffect, useRef, useState } from "react";
 import { Download, FileText, Package, Paperclip, Upload } from "lucide-react";
 import { api, ApiRequestError } from "../api";
@@ -46,7 +47,7 @@ export function WorkspacePanel({
         {signal:token.signal},
       ),
     ]).then(([materials,listing])=>{
-      if(!Array.isArray(materials)||!listing||!Array.isArray(listing.files))throw new ApiRequestError("文件列表读取结果不完整，旧资料已隐藏。",200);
+      if(!Array.isArray(materials)||!listing||!Array.isArray(listing.files))throw new ApiRequestError("The file list is incomplete. Older entries are hidden.",200);
       return [materials,listing] as [Entity[],Entity];
     }),{rootMissing:true})
       .then(([materials, listing]) => {
@@ -68,10 +69,10 @@ export function WorkspacePanel({
       <div className="section-heading">
         <h2>
           <Paperclip size={18} />
-          资料与交付文件
+          Files and deliverables
         </h2>
         <span className="muted">
-          {universe ? "按当前任务宇宙聚合" : "当前工蜂工作区"}
+          {universe ? "Across this task and its workers" : "This worker’s workspace"}
         </span>
       </div>
       {error && (
@@ -82,21 +83,21 @@ export function WorkspacePanel({
       <div className="workspace-inputs">
         <div>
           <h3>
-            原始附件 <small>{materials.length}</small>
+            Original attachments <small>{materials.length}</small>
           </h3>
           <p className="field-hint">
-            原件独立保存；工蜂可复制到自己的工作区处理。
+            Originals are stored separately. Workers can copy them into their own workspaces.
           </p>
         </div>
         {!["completed", "cancelled", "failed"].includes(task.status) && (
           <label className={`secondary upload-inline ${busy ? "busy" : ""}`}>
             <Upload size={14} />
-            {busy ? "上传中…" : "补充附件"}
+            {busy ? "Uploading…" : "Add files"}
             <input
               type="file"
               multiple
               disabled={busy}
-              aria-label="补充任务附件"
+              aria-label="Add task attachments"
               onChange={async (event) => {
                 const files = Array.from(event.target.files || []);
                 event.target.value = "";
@@ -140,11 +141,11 @@ export function WorkspacePanel({
             <Download size={14} />
           </a>
         ))}
-        {!materials.length && <p className="field-hint">尚未添加附件。</p>}
+        {!materials.length && <p className="field-hint">No attachments yet.</p>}
       </div>
       <div className="workspace-file-heading">
         <h3>
-          工作文件 <small>{listing.files.length}</small>
+          Working files <small>{listing.files.length}</small>
         </h3>
         <label className="checkbox-field">
           <input
@@ -152,7 +153,7 @@ export function WorkspacePanel({
             checked={!universe}
             onChange={(event) => setUniverse(!event.target.checked)}
           />
-          仅显示当前工蜂
+          This worker only
         </label>
         <label className="checkbox-field">
           <input
@@ -160,7 +161,7 @@ export function WorkspacePanel({
             checked={inputs}
             onChange={(event) => setInputs(event.target.checked)}
           />
-          显示附件副本
+          Show attachment copies
         </label>
         {!!listing.files.length && (
           <a
@@ -169,12 +170,12 @@ export function WorkspacePanel({
             download
           >
             <Package size={14} />
-            打包下载
+            Download ZIP
           </a>
         )}
       </div>
       <p className="field-hint">
-        工作文件包含中间结果；是否通过验收，请查看下方结构化产物状态。
+        Working files include drafts. Check the structured artifacts below for acceptance status.
       </p>
       <div className="workspace-file-list">
         {listing.files.map((file: Entity) => (
@@ -188,14 +189,14 @@ export function WorkspacePanel({
             </span>
             <button
               className="text-button"
-              aria-label={`预览 ${file.path}`}
+              aria-label={`Preview ${file.path}`}
               onClick={() => setPreview(file)}
             >
-              预览
+              Preview
             </button>
             <a
               className="icon-button"
-              aria-label={`下载 ${file.path}`}
+              aria-label={`Download ${file.path}`}
               href={fileUrl(file)}
               download
             >
@@ -205,13 +206,13 @@ export function WorkspacePanel({
         ))}
         {!listing.files.length && (
           <p className="field-hint">
-            工蜂生成报告、表格或代码文件后会在这里出现。
+            Reports, spreadsheets and code will appear here as workers create them.
           </p>
         )}
       </div>
       {listing.truncated && (
         <p className="notice">
-          当前文件列表已截断，请进入具体工蜂查看更多文件。
+          File list truncated. Select a worker to see more.
         </p>
       )}
       {preview && <FilePreview file={preview} close={() => setPreview(null)} readGate={gate}/>}
@@ -232,7 +233,7 @@ function FilePreview({ file, close, readGate }: { file: Entity; close: () => voi
       `/tasks/${file.task_id}/preview?path=${encodeURIComponent(file.path)}&offset=${offset}&page=${page}`,
       {signal:token.signal},
     ).then(value=>{
-      if(!value||typeof value.kind !== "string")throw new ApiRequestError("文件预览返回格式不完整。",200);
+      if(!value||typeof value.kind !== "string")throw new ApiRequestError("Incomplete file preview.",200);
       return value;
     }))
       .then((data) => {
@@ -259,7 +260,7 @@ function FilePreview({ file, close, readGate }: { file: Entity; close: () => voi
             {error}
           </p>
         )}
-        {!data && !error && <p className="muted">正在读取文件…</p>}
+        {!data && !error && <p className="muted">Reading file…</p>}
         {data?.kind === "table" ? (
           <div className="preview-table">
             <table>
@@ -281,7 +282,7 @@ function FilePreview({ file, close, readGate }: { file: Entity; close: () => voi
               </tbody>
             </table>
             <small>
-              数据行 {offset + 1}–{offset + data.rows.length} /{" "}
+              Rows {offset + 1}–{offset + data.rows.length} /{" "}
               {data.total_rows}
             </small>
           </div>
@@ -290,11 +291,11 @@ function FilePreview({ file, close, readGate }: { file: Entity; close: () => voi
         ) : (
           data && (
             <>
-              <pre>{data.text || "此页未提取到可读文字。"}</pre>
+              <pre>{data.text || "No readable text on this page."}</pre>
               <small>
                 {data.total_pages
-                  ? `第 ${page} 页起 · 共 ${data.total_pages} 页`
-                  : `${offset}–${data.next_offset} / ${data.total_characters} 字符`}
+                  ? `Page ${page} of ${data.total_pages}`
+                  : `${offset}–${data.next_offset} / ${countLabel(data.total_characters, 'character')}`}
               </small>
             </>
           )
@@ -308,7 +309,7 @@ function FilePreview({ file, close, readGate }: { file: Entity; close: () => voi
                 setPage(1);
               }}
             >
-              返回开头
+              Back to start
             </button>
           )}
           {more && (
@@ -324,12 +325,12 @@ function FilePreview({ file, close, readGate }: { file: Entity; close: () => voi
                     )
               }
             >
-              继续读取
+              Read more
             </button>
           )}
           <a className="secondary" href={fileUrl(file)} download>
             <Download size={14} />
-            下载原文件
+            Download original
           </a>
         </div>
       </div>
@@ -369,7 +370,7 @@ export function CitedOutput({ value, readGate }: { value: unknown; readGate?: Le
                 } finally {token?.finish();}
               }}
             >
-              查看知识引用 {index + 1}
+              View citations {index + 1}
             </button>
           ))}
         </div>
@@ -386,7 +387,7 @@ export function CitedOutput({ value, readGate }: { value: unknown; readGate?: Le
             href={`/api/knowledge/sources/${selected.source_id}/download`}
             download
           >
-            下载来源文件
+            Download source
           </a>
         </Modal>
       )}

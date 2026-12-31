@@ -693,7 +693,7 @@ export class Hive3D implements StageRenderer {
 
   private ensureSlotCapacity(required: number) {
     if (required <= this.slotH.length) return;
-    if (required > MAX_COMB_SLOTS) throw new RangeError('蜂巢布局超出协议视图窗口');
+    if (required > MAX_COMB_SLOTS) throw new RangeError('Colony layout exceeds the viewport supported by the protocol');
     const capacity = Math.min(MAX_COMB_SLOTS, Math.max(required, this.slotH.length * 2));
     const grow = (previous: Float32Array) => {
       const next = new Float32Array(capacity);

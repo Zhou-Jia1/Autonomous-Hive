@@ -8,7 +8,7 @@ import { CasteGlyph } from './CasteGlyph';
 import { CASTE_META, STATE_LABEL } from './format';
 import { Icon } from './Icon';
 import { stage } from './stageApi';
-import { agentName, systemText } from '../i18n/zh';
+import { agentName, systemText } from '../i18n/en';
 
 /**
  * Hosts the visual engine. The 3D engine (three.js) is code-split and only
@@ -66,7 +66,7 @@ export function HiveStage({ insets }: { insets: Insets }) {
             attach(new Hive3D(canvas, getHive, useUi.getState().settings, hooks));
           } catch (err) {
             console.error('[alveary] 3D renderer failed, switching to 2D', err);
-            useUi.getState().toast("当前环境无法显示 3D，已切换到二维地图", 'warn');
+            useUi.getState().toast("3D view unavailable here, using the 2D map", 'warn');
             useUi.getState().setSetting('renderer', '2d');
           }
         })
@@ -98,7 +98,7 @@ export function HiveStage({ insets }: { insets: Insets }) {
         ref={ref}
         className={`stage-canvas mode-${mode}`}
         role="img"
-        aria-label="蜂群的蜂巢视图，每个六边形代表一只工蜂，也可通过蜂群列表查看文字信息。"
+        aria-label="Honeycomb view of the agent colony. Each hexagon is an agent; use the Colony list for a text view."
       />
       {hover && <AgentTooltip {...hover} />}
     </div>
@@ -128,7 +128,7 @@ function AgentTooltip({ id, x, y }: { id: string; x: number; y: number }) {
         <span className={`pill s-${agent.state}`}>{STATE_LABEL[agent.state]}</span>
       </div>
       <div className="tooltip-sub">
-        {CASTE_META[agent.caste].role} · {agent.model ?? "未指定模型"}
+        {CASTE_META[agent.caste].role} · {agent.model ?? "model n/a"}
       </div>
       {task ? (
         <div className="tooltip-task">
@@ -146,14 +146,14 @@ export function StageControls() {
   const director = useUi((s) => s.settings.director);
   const setSetting = useUi((s) => s.setSetting);
   return (
-    <div className="stage-controls" role="toolbar" aria-label="视角控制">
-      <button className="icon-btn" onClick={() => stage.renderer?.zoomBy(1.3)} title="放大（+）" aria-label="放大">
+    <div className="stage-controls" role="toolbar" aria-label="View controls">
+      <button className="icon-btn" onClick={() => stage.renderer?.zoomBy(1.3)} title="Zoom in (+)" aria-label="Zoom in">
         <Icon name="plus" />
       </button>
-      <button className="icon-btn" onClick={() => stage.renderer?.zoomBy(1 / 1.3)} title="缩小（−）" aria-label="缩小">
+      <button className="icon-btn" onClick={() => stage.renderer?.zoomBy(1 / 1.3)} title="Zoom out (−)" aria-label="Zoom out">
         <Icon name="minus" />
       </button>
-      <button className="icon-btn" onClick={() => stage.renderer?.fit()} title="显示完整蜂群（0）" aria-label="显示完整蜂群">
+      <button className="icon-btn" onClick={() => stage.renderer?.fit()} title="Fit colony (0)" aria-label="Fit colony in view">
         <Icon name="fit" />
       </button>
       <span className="divider" />
@@ -161,10 +161,10 @@ export function StageControls() {
         className={`icon-btn wide ${director ? 'on' : ''}`}
         onClick={() => setSetting('director', !director)}
         aria-pressed={director}
-        title="自动运镜：镜头跟随活动（D）"
+        title="Auto director: camera follows activity (D)"
       >
         <Icon name="director" />
-        <span>自动</span>
+        <span>Auto</span>
       </button>
     </div>
   );
@@ -176,12 +176,12 @@ export function Legend() {
     <div className={`legend ${open ? 'open' : ''}`}>
       <button className="legend-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
         <Icon name="layers" size={15} />
-        <span>图例</span>
+        <span>Legend</span>
       </button>
       {open && (
         <div className="legend-body">
           <div className="legend-col">
-            <h4>工蜂状态</h4>
+            <h4>Agent state</h4>
             {(['idle', 'thinking', 'acting', 'waiting', 'blocked', 'paused'] as const).map((s) => (
               <div key={s} className="legend-row">
                 <i className={`swatch s-${s}`} />
@@ -191,16 +191,16 @@ export function Legend() {
             <div className="legend-row">
               <i className="swatch fill" />
               
-              填充高度表示任务进度
+              Fill level = task progress
             </div>
           </div>
           <div className="legend-col">
-            <h4>通信</h4>
+            <h4>Messages</h4>
             {[
-              ['delegate', "派生协作"],
-              ['report', "成果"],
-              ['query', "查询"],
-              ['vote', "投票与共识"],
+              ['delegate', "Delegation"],
+              ['report', "Result"],
+              ['query', "Query"],
+              ['vote', "Vote / consensus"],
             ].map(([k, l]) => (
               <div key={k} className="legend-row">
                 <i className={`line m-${k}`} />
@@ -210,7 +210,7 @@ export function Legend() {
             <div className="legend-row">
               <i className="swatch trace" />
               
-              光晕表示近期活动
+              Glow = recent activity
             </div>
           </div>
         </div>

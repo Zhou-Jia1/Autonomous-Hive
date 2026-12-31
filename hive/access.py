@@ -80,7 +80,7 @@ def _lineage(store, c, task_id, tenant_id):
     nodes, seen, current = [], set(), task_id
     while current:
         if current in seen:
-            raise AccessError("任务保护链不完整。")
+            raise AccessError("The task access chain is incomplete.")
         seen.add(current)
         task = _raw(store, c, "tasks", current, tenant_id)
         if task is None:
@@ -96,8 +96,8 @@ def safe_agent_projection(store, c, user, agent):
     Unknown or unreadable context has a neutral viewer-unavailable state;
     this projection is never written back to the compute agent.
     """
-    names = {"orchestrator":"协调蜂","scout":"侦察蜂","forager":"采集蜂","builder":"构建蜂",
-             "guard":"验证蜂","keeper":"记忆蜂"}
+    names = {"orchestrator":"Orchestrator","scout":"Scout","forager":"Forager","builder":"Builder",
+             "guard":"Guard","keeper":"Keeper"}
     caste = agent.get("caste") if agent.get("caste") in names else "forager"
     public = {key:agent[key] for key in ("id","kind","tenant_id","owner_id","scope","task_id","version",
                                         "created_at","updated_at","handle") if key in agent}
@@ -178,7 +178,7 @@ def foreign(kind, fields):
 
 def admit_record(kind, fields):
     if foreign(kind, fields):
-        raise AccessError("该记录绑定了当前发行版未包含的应用，拒绝以普通蜂巢身份操作。")
+        raise AccessError("This record belongs to an application outside this distribution. Standard Hive actions are unavailable.")
 
 
 def require_task_read(store, c, user, task_id):
@@ -189,11 +189,11 @@ def require_task_read(store, c, user, task_id):
         # A deleted task still has a tombstone that governs its event history.
         old = store._visibility(c, "tasks", task_id, user.tenant_id)
         if nodes or old is None or not store._readable(old, user):
-            raise AccessError("任务作用域不可用。")
+            raise AccessError("Task scope unavailable.")
     for node in nodes:
         admit_record("tasks", node)
         if not store._readable(node, user):
-            raise AccessError("没有所属任务的读取权限。")
+            raise AccessError("You do not have permission to read the parent task.")
 
 
 def document_readable(store, c, user, document):

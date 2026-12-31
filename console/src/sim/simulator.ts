@@ -1,3 +1,4 @@
+import { countLabel } from '../i18n/en';
 /**
  * HiveSimulator — a deterministic, framework-free model of a multi-agent
  * cluster. It emits frames that conform to the Hive Protocol (src/protocol),
@@ -171,7 +172,7 @@ export class HiveSimulator {
       name: opts.clusterName ?? 'colony-alpha',
       mode: 'simulated',
       startedAt: this.t0,
-      region: '本地',
+      region: 'Local',
     };
 
     const colony = { ...DEFAULT_COLONY, ...opts.colony, orchestrator: 1 };
@@ -181,7 +182,7 @@ export class HiveSimulator {
 
     // periodic processes
     this.every(1, () => this.emitMetrics());
-    this.every(6, () => this.message(this.orcId, '*', 'heartbeat', undefined, '存活心跳'));
+    this.every(6, () => this.message(this.orcId, '*', 'heartbeat', undefined, 'Heartbeat'));
     this.every(1, () => this.maybeSpawnObjective());
     this.after(this.rng.range(6, 10), () => this.randomLog());
 
@@ -253,7 +254,7 @@ export class HiveSimulator {
     switch (cmd.type) {
       case 'objective.submit': {
         const text = cmd.text.replace(/\s+/g, ' ').trim().slice(0, 200);
-        if (!text) return { ok: false, error: '请输入任务目标。' };
+        if (!text) return { ok: false, error: 'Enter an objective.' };
         const ref = this.createObjective(text, cmd.priority ?? 'high');
         return { ok: true, ref };
       }
@@ -264,7 +265,7 @@ export class HiveSimulator {
         if (ag.a.state === 'paused') return { ok: true };
         if (ag.busy) {
           ag.pausePending = true;
-          this.log('info', `${ag.a.name}将在当前任务结束后暂停`, ag.a.id);
+          this.log('info', `${ag.a.name} will pause after this task`, ag.a.id);
         } else this.setState(ag, 'paused', null, 'Paused by operator');
         return { ok: true };
       }
@@ -284,7 +285,7 @@ export class HiveSimulator {
         if (this.agents.size >= MAX_AGENTS) return { ok: false, error: `Colony is at capacity (${MAX_AGENTS})` };
         const ag = this.createAgent(cmd.caste);
         this.emit('agent.joined', { agent: cloneAgent(ag.a) });
-        this.log('info', `${ag.a.name} 加入蜂群`, ag.a.id);
+        this.log('info', `${ag.a.name} joined the colony`, ag.a.id);
         return { ok: true, ref: ag.a.id };
       }
       case 'agent.retire': {
@@ -293,7 +294,7 @@ export class HiveSimulator {
         if (ag.a.caste === 'orchestrator') return { ok: false, error: 'The orchestrator cannot be retired' };
         if (ag.busy) {
           ag.retirePending = true;
-          this.log('info', `${ag.a.name}将在当前任务结束后退役`, ag.a.id);
+          this.log('info', `${ag.a.name} will retire after this task`, ag.a.id);
         } else this.removeAgent(ag, 'Retired by operator');
         return { ok: true };
       }
@@ -372,7 +373,7 @@ export class HiveSimulator {
     const id = `${CASTE_PREFIX[caste]}-${pad2(n)}`;
     const a: Agent = {
       id,
-      name: caste === 'orchestrator' ? "协调蜂" : `${CASTE_NAME[caste]} ${pad2(n)}`,
+      name: caste === 'orchestrator' ? "Orchestrator" : `${CASTE_NAME[caste]} ${pad2(n)}`,
       caste,
       state: 'idle',
       model: this.rng.pick(MODELS[caste]),
@@ -449,7 +450,7 @@ export class HiveSimulator {
     const want: AgentState = planning ? 'thinking' : running ? 'acting' : 'idle';
     if (orc.a.state !== want) {
       const detail =
-        want === 'thinking' ? '正在规划目标' : want === 'acting' ? `正在协调 ${running} 个目标` : undefined;
+        want === 'thinking' ? 'Planning objective' : want === 'acting' ? `Coordinating ${countLabel(running, 'objective')}` : undefined;
       this.setState(orc, want, null, detail);
     }
   }
@@ -520,7 +521,7 @@ export class HiveSimulator {
     };
     this.objectives.set(id, obj);
     this.emit('task.created', { task: { ...root } });
-    this.log('info', `已收到目标：${title}`, this.orcId);
+    this.log('info', `Objective received: ${title}`, this.orcId);
     this.refreshOrchestrator();
     this.after(this.rng.range(1.2, 2.2), () => this.plan(obj));
     this.pruneObjectives();
@@ -532,21 +533,21 @@ export class HiveSimulator {
     const take = (caste: Exclude<Caste, 'orchestrator'>, a: number, b: number) =>
       this.rng.shuffle([...TASKS[caste]]).slice(0, this.rng.int(a, b));
     const survey: [Caste, string][] = take('scout', 1, 3).map((t) => ['scout', t]);
-    if (this.rng.chance(0.6)) survey.push(['keeper', "检索相关历史经验"]);
+    if (this.rng.chance(0.6)) survey.push(['keeper', "Recall related episodes"]);
     const gather: [Caste, string][] = take('forager', 2, 4).map((t, i) => [
       'forager',
-      t === '执行测试分片' ? `${t} ${i + 1}/8` : t,
+      t === 'Execute test shard' ? `${t} ${i + 1}/8` : t,
     ]);
     const synth: [Caste, string][] = take('builder', 1, 2).map((t) => ['builder', t]);
     const verify: [Caste, string][] = take('guard', 1, 2).map((t) => ['guard', t]);
-    const archive: [Caste, string][] = [['keeper', this.rng.pick(["为新成果建立索引", "将摘要写入长期记忆"])]];
+    const archive: [Caste, string][] = [['keeper', this.rng.pick(["Index new artifacts", "Write summary to long-term memory"])]];
 
     const phases = [survey, gather, synth, verify, archive];
     obj.phases = phases.map((specs, p) => specs.map(([caste, title]) => this.createSubtask(obj, caste, title, p)));
     obj.consensusPhase = 4;
     obj.state = 'running';
     const total = obj.phases.reduce((n, p) => n + p.length, 0);
-    this.log('info', `已规划 ${total} 个子任务，分布于 ${phases.length} 个阶段`, this.orcId);
+    this.log('info', `Planned ${countLabel(total, 'subtask')} across ${countLabel(phases.length, 'stage')}`, this.orcId);
     this.refreshOrchestrator();
   }
 
@@ -644,10 +645,10 @@ export class HiveSimulator {
     const target = this.randomAgent(this.rng.pick(QUERIES[st.t.caste]), ag.a.id);
     if (!target) return;
     const wait = this.rng.chance(0.45);
-    this.message(ag.a.id, target.a.id, 'query', st.t.id, `请求上下文：${st.t.title}`);
+    this.message(ag.a.id, target.a.id, 'query', st.t.id, `Context requested: ${st.t.title}`);
     if (wait) {
       st.waiting = true;
-      this.setState(ag, 'waiting', st.t.id, `正在等待${target.a.name}`);
+      this.setState(ag, 'waiting', st.t.id, `Waiting for ${target.a.name}`);
     }
     this.after(this.flight() + this.rng.range(0.3, 1.1), () => {
       if (!this.agents.has(target.a.id) || !this.agents.has(ag.a.id)) {
@@ -685,7 +686,7 @@ export class HiveSimulator {
         const list = obj.phases[st.t.phase ?? obj.phase];
         const i = list?.indexOf(st.t.id) ?? -1;
         if (list && i >= 0) list[i] = retryId;
-        this.log('warn', `“${base}”执行失败，已重新排队`, this.orcId);
+        this.log('warn', `“${base}” failed and was requeued`, this.orcId);
       }
       return;
     }
@@ -707,7 +708,7 @@ export class HiveSimulator {
         id: st.t.id,
         durationMs,
         tokens,
-        summary: `${st.t.title} · 已通过`,
+        summary: `${st.t.title} · Approved`,
       });
       if (obj) this.advance(obj);
     });
@@ -787,7 +788,7 @@ export class HiveSimulator {
     const quorum = Math.floor(voters.length / 2) + 1;
     this.emit('consensus.opened', {
       id,
-      topic: `评审成果：${root.t.title}`,
+      topic: `Review result: ${root.t.title}`,
       taskId: obj.rootId,
       participants: voters.map((v) => v.a.id),
       quorum,
@@ -828,8 +829,8 @@ export class HiveSimulator {
     if (obj.revisions < 1) {
       obj.revisions++;
       const at = obj.consensusPhase;
-      const revise = [this.createSubtask(obj, 'builder', '根据评审意见修订初稿', at)];
-      const recheck = [this.createSubtask(obj, 'guard', '重新核验修订稿', at + 1)];
+      const revise = [this.createSubtask(obj, 'builder', 'Revise the draft using the review feedback', at)];
+      const recheck = [this.createSubtask(obj, 'guard', 'Recheck the revision', at + 1)];
       obj.phases.splice(at, 0, revise, recheck);
       // shift the phase index of later subtasks
       for (let p = at + 2; p < obj.phases.length; p++) {
@@ -842,7 +843,7 @@ export class HiveSimulator {
       obj.phase = at;
       obj.state = 'running';
       root.t.phase = obj.phase;
-      this.log('warn', `“${root.t.title}”未通过评审，正在修订`, this.orcId);
+      this.log('warn', `“${root.t.title}” needs changes. Revising…`, this.orcId);
       return;
     }
     obj.state = 'failed';
@@ -879,9 +880,9 @@ export class HiveSimulator {
       id: obj.rootId,
       durationMs: Math.round(this.now - root.t.createdAt),
       tokens: Math.round(tokens),
-      summary: `${n} 个子任务 · 已通过评审`,
+      summary: `${countLabel(n, 'subtask')} · Review passed`,
     });
-    this.log('info', `目标已完成： ${root.t.title}`, this.orcId);
+    this.log('info', `Objective complete: ${root.t.title}`, this.orcId);
     this.refreshOrchestrator();
   }
 

@@ -3930,3 +3930,50 @@ footer span {
     width: 100%;
   }
 }
+
+.task-report-actions {
+  padding: 14px 18px;
+}
+.topbar > div:first-child,
+.topbar > div:first-child > span:last-child {
+  min-width: 0;
+}
+.topbar > div:first-child > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.topbar > div:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .topbar {
+    padding-inline: 12px;
+    gap: 10px;
+  }
+  .topbar > div {
+    gap: 8px;
+  }
+  .topbar .workspace-crumb,
+  .topbar .workspace-crumb + svg {
+    display: none;
+  }
+  .stat > div {
+    min-height: 36px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .stat > div svg {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 450px) {
+  .topbar .avatar.small {
+    display: none;
+  }
+  .stat {
+    padding: 12px;
+    min-width: 0;
+  }
+}

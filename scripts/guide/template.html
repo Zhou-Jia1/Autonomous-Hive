@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'sha256-{{SCRIPT_HASH}}'; style-src 'sha256-{{STYLE_HASH}}'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Visual guide · Autonomous Hive</title>
+<style>{{CSS}}</style>
+</head>
+<body>
+<header>
+  <div class="wordmark"><span class="logo" aria-hidden="true"></span>Autonomous Hive</div>
+  <span id="version"></span>
+  <button id="language" type="button" lang="zh-CN">中文</button>
+</header>
+<main>
+  <div id="eyebrow"></div>
+  <h1 id="headline">Follow a decision through the hive.</h1>
+  <p id="intro"></p>
+  <div class="toolbar">
+    <nav>
+      <button type="button" id="screens" aria-pressed="true">Screenshots</button>
+      <button type="button" id="index" aria-pressed="false">Features</button>
+    </nav>
+    <input id="search" type="search" autocomplete="off" placeholder="Search screenshots">
+  </div>
+  <div class="stats"><span id="total" role="status"></span><button type="button" id="clear" hidden>Clear search</button></div>
+  <div id="content"></div>
+  <noscript>Open this file in a browser with JavaScript enabled. The guide works offline.</noscript>
+</main>
+<footer><span>Autonomous Hive · Apache-2.0</span><span id="footer"></span></footer>
+<dialog id="viewer" aria-labelledby="caption">
+  <div class="dialog-actions">
+    <span id="position"></span>
+    <button type="button" id="prev">←</button>
+    <button type="button" id="next">→</button>
+    <button type="button" id="zoom">Zoom</button>
+    <button type="button" id="close" autofocus>Close</button>
+  </div>
+  <div id="stage"><img id="image" alt=""></div>
+  <div id="caption" aria-live="polite"><h2></h2><p></p></div>
+</dialog>
+<script>{{SCRIPT}}</script>
+</body>
+</html>

@@ -1,80 +1,85 @@
-# 本地搜索栈
+# Local search and page retrieval
 
-搜索和抓取是可选服务，单独部署并配置后才能调用。新安装没有预置密钥。请先确认第三方项目许可证、网络和资源需求。
+[Project](../README.md) · [Runtime](runtime.md) · [简体中文](local-search-stack.zh-CN.md)
 
-## 推荐本机端口
+Search is optional. The repository includes integration code and configuration. Install the provider projects and browsers separately. Review their licenses, resource requirements and network access first. No service keys are preconfigured.
 
-| 服务 | 地址 | 用途 |
+## Suggested loopback ports
+
+| Service | Endpoint | Purpose |
 | --- | --- | --- |
-| SearXNG | http://127.0.0.1:8889 | 浏览器搜索页与 JSON 聚合检索；可配置 DuckDuckGo、Bing、Google、Brave、搜狗、百度。 |
-| web-search-fast | http://127.0.0.1:8897 | Camoufox 浏览器搜索；网关只使用带鉴权的 `/search`。 |
-| web-search-mcp 适配器 | http://127.0.0.1:8898 | 复用原项目 SearchEngine 和 EnhancedContentExtractor；Bing / Brave 浏览器搜索及正文静态清洗。 |
-| Firecrawl | http://127.0.0.1:3002 | 自建 `/v2/scrape` 正文抓取与 Markdown 提取。 |
-| 蜂巢检索 MCP | http://127.0.0.1:8899/mcp | 带私有 Bearer 认证，统一提供 `search`、`read_page`、`source_status`、`probe_engine`。 |
+| SearXNG | `http://127.0.0.1:8889` | Browser search and aggregated JSON results. Configurable engines include DuckDuckGo, Bing, Google, Brave, Sogou and Baidu. |
+| web-search-fast | `http://127.0.0.1:8897` | Camoufox search. The gateway uses the authenticated `/search` endpoint. |
+| web-search-mcp adapter | `http://127.0.0.1:8898` | Its upstream SearchEngine and EnhancedContentExtractor handle Bing and Brave browser search and static content extraction. |
+| Firecrawl | `http://127.0.0.1:3002` | Self-hosted `/v2/scrape` for page content and Markdown. |
+| Hive search MCP | `http://127.0.0.1:8899/mcp` | Private bearer authentication for `search`, `read_page`, `source_status` and `probe_engine`. |
 
-DuckDuckGo 是远端搜索引擎，本机部署的是访问它的检索服务，并未复制其搜索索引。启用某个引擎不表示该引擎对所有查询都可用。
+DuckDuckGo and other engines maintain remote indexes. The local services send requests to them. An enabled engine can still reject a query or return no useful result.
 
-SearXNG、Firecrawl 及其 Redis / RabbitMQ / PostgreSQL / Playwright 依赖运行在 Docker。两个浏览器项目及统一 MCP 网关是本机独立后台进程。所有对外监听端口只绑定 `127.0.0.1`；数据库和队列不发布宿主端口。
+The suggested deployment runs SearXNG, Firecrawl and their Redis, RabbitMQ, PostgreSQL and Playwright dependencies in Docker. The two browser helpers and MCP gateway run as separate local processes. Bind published ports only to `127.0.0.1`. Keep database and queue ports internal.
 
-## 工蜂调用链
+## How workers retrieve evidence
 
 ```mermaid
 flowchart LR
-  W[授权工蜂] --> S[web.search]
-  S --> M[结构化 MCP 路由]
-  M --> X[SearXNG 聚合检索]
-  X -->|没有有效结果| F[web-search-fast]
-  F -->|没有有效结果| B[web-search-mcp]
-  B -->|失败| L[内置公开搜索入口]
+  W[Worker with a grant] --> S[web.search]
+  S --> M[Structured MCP route]
+  M --> X[SearXNG]
+  X -->|No usable results| F[web-search-fast]
+  F -->|No usable results| B[web-search-mcp]
+  B -->|Failure| L[Built-in search]
   W --> R[web.read]
-  R --> C[本地 Firecrawl]
-  C -->|失败| E[静态正文提取]
-  E -->|失败| H[内置 HTTP 阅读]
-  M --> A[原始回执归档与脱水摘要]
+  R --> C[Local Firecrawl]
+  C -->|Failure| E[Static extraction]
+  E -->|Failure| H[Built-in HTTP reader]
+  M --> A[Stored receipt and short summary]
 ```
 
-路由配置保存在用户的 MCP 记录中，`retrieval` 示例：
+The user's MCP record holds the route. A typical `retrieval` value looks like this.
 
 ```json
 {"search_tool":"search","read_tool":"read_page","priority":10}
 ```
 
-在“MCP 设置”中编辑连接、启用检索路由、保存并“测试并获取工具”。服务必须返回 MCP `structuredContent`；文本形式的 JSON 不冒充结构化成功结果。搜索至少提供 `results`，其中每项含 `title`、`url`、`snippet`；阅读提供公开 `url` 与完整 `content`，本地路由负责分页。优先级数字越小越先尝试。
+Edit the connection in MCP settings, enable retrieval, save and select **Test and discover**. Lower priority numbers are tried first. The server must return MCP `structuredContent`. A JSON string in a text block is insufficient. Search returns `results` with `title`, `url` and `snippet`. Page reading returns a public `url` and the full `content`. The local route handles pagination.
 
-调用仍同时检查原生网页权限、具体 MCP 工具别名权限、连接启用状态、执行模式、工蜂阶段、私网连接授权，以及当前任务和所有上级任务的 MCP 范围。私有连接不会自动开放给其他用户。当前研究授权已加入该本地连接的搜索与阅读工具；新授权须自行选择需要开放的工具。
+Every call checks the web grant, specific MCP tool alias, enabled connection, execution mode, worker phase, private network grant and the scope of the task and its ancestors. Private connections stay with their owner. Include the necessary search and read tools when creating a new grant.
 
-结果按域名和主题关联筛选、去重；Bing / Google / DuckDuckGo 的标准结果跳转地址会解析为原站链接。回执保存实际提供方和各入口的 `attempts`，模型摘要控制在 3000 字节以内。失败、空结果或验证码不作为事实证据；索引日期与访问日期不作为原文发布日期。
+Retrieval filters by domain and relevance, removes duplicates and resolves standard Bing, Google and DuckDuckGo redirects to the source. Receipts retain the provider and `attempts`. Model summaries are limited to 3,000 bytes. Failures, empty pages and CAPTCHA challenges cannot substantiate a claim. Check an article's publication date separately from indexing and access times.
 
-## 启停与核验
+## Prepare the dependencies
 
-以下命令在仓库根目录执行，使用现有 `.venv`、已安装的供应商项目与浏览器文件：
+Use [the version inventory](../integrations/search/versions.json) and [Compose files](../integrations/search/) to check the required revisions and services. The scripts expect provider checkouts in `.hive/integrations/` under `web-search-fast`, `web-search-mcp` and `firecrawl`.
 
-```powershell
-.\scripts\search-stack.ps1 -Action Status
-.\scripts\search-stack.ps1 -Action Start
-.\scripts\search-stack.ps1 -Action Stop
-# 仅运行轻量搜索服务，不启动 Firecrawl：
-.\scripts\search-stack.ps1 -Action Start -Lightweight
-# 使用指定用户做真实工具核验，不调用模型：
-.\scripts\search-stack.ps1 -Action Test -Owner 用户ID
-```
+- In web-search-fast, run `uv sync --no-dev` and install the matching Camoufox browser. Verify any manually downloaded binary against the provider's checksums.
+- In web-search-mcp, run `npm ci --ignore-scripts`, `npm run build` and `npx playwright install chromium firefox`.
+- Prepare the Docker services and images first. The startup script assumes an existing Firecrawl image. Use lightweight mode to omit it.
 
-首次为某个用户注册本地 MCP 连接：
+## Start and verify
+
+Run from the repository root with the existing virtual environment. The standalone scripts default to `.hive/local`. Quick start uses `.hive`. For a fresh quick-start instance, pass the same data directory consistently as shown here. If you already use another directory, keep the previously configured value.
 
 ```powershell
-.venv\Scripts\python.exe scripts\search_stack.py configure --data-dir .hive/local
-.venv\Scripts\python.exe scripts\search_stack.py start
-.venv\Scripts\python.exe scripts\search_stack.py register --owner 用户ID --grant 授权ID
+.\scripts\search-stack.ps1 -Action Status -DataDir .hive
+.\scripts\search-stack.ps1 -Action Start -DataDir .hive
+# Or start without Firecrawl
+.\scripts\search-stack.ps1 -Action Start -Lightweight -DataDir .hive
 ```
 
-`register` 只追加该本地服务的搜索 / 阅读工具权限及私网连接授权，不修改 Token 预算、使用量或任务状态。测试使用独立的临时授权和租约任务，结束后撤销授权并取消测试任务，回执仍可查看。业务任务是否成功还受模型服务、验收条件和其余工具影响。
+Replace `USER_ID` and `GRANT_ID` with local identifiers. Registration updates that grant with the service's search and read tools and permission to connect to the private service. It leaves token budgets, usage and task state intact.
 
-配置及 PID / 日志保存在 `.hive/integrations/search-stack/`；MCP、浏览器适配器与内部 API 密钥使用 Hive SecretVault 加密保存。SearXNG 签名密钥保存在忽略提交的本机 `.env` 文件。`Stop` 保留容器数据卷；Docker 容器设置了重启策略，本机 Python / Node helper 需由启动脚本或服务管理器启动，不能据此宣称整套服务已经具备开机自启动或高可用。
+```powershell
+.\.venv\Scripts\python.exe scripts\search_stack.py register --owner USER_ID --grant GRANT_ID
+.\scripts\search-stack.ps1 -Action Test -Owner USER_ID -DataDir .hive
+.\scripts\search-stack.ps1 -Action Stop -DataDir .hive
+```
 
-## 版本与安装来源
+The start action runs `scripts/search_stack.py configure --data-dir .hive` and starts the helpers. For manual management with the Docker services already available, run the configure command with the project interpreter, then `scripts/search_stack.py start`. The test exercises actual search and reading without a model. It creates a temporary grant and leased task, then revokes the grant and cancels the task. Receipts remain available for review. A successful retrieval check does not test model behavior or task acceptance.
 
-源项目版本参考 `integrations/search/versions.json` 和该目录下的 Compose 配置。部署前检查实际服务版本和可用性。
+Configuration, PIDs and logs live under `.hive/integrations/search-stack/`. Hive SecretVault encrypts the MCP, browser adapter and internal API secrets. The SearXNG signing key lives in a local ignored `.env` file. Stop preserves container volumes. Container restart policies cover only those containers. Use a script or service manager to start the Python and Node helpers.
 
-脚本约定供应商源码位于 `.hive/integrations/{web-search-fast,web-search-mcp,firecrawl}`。重新准备干净环境时，按版本清单克隆并检出相同提交，分别执行 web-search-fast 的 `uv sync --no-dev`、Camoufox 浏览器安装，以及 web-search-mcp 的 `npm ci --ignore-scripts`、`npm run build`、`npx playwright install chromium firefox`。官方 Camoufox Windows 资产已用 SHA-256 校验后安装。该文档的启停脚本不替代第三方项目依赖安装器。
+## Upstream references
 
-官方参考：[SearXNG 容器部署](https://docs.searxng.org/admin/installation-docker.html)、[SearXNG 搜索输出格式](https://docs.searxng.org/admin/settings/settings_search.html)、[Firecrawl 自建说明](https://docs.firecrawl.dev/contributing/self-host)、[web-search-fast](https://github.com/uk0/web-search-fast)、[web-search-mcp](https://github.com/mrkrsl/web-search-mcp)。供应商许可和原始声明保留在各自源码中。
+[SearXNG containers](https://docs.searxng.org/admin/installation-docker.html) · [SearXNG output settings](https://docs.searxng.org/admin/settings/settings_search.html) · [Firecrawl self-hosting](https://docs.firecrawl.dev/contributing/self-host) · [web-search-fast](https://github.com/uk0/web-search-fast) · [web-search-mcp](https://github.com/mrkrsl/web-search-mcp)
+
+Provider licenses and notices remain in the respective source trees.

@@ -106,7 +106,7 @@ describe('reducer', () => {
   });
 
   it('shows an unclaimed colony objective as queued and follows reported lifecycle changes without children', () => {
-    const root = { id: 'o-1', title: '检查工具', caste: 'orchestrator', status: 'queued', sourceKind: 'colony',
+    const root = { id: 'o-1', title: 'Check tools', caste: 'orchestrator', status: 'queued', sourceKind: 'colony',
       sourceStatus: 'queued', progress: 0, createdAt: 1 };
     let state = reduceAll(initialHiveState(), [snapshot, ev(2, 'task.created', {task: root})]);
     expect(objectiveView(state, root.id)).toMatchObject({ stage: 'queued', subtasks: [], done: 0, total: 0 });
@@ -190,7 +190,7 @@ it('does not show zero participants as a denominator for open reviews', () => {
   const open = (participants: string[]) => reduce(start, ev(2, 'consensus.opened', {
     id: 'review-1', topic: 'candidate', quorum: 2, participants,
   })).feed.find(item => item.kind === 'consensus')?.text;
-  expect(open([])).toContain('最低支持数 2');
+  expect(open([])).toContain('quorum 2');
   expect(open([])).not.toContain('2/0');
-  expect(open(['a', 'b', 'c'])).toContain('参与者 3');
+  expect(open(['a', 'b', 'c'])).toContain('3 participants');
 });

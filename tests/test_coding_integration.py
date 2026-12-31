@@ -227,7 +227,7 @@ def test_real_http_auth_origin_and_input_contract(coding):
 def test_unowned_container_is_never_stopped(monkeypatch):
     engine = DockerEngine()
     monkeypatch.setattr(engine, "command", lambda *args, **kwargs: json.dumps({"Config": {"Labels": {}}, "State": {"Running": True}}))
-    with pytest.raises(RuntimeError, match="归属"):
+    with pytest.raises(RuntimeError, match="ownership"):
         engine.stop({"id": "a" * 64, "tenant_id": "tenant", "generation": 1})
 
 

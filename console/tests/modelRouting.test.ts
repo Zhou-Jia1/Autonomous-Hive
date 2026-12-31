@@ -58,7 +58,7 @@ describe('model settings use authenticated same-origin model endpoints', () => {
     const pending = api.routingUsage();
     useAccount.getState().setUser(user('b'));
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
-    await expect(api.routePreview(3000, false, 'hive')).rejects.toThrow(/单价、币种/);
+    await expect(api.routePreview(3000, false, 'hive')).rejects.toThrow(/rates, currency/);
     expect(useAccount.getState().user?.user_id).toBe('b');
   });
 });

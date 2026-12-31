@@ -1,3 +1,4 @@
+import { countLabel } from './count';
 import { StrictMode, useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
@@ -8,13 +9,14 @@ import "./style.css";
 import "./coding.css";
 
 const labels: Record<string, string> = {
-  queued: "等待执行", starting: "准备工作区", running: "执行中", cancel_requested: "正在停止",
-  passed: "验收通过", planned: "计划已生成", partial: "部分交付", failed: "执行失败",
-  cancelled: "已停止", interrupted: "等待恢复",
+  queued: "Waiting to run", starting: "Preparing workspace", running: "Running", cancel_requested: "Stopping",
+  passed: "Verified", planned: "Plan ready", partial: "Partial delivery", failed: "Execution failed",
+  cancelled: "Stopped", interrupted: "Waiting to resume",
 };
 const active = new Set(["queued", "starting", "running", "cancel_requested"]);
 
 function CodingWorkbench() {
+  const [sourceName, setSourceName] = useState("");
   const [user, setUser] = useState<Entity | null>(null);
   const [initializing, setInitializing] = useState(true);
   const [health, setHealth] = useState<Entity>({});
@@ -130,7 +132,7 @@ function CodingWorkbench() {
     setBusy(true); setError("");
     try {
       const job = await api(`/coding/runs/${selected.id}/${action}`, { method: "POST",
-        body: JSON.stringify({ reason: action === "cancel" ? "用户在编码工作台停止执行" : "用户在编码工作台恢复执行" }),
+        body: JSON.stringify({ reason: action === "cancel" ? "Stopped from the coding workspace" : "Resumed from the coding workspace" }),
       });
       choose(job); await refresh();
     } catch (fault) { failure(fault); }
@@ -142,61 +144,68 @@ function CodingWorkbench() {
     catch (fault) { failure(fault); }
   }
 
-  if (initializing) return <main className="coding-layout">正在连接工作空间…</main>;
+  if (initializing) return <main className="coding-layout">Connecting to the workspace…</main>;
   if (!user) return <Login onLogin={setUser} />;
   const canStart = !!repositoryId && !!grantId && !!providerId && !!goal.trim() && !busy;
   const result = selected?.result;
   return <main className="coding-layout">
     <header className="coding-header">
-      <div><a href="/legacy/index.html">← 蜂巢工作空间</a><h1>并行编码</h1></div>
-      <span role="status">{health.ready ? "Swarm 执行环境就绪" : "执行环境等待准备"}</span>
-      <button onClick={() => { void logout(); }}>退出登录</button>
+      <div><a href="/legacy/index.html">← Hive workspace</a><h1>Parallel coding</h1></div>
+      <span role="status">{health.ready ? "Swarm runtime ready" : "Runtime not ready"}</span>
+      <button onClick={() => { void logout(); }}>Sign out</button>
     </header>
     {error && <div role="alert" className="error">{error}</div>}
     <div className="coding-columns">
-      <section className="coding-panel" aria-label="创建编码任务">
-        <h2>创建编码任务</h2>
-        <label>工具授权<select value={grantId} onChange={event => setGrantId(event.target.value)} required>
-          <option value="">选择包含 coding.run 的授权</option>
+      <section className="coding-panel" aria-label="New coding task">
+        <h2>New coding task</h2>
+        <label>Tool grant<select value={grantId} onChange={event => setGrantId(event.target.value)} required>
+          <option value="">Select a grant with coding.run</option>
           {grants.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
-        {!grants.length && <p>请在蜂巢工作空间的“长期授权”中选择“蜂巢并行编码”。</p>}
-        <label>模型连接<select value={providerId} onChange={event => setProviderId(event.target.value)} required>
-          <option value="">选择模型连接</option>{providers.map(item => <option key={item.id} value={item.id}>{item.name} · {item.model}</option>)}
+        {!grants.length && <p>Enable parallel coding in a workspace grant.</p>}
+        <label>Model connection<select value={providerId} onChange={event => setProviderId(event.target.value)} required>
+          <option value="">Select a model connection</option>{providers.map(item => <option key={item.id} value={item.id}>{item.name} · {item.model}</option>)}
         </select></label>
         <form onSubmit={upload} className="coding-upload">
-          <label>上传源码 ZIP<input name="file" type="file" accept=".zip,application/zip" required /></label>
-          <button disabled={busy || !grantId} type="submit">保存源码快照</button>
+          <label>Upload source ZIP
+            <span className="upload-inline secondary">
+              <span aria-hidden="true">Choose ZIP</span>
+              <input name="file" aria-label="Upload source ZIP" type="file" accept=".zip,application/zip" required
+                onChange={event => setSourceName(event.currentTarget.files?.[0]?.name ?? "")} />
+            </span>
+            <small role="status">{sourceName || "No file selected"}</small>
+          </label>
+          <button disabled={busy || !grantId} type="submit">Save source snapshot</button>
         </form>
-        <label>源码快照<select value={repositoryId} onChange={event => setRepositoryId(event.target.value)} required>
-          <option value="">选择源码快照</option>{sources.filter(item => item.status === "ready").map(item => <option key={item.id} value={item.id}>{item.name} · {item.files} 个文件</option>)}
+        <label>Source snapshot<select value={repositoryId} onChange={event => setRepositoryId(event.target.value)} required>
+          <option value="">Choose a snapshot</option>{sources.filter(item => item.status === "ready").map(item => <option key={item.id} value={item.id}>{item.name} · {countLabel(item.files, 'file')}</option>)}
         </select></label>
-        <label>开发目标<textarea value={goal} onChange={event => setGoal(event.target.value)} rows={5} placeholder="描述要实现的功能、约束和可验证的验收条件" /></label>
-        <label>依赖准备命令，可选<textarea value={setup} onChange={event => setSetup(event.target.value)} rows={2} placeholder="每行一条，例如 npm ci --ignore-scripts" /></label>
-        <p>执行使用独立源码副本。交付提供候选源码 ZIP、差异补丁和实际验收记录。Token 用量沿用所选授权设置。</p>
-        <div className="coding-actions"><button disabled={!canStart} onClick={() => { void start("plan"); }}>生成计划</button><button disabled={!canStart} onClick={() => { void start("run"); }}>启动编码</button></div>
+        <label>Development goal<textarea value={goal} onChange={event => setGoal(event.target.value)} rows={5} placeholder="Describe the feature, constraints and testable acceptance criteria" /></label>
+        <label>Setup commands (optional)<textarea value={setup} onChange={event => setSetup(event.target.value)} rows={2} placeholder="One per line, e.g. npm ci --ignore-scripts" /></label>
+        <p>Each run uses an isolated copy. Download a candidate ZIP, patch and verification log. Token usage follows the selected grant.</p>
+        <div className="coding-actions"><button disabled={!canStart} onClick={() => { void start("plan"); }}>Generate plan</button><button disabled={!canStart} onClick={() => { void start("run"); }}>Start coding</button></div>
       </section>
-      <section className="coding-panel coding-detail" aria-label="编码任务与进度">
-        <h2>编码任务</h2>
+      <section className="coding-panel coding-detail" aria-label="Coding tasks and progress">
+        <h2>Coding tasks</h2>
         <div className="coding-runs">{runs.map(row => <button key={row.id} aria-pressed={selected?.id === row.id} onClick={() => choose(row)}>
           <span>{row.goal}</span><small>{labels[row.status] ?? row.status}</small>
-        </button>)}{!runs.length && <p>创建任务后，在这里查看执行进度与成果。</p>}</div>
+        </button>)}{!runs.length && <p>Create a task to see progress and deliverables here.</p>}</div>
         {selected && <>
           <h3>{selected.goal}</h3>
-          <p role="status">{labels[selected.status] ?? selected.status} · 模型调用 {selected.model_calls} 次 · {selected.tokens_used} Token</p>
+          <p role="status">{labels[selected.status] ?? selected.status} · Model calls {selected.model_calls} · {selected.tokens_used} Token</p>
           {selected.reason && <p>{selected.reason}</p>}
           <div className="coding-actions">
-            {active.has(selected.status) && <button disabled={busy} onClick={() => { void control("cancel"); }}>停止任务</button>}
-            {["failed", "partial", "cancelled", "interrupted"].includes(selected.status) && <button disabled={busy} onClick={() => { void control("resume"); }}>恢复执行</button>}
-            {selected.status === "planned" && result?.plan && <button disabled={busy} onClick={() => { void start("run", result.plan); }}>按此计划执行</button>}
-            {result?.integrationBranch && <><a href={`/api/coding/runs/${selected.id}/files/candidate.zip`}>下载候选源码</a><a href={`/api/coding/runs/${selected.id}/files/changes.patch`}>下载差异补丁</a></>}
+            {active.has(selected.status) && <button disabled={busy} onClick={() => { void control("cancel"); }}>Stop task</button>}
+            {["failed", "partial", "cancelled", "interrupted"].includes(selected.status) && <button disabled={busy} onClick={() => { void control("resume"); }}>Resume run</button>}
+            {selected.status === "planned" && result?.plan && <button disabled={busy} onClick={() => { void start("run", result.plan); }}>Run this plan</button>}
+            {result?.integrationBranch && <><a href={`/api/coding/runs/${selected.id}/files/candidate.zip`}>Download candidate</a><a href={`/api/coding/runs/${selected.id}/files/changes.patch`}>Download patch</a></>}
           </div>
-          {result?.changed_files?.length > 0 && <><h3>变更文件</h3><ul>{result.changed_files.map((file: string) => <li key={file}>{file}</li>)}</ul></>}
-          {result?.plan && <details><summary>查看任务计划</summary><pre>{JSON.stringify(result.plan, null, 2)}</pre></details>}
-          <h3>执行记录</h3>
+          {result?.changed_files?.length > 0 && <><h3>Changed files</h3><ul>{result.changed_files.map((file: string) => <li key={file}>{file}</li>)}</ul></>}
+          {result?.plan && <details><summary>View plan</summary><pre>{JSON.stringify(result.plan, null, 2)}</pre></details>}
+          <h3>Run log</h3>
           <ol className="coding-events">{events.map(event => <li key={event.id}>
-            <span>{event.taskId ?? "规划与集成"} · {event.type}</span>
-            <details><summary>查看记录</summary>{event.payload_truncated ? <p>记录包含 {event.payload_characters} 个字符，完整记录保存在任务事件库。</p> : <pre>{JSON.stringify(event.payload, null, 2)}</pre>}</details>
+            <span>{event.taskId ?? "Planning and integration"} · {event.type}</span>
+            <details><summary>View log</summary>{event.payload_truncated ? <p>Log length {countLabel(event.payload_characters, 'character')}. The full log is in the task event store.</p> : <pre>{JSON.stringify(event.payload, null, 2)}</pre>}</details>
           </li>)}</ol>
         </>}
       </section>

@@ -75,7 +75,7 @@ def _write_new(path, data):
 def _now(c):
     db_time = float(c.execute(f"SELECT {DB_NOW} AS t").fetchone()["t"])
     if abs(db_time - time.time()) > MAX_SKEW:
-        raise ClusterError("节点时钟与数据库偏差过大，请先同步时间")
+        raise ClusterError("The node clock differs too much from database time. Synchronize the clocks first.")
     return db_time
 
 
@@ -94,7 +94,7 @@ class Membership:
         self.anchor = self.root / ".hive-volume"
         self.key = self.root / "vault.key"
         if not all(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,62}", n) for n in (self.cluster, self.node)):
-            raise ClusterError("共享部署必须同时设置有效的 HIVE_CLUSTER_ID 和 HIVE_NODE_ID")
+            raise ClusterError("Shared deployments require valid HIVE_CLUSTER_ID and HIVE_NODE_ID settings.")
 
     @classmethod
     def enroll(cls, store, c):
@@ -102,7 +102,7 @@ class Membership:
         deployment = c.execute("SELECT * FROM hive_deployment WHERE singleton=1 FOR UPDATE").fetchone()
         if not requested():
             if deployment:
-                raise ClusterError("数据库已加入集群，请配置节点身份后启动")
+                raise ClusterError("The database belongs to a cluster. Configure the node identity before startup.")
             return None
         member = cls(store)
         try:
@@ -117,17 +117,17 @@ class Membership:
         initialize = not deployment
         if not deployment:
             if os.environ.get("HIVE_CLUSTER_BOOTSTRAP") != "1":
-                raise ClusterError("尚未登记集群，须先在首个节点执行一次初始化")
+                raise ClusterError("No cluster registered. Initialize it once on the first node.")
             if c.execute("SELECT 1 FROM runtime_nodes WHERE expires_at>%s LIMIT 1", (now,)).fetchone():
-                raise ClusterError("请先排空未纳管的工作进程，避免混合运行")
+                raise ClusterError("Drain unmanaged worker processes before starting managed workers.")
             if not self.key.exists() and c.execute("SELECT 1 FROM documents LIMIT 1").fetchone():
-                raise ClusterError("已有业务数据，不能在缺少原始密钥的目录初始化集群")
+                raise ClusterError("Existing data detected. Cluster initialization requires the original key in this directory.")
             vault = SecretVault(self.root)
             if not self.anchor.exists():
                 _write_new(self.anchor, secrets.token_bytes(32))
             anchor = self.anchor.read_bytes()
             if len(anchor) != 32:
-                raise ClusterError("共享目录标识无效")
+                raise ClusterError("Invalid shared directory ID")
             deployment = {"cluster_id": self.cluster, "release_sha": self.release,
                           "anchor_hash": _hash(anchor), "vault_proof": vault.seal(self.cluster + ":" + anchor.hex())}
             c.execute("""INSERT INTO hive_deployment(singleton,cluster_id,release_sha,anchor_hash,vault_proof)
@@ -140,11 +140,11 @@ class Membership:
                 if not marker.exists():
                     _write_new(marker, anchor)
                 elif marker.read_bytes() != anchor:
-                    raise ClusterError("共享卷已绑定不同数据目录，拒绝覆盖")
+                    raise ClusterError("The shared volume is bound to a different data directory. Refusing to overwrite it.")
         if deployment["cluster_id"] != self.cluster:
-            raise ClusterError("节点所属集群与数据库登记不一致")
+            raise ClusterError("Node cluster ID does not match the database registration.")
         if not self.key.is_file() or not self.anchor.is_file():
-            raise ClusterError("共享目录或原始密钥缺失，未创建本地替代文件")
+            raise ClusterError("The shared directory or original key is missing. No local replacement was created.")
         self.anchor_hash = deployment["anchor_hash"]
         self.key_hash = _hash(self.key.read_bytes())
         self._check_volume()
@@ -154,12 +154,12 @@ class Membership:
         except (ValueError, AccessError):
             valid_key = False
         if not valid_key:
-            raise ClusterError("共享密钥与数据库登记不一致")
+            raise ClusterError("The shared key does not match the database registration.")
         if deployment["release_sha"] != self.release:
             if os.environ.get("HIVE_CLUSTER_UPGRADE") != deployment["release_sha"]:
-                raise ClusterError("运行代码摘要不一致，禁止混合版本接管任务")
+                raise ClusterError("Code digests differ. Nodes running different versions cannot take over tasks.")
             if c.execute("SELECT 1 FROM hive_members WHERE expires_at>%s LIMIT 1", (now,)).fetchone():
-                raise ClusterError("升级前须排空当前集群并停止所有节点")
+                raise ClusterError("Drain the cluster and stop all nodes before upgrading.")
             initialize = True
             c.execute("UPDATE hive_deployment SET release_sha=%s WHERE singleton=1", (self.release,))
         # Dynamic witnesses distinguish the live volume from a stale disk copy
@@ -170,10 +170,10 @@ class Membership:
             FOR SHARE OF h""", (now,)).fetchall()
         self.needs_witness = bool(peers)
         if not peers and c.execute("SELECT 1 FROM hive_volume_checks LIMIT 1").fetchone():
-            raise ClusterError("已有节点正在核对共享目录，请稍后重试")
+            raise ClusterError("Another node is checking the shared directory. Retry shortly.")
         for peer in peers:
             if peer["node_id"] == self.node:
-                raise ClusterError("该节点名称仍有有效租约，不能同时启动两个同名进程")
+                raise ClusterError("This node name still has a valid lease. Two processes cannot share a name.")
             self._check_witness(peer["instance_id"], peer["proof_hash"])
         challenge = secrets.token_bytes(32)
         for directory in self.paths:
@@ -190,7 +190,7 @@ class Membership:
             WHERE h.expires_at<=EXCLUDED.heartbeat_at RETURNING generation""",
             (self.node, self.instance, self.proof_hash, self.release, now, now + TTL)).fetchone()
         if not joined:
-            raise ClusterError("节点租约冲突")
+            raise ClusterError("Node lease conflict")
         self.generation = joined["generation"]
         if self.needs_witness:
             c.execute("INSERT INTO hive_volume_checks(instance_id,expires_at) VALUES(%s,%s)",
@@ -215,7 +215,7 @@ class Membership:
                     break
                 time.sleep(0.2)
             else:
-                raise ClusterError("在线节点未能反向验证共享工作区与回执目录")
+                raise ClusterError("An online node could not confirm access to the shared workspace and receipt directory.")
         with self.store.pool.connection() as c, c.transaction():
             self.assert_current(c)
             self._check_checkpoint(c)
@@ -243,7 +243,7 @@ class Membership:
                 return
         except OSError:
             pass
-        raise ClusterError("共享文件目录或密钥发生变化，停止节点写入")
+        raise ClusterError("The shared directory or key changed. Node writes have stopped.")
 
     def _check_witness(self, identifier, expected):
         try:
@@ -252,25 +252,25 @@ class Membership:
                 return
         except OSError:
             pass
-        raise ClusterError("节点间无法读取相同的工作区与回执目录")
+        raise ClusterError("Nodes cannot read the same workspace and receipt directory.")
 
     def assert_current(self, c, *, commit=False):
         if self.fenced.is_set() or self.stopping.is_set():
-            raise ConflictError("节点已失去集群租约，请切换至有效节点")
+            raise ConflictError("This node lost its cluster lease. Switch to an active node.")
         suffix = " FOR SHARE" if commit else ""
         valid = c.execute("""SELECT expires_at FROM hive_members WHERE node_id=%s AND instance_id=%s
             AND generation=%s AND release_sha=%s AND expires_at>""" + DB_NOW + suffix,
             (self.node, self.instance, self.generation, self.release)).fetchone()
         if not valid:
             self.fenced.set()
-            raise ConflictError("节点租约失效，已阻止旧进程写入")
+            raise ConflictError("Node lease invalid. Writes from the old process are blocked.")
         if commit:
             self._check_checkpoint(c)
             # A stalled mount can outlive the lease while we hold the row.
             if (self.fenced.is_set() or self.stopping.is_set() or
                     float(c.execute(f"SELECT {DB_NOW} AS t").fetchone()["t"]) >= valid["expires_at"]):
                 self.fenced.set()
-                raise ConflictError("检查存储期间节点租约失效，已回滚本次写入")
+                raise ConflictError("The node lost its lease during the storage check. The write was rolled back.")
 
     def _check_checkpoint(self, c):
         try:
@@ -283,7 +283,7 @@ class Membership:
 
     def renew(self):
         if self.fenced.is_set() or self.stopping.is_set():
-            raise ClusterError("已停止的节点不能自行恢复写入")
+            raise ClusterError("A stopped node cannot resume writes on its own.")
         self._check_volume()
         self._check_witness(self.instance, self.proof_hash)
         with self.store.pool.connection() as c, c.transaction():
@@ -294,7 +294,7 @@ class Membership:
                     WHERE node_id=%s AND instance_id=%s AND generation=%s AND expires_at>""" + DB_NOW,
                     (now, now + TTL, self.node, self.instance, self.generation))
             if result.rowcount != 1:
-                raise ClusterError("节点租约已过期或被替换")
+                raise ClusterError("The node lease expired or was replaced.")
             try:
                 self.volume.renew(c, RENEW_EVERY)
             except StorageDiverged as error:

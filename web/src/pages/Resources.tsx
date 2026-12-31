@@ -1,3 +1,4 @@
+import { countLabel } from '../count';
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -66,7 +67,7 @@ export function Resources({
     path: string,
     body: unknown = {},
     method = "POST",
-    message = "操作已完成。",
+    message = "Done.",
   ) {
     setBusy(true);
     setError("");
@@ -88,9 +89,9 @@ export function Resources({
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value);
-      setNotice("已复制。");
+      setNotice("Copied.");
     } catch {
-      setError("复制失败，请手动选择并复制。");
+      setError("Copy failed. Select and copy the text manually.");
     }
   }
   return (
@@ -107,16 +108,16 @@ export function Resources({
       )}
       <div className="resource-toolbar">
         <span className="muted">
-          {loading ? "正在读取…" : `${items.length} 条记录`}
+          {loading ? "Reading…" : `${countLabel(items.length, 'record')}`}
         </span>
         {resourceFields[page] && (
           <button className="primary" onClick={() => setCreating(true)}>
             <Plus size={16} />
             {page === "settings"
-              ? "连接模型"
+              ? "Connect model"
               : page === "credentials"
-                ? "添加凭据"
-                : "新建"}
+                ? "Add credential"
+                : "New"}
           </button>
         )}
         {page === "team" && user.role === "admin" && (
@@ -128,22 +129,22 @@ export function Resources({
                 "/invitations",
                 {},
                 "POST",
-                "邀请已创建。",
+                "Invitation created.",
               );
               if (result) setInvite(result.token);
             }}
           >
             <Plus size={16} />
-            {busy ? "创建中…" : "邀请成员"}
+            {busy ? "Creating…" : "Invite member"}
           </button>
         )}
       </div>
       {invite && (
         <div className="notice">
-          邀请令牌，请交给需要加入的成员。
+          Share this invite token with the person joining your team.
           <code className="invite-token">{invite}</code>
           <button className="secondary" onClick={() => copy(invite)}>
-            复制令牌
+            Copy token
           </button>
         </div>
       )}
@@ -160,16 +161,16 @@ export function Resources({
       )}
       {loading ? (
         <section className="panel">
-          <Empty>正在读取记录…</Empty>
+          <Empty>Loading records…</Empty>
         </section>
       ) : !items.length ? (
         <section className="panel">
           <Empty>
             {page === "memories"
-              ? "任务交付后会生成候选经验，通过独立证据评估后启用。"
+              ? "Completed tasks can generate lessons. They become available after independent evidence review."
               : page === "credentials"
-                ? "添加 HTTP 服务所需的凭据，然后在自定义能力中选择。"
-                : "添加第一条记录，建立蜂巢的工作条件。"}
+                ? "Add a credential for an HTTP service and select it in a custom capability."
+                : "Add your first record to get started."}
           </Empty>
         </section>
       ) : (
@@ -211,39 +212,39 @@ export function Resources({
                     <>
                       <span>{item.base_url}</span>
                       <span>
-                        {item.has_api_key ? "已保存 API Key" : "未设置 API Key"}
+                        {item.has_api_key ? "API key saved" : "No API key"}
                       </span>
                     </>
                   )}
                   {page === "goals" && (
                     <span>
                       {item.interval_seconds
-                        ? `每 ${item.interval_seconds} 秒`
-                        : `事件 ${item.event_type}`}{" "}
-                      · {item.enabled ? "持续工作" : "已暂停"}
+                        ? `Every ${item.interval_seconds} s`
+                        : `Event ${item.event_type}`}{" "}
+                      · {item.enabled ? "Ongoing" : "Paused"}
                     </span>
                   )}
                   {page === "workflows" && (
                     <span>
-                      {item.steps?.length} 个步骤 · 版本 {item.version} ·{" "}
-                      {item.scope === "team" ? "团队共享" : "私有流程"}
+                      {countLabel(item.steps?.length, 'step')} · Version {item.version} ·{" "}
+                      {item.scope === "team" ? "Team" : "Private workflow"}
                     </span>
                   )}
                   {page === "memories" && (
                     <span>
-                      成功 {item.successes || 0} · 失败 {item.failures || 0} ·{" "}
-                      {item.scope === "private" ? "私有经验" : "团队经验"}
+                      Succeeded {item.successes || 0} · Failed {item.failures || 0} ·{" "}
+                      {item.scope === "private" ? "Private lesson" : "Team lesson"}
                     </span>
                   )}
                   {page === "grants" && (
                     <>
                       <span>
                         {item.daily_tokens == null
-                          ? "每日 Token 不限额"
-                          : `每日预算 ${number(item.daily_tokens)} Token`}
+                          ? "Unlimited daily tokens"
+                          : `Daily budget ${number(item.daily_tokens)} Token`}
                       </span>
                       <span>
-                        今日已用{" "}
+                        Used today{" "}
                         {number(
                           item.daily_day ===
                             new Date().toISOString().slice(0, 10)
@@ -254,42 +255,42 @@ export function Resources({
                       </span>
                       <span>
                         {item.expires_at
-                          ? `到期 ${date(item.expires_at)}`
-                          : "未设置到期时间"}
+                          ? `Expires ${date(item.expires_at)}`
+                          : "No expiration"}
                       </span>
                     </>
                   )}
                   {page === "team" && (
                     <span>
-                      {item.role === "admin" ? "管理员" : "成员"}
-                      {item.user_id === user.user_id ? " · 自己" : ""}
+                      {item.role === "admin" ? "Administrator" : "Member"}
+                      {item.user_id === user.user_id ? " · Only me" : ""}
                     </span>
                   )}
                   {page === "credentials" && (
                     <>
-                      <span>请求头已加密保存</span>
+                      <span>Headers encrypted</span>
                       <code className="resource-id">{item.id}</code>
                     </>
                   )}
                   {page === "capabilities" && (
                     <span>
                       {item.executor_kind === "python"
-                        ? "隔离 Python"
-                        : "HTTP 接口"}{" "}
-                      · {item.scope === "team" ? "团队共享" : "私有能力"}
+                        ? "Isolated Python"
+                        : "HTTP API"}{" "}
+                      · {item.scope === "team" ? "Team" : "Private capability"}
                     </span>
                   )}
                 </div>
                 {page === "capabilities" && !!item.evaluations?.length && (
                   <details className="validation-results">
                     <summary>
-                      验证结果 ·{" "}
+                      Test result ·{" "}
                       {
                         item.evaluations.filter(
                           (result: Entity) => result.passed,
                         ).length
                       }{" "}
-                      / {item.evaluations.length} 通过
+                      / {item.evaluations.length} Passed
                     </summary>
                     <pre>{JSON.stringify(item.evaluations, null, 2)}</pre>
                   </details>
@@ -302,7 +303,7 @@ export function Resources({
                         disabled={busy}
                         onClick={() => setEditing(item)}
                       >
-                        编辑
+                        Edit
                       </button>
                     )}
                   {writable && page === "goals" && (
@@ -315,12 +316,12 @@ export function Resources({
                             `/goals/${item.id}/trigger`,
                             {},
                             "POST",
-                            "已创建目标任务，可在全部任务中查看。",
+                            "Task created. Find it under All tasks.",
                           )
                         }
                       >
                         <Play size={14} />
-                        立即执行
+                        Run now
                       </button>
                       <button
                         className="text-button"
@@ -330,11 +331,11 @@ export function Resources({
                             `/goals/${item.id}`,
                             { enabled: !item.enabled },
                             "PATCH",
-                            item.enabled ? "目标已暂停。" : "目标已启用。",
+                            item.enabled ? "Goal paused." : "Goal enabled.",
                           )
                         }
                       >
-                        {item.enabled ? "暂停" : "启用"}
+                        {item.enabled ? "Pause" : "Enable"}
                       </button>
                     </>
                   )}
@@ -345,13 +346,13 @@ export function Resources({
                       onClick={() => {
                         if (
                           window.confirm(
-                            `撤销授权「${item.name}」？使用此授权的任务将无法继续执行工具。`,
+                            `Revoke grant “${item.name}”? Tasks using this grant will no longer be able to run tools.`,
                           )
                         )
                           action(`/grants/${item.id}/revoke`);
                       }}
                     >
-                      撤销授权
+                      Revoke
                     </button>
                   )}
                   {writable &&
@@ -364,7 +365,7 @@ export function Resources({
                           onClick={() => setEvaluating(item)}
                         >
                           <Check size={14} />
-                          登记验证
+                          Log verification
                         </button>
                         {item.status === "active" &&
                           item.scope === "private" && (
@@ -373,17 +374,17 @@ export function Resources({
                               disabled={busy}
                               onClick={() => {
                                 if (
-                                  window.confirm("将这条经验共享给团队成员？")
+                                  window.confirm("Share this lesson with your team?")
                                 )
                                   action(
                                     `/memories/${item.id}/share`,
                                     {},
                                     "POST",
-                                    "经验已共享给团队。",
+                                    "Lesson shared with the team.",
                                   );
                               }}
                             >
-                              共享给团队
+                              Share with team
                             </button>
                           )}
                         <button
@@ -392,13 +393,13 @@ export function Resources({
                           onClick={() => {
                             if (
                               window.confirm(
-                                "撤销这条经验？它将不再用于后续任务。",
+                                "Revoke this lesson? Future tasks will no longer use it.",
                               )
                             )
                               action(`/memories/${item.id}/revoke`);
                           }}
                         >
-                          撤销
+                          Revoke
                         </button>
                       </>
                     )}
@@ -411,17 +412,17 @@ export function Resources({
                           disabled={busy}
                           onClick={() => setEvaluating(item)}
                         >
-                          运行验证
+                          Run verification
                         </button>
                         <button
                           className="text-button danger"
                           disabled={busy}
                           onClick={() => {
-                            if (window.confirm(`撤销能力「${item.name}」？`))
+                            if (window.confirm(`Revoke capability “${item.name}”?`))
                               action(`/capabilities/${item.id}/revoke`);
                           }}
                         >
-                          撤销
+                          Revoke
                         </button>
                       </>
                     )}
@@ -431,7 +432,7 @@ export function Resources({
                         className="text-button"
                         onClick={() => copy(item.id)}
                       >
-                        复制凭据 ID
+                        Copy credential ID
                       </button>
                       {writable && (
                         <button
@@ -440,18 +441,18 @@ export function Resources({
                           onClick={() => {
                             if (
                               window.confirm(
-                                `删除凭据「${item.name}」？引用它的 HTTP 能力将无法继续使用该凭据。`,
+                                `Delete credential “${item.name}”? HTTP capabilities that refer to it will lose access.`,
                               )
                             )
                               action(
                                 `/credentials/${item.id}`,
                                 {},
                                 "DELETE",
-                                "凭据已删除。",
+                                "Credential deleted.",
                               );
                           }}
                         >
-                          删除凭据
+                          Delete credential
                         </button>
                       )}
                     </>
@@ -465,18 +466,18 @@ export function Resources({
                         onClick={() => {
                           if (
                             window.confirm(
-                              `将「${item.name || item.email}」移出团队？该成员的登录会话会立即失效。`,
+                              `Remove “${item.name || item.email}” from the team? Their sessions will end immediately.`,
                             )
                           )
                             action(
                               `/members/${item.user_id}`,
                               {},
                               "DELETE",
-                              "成员已移出团队。",
+                              "Member removed.",
                             );
                         }}
                       >
-                        移出团队
+                        Remove member
                       </button>
                     )}
                 </div>
@@ -498,7 +499,7 @@ export function Resources({
             setCreating(false);
             setEditing(null);
             setError("");
-            setNotice("已保存。");
+            setNotice("Saved.");
             refresh();
           }}
         />
@@ -511,7 +512,7 @@ export function Resources({
           done={(result) => {
             setEvaluating(null);
             setNotice(
-              `验证已登记，当前状态：${statuses[result.status] || result.status}。`,
+              `Verification recorded. Status: ${statuses[result.status] || result.status}.`,
             );
             refresh();
           }}
@@ -589,7 +590,7 @@ export function ResourceForm({
           try {
             data[field.name] = JSON.parse(data[field.name]);
           } catch {
-            throw new Error(`${field.label} 格式不正确，请检查 JSON。`);
+            throw new Error(`${field.label} is invalid. Check the JSON.`);
           }
         }
       }
@@ -623,14 +624,14 @@ export function ResourceForm({
             (value) => typeof value === "string",
           ))
       )
-        throw new Error("HTTP 请求头必须是对象，且每个值都必须是字符串。");
+        throw new Error("HTTP headers must be a JSON object with string values.");
       if (page === "capabilities") {
         if (
           !data.configuration ||
           Array.isArray(data.configuration) ||
           typeof data.configuration !== "object"
         )
-          throw new Error("执行配置必须是 JSON 对象。");
+          throw new Error("Execution settings must be a JSON object.");
         if (data.credential_id && data.kind === "http")
           data.configuration.credential_id = data.credential_id;
         else if (data.kind === "http") delete data.configuration.credential_id;
@@ -675,7 +676,7 @@ export function ResourceForm({
   }
   return (
     <Modal
-      title={`${item ? "编辑" : "新建"}${page === "capabilities" ? "能力" : navigation.find((item) => item.id === page)?.label}`}
+      title={`${item ? "Edit" : "New"}${page === "capabilities" ? "Tools" : navigation.find((item) => item.id === page)?.label}`}
       close={close}
       busy={busy}
     >
@@ -777,23 +778,23 @@ export function ResourceForm({
                     >
                       {field.type === "kind" ? (
                         <>
-                          <option value="http">HTTP 接口</option>
-                          <option value="python">隔离 Python</option>
+                          <option value="http">HTTP API</option>
+                          <option value="python">Isolated Python</option>
                         </>
                       ) : field.type === "scope" ? (
                         <>
-                          <option value="private">仅自己</option>
-                          <option value="team">团队共享</option>
+                          <option value="private">Only me</option>
+                          <option value="team">Team</option>
                         </>
                       ) : (
                         <>
                           <option value="">
                             {field.type === "credential"
-                              ? "不使用服务凭据"
-                              : "请选择"}
+                              ? "No credential"
+                              : "Select"}
                           </option>
                           {field.type === "provider" && (
-                            <option value="auto">自动选择可用模型</option>
+                            <option value="auto">Choose an available model</option>
                           )}
                           {(field.type === "provider"
                             ? providers
@@ -827,8 +828,8 @@ export function ResourceForm({
               {field.name === "api_key" && item && (
                 <span className="field-hint">
                   {item.has_api_key
-                    ? "已保存密钥；留空保留原密钥，填写新值可替换。"
-                    : "留空继续使用无密钥连接。"}
+                    ? "A key is saved. Leave blank to keep it or enter a new key to replace it."
+                    : "Leave blank to keep using this connection without a key."}
                 </span>
               )}
             </label>
@@ -840,7 +841,7 @@ export function ResourceForm({
           </p>
         )}
         <button className="primary" disabled={busy}>
-          {busy ? "正在保存…" : "保存"}
+          {busy ? "Saving…" : "Save"}
           <Check size={16} />
         </button>
       </form>
@@ -894,7 +895,7 @@ export function EvaluationForm({
   }
   return (
     <Modal
-      title={page === "memories" ? "登记经验验证" : `验证能力 · ${item.name}`}
+      title={page === "memories" ? "Record lesson verification" : `Verify capability · ${item.name}`}
       close={close}
       busy={busy}
     >
@@ -902,38 +903,38 @@ export function EvaluationForm({
         {page === "memories" ? (
           <>
             <p className="muted form-intro">
-              使用独立验证的产物作为证据。产物 ID 可在任务详情的产物区找到。
+              Use independently verified artifacts as evidence. Find their IDs in the task’s artifacts section.
             </p>
             <label>
-              验证结论
+              Verification result
               <select name="passed">
-                <option value="true">通过</option>
-                <option value="false">未通过</option>
+                <option value="true">Passed</option>
+                <option value="false">Rejected</option>
               </select>
             </label>
             <label>
-              证据产物 ID
+              Evidence artifact IDs
               <textarea
                 name="evidence"
                 required
                 rows={3}
-                placeholder="多个 ID 用逗号或换行分隔"
+                placeholder="Separate IDs with commas or new lines"
               />
             </label>
             <label>
-              验证说明
+              Verification notes
               <textarea name="note" rows={3} />
             </label>
           </>
         ) : (
           <>
             <p className="muted form-intro">
-              在所选任务的工作目录内运行配置中的验证用例，使用该任务的工具授权与服务凭据。
+              Run the configured tests in the selected task’s workspace using its tool grant and service credentials.
             </p>
             <label>
-              验证任务
+              Test task
               <select name="task_id" required>
-                <option value="">选择具备相应工具授权的任务</option>
+                <option value="">Choose a task with the required tool grant</option>
                 {tasks.map((task) => (
                   <option key={task.id} value={task.id}>
                     {task.title}
@@ -943,8 +944,7 @@ export function EvaluationForm({
             </label>
             {!item.test_cases?.length && (
               <p className="notice">
-                这个能力没有验证用例。请创建包含 input 与 expected
-                用例的能力后再验证。
+                This capability has no tests. Add cases with input and expected values before verifying.
               </p>
             )}
           </>
@@ -962,7 +962,7 @@ export function EvaluationForm({
               (!tasks.length || !item.test_cases?.length))
           }
         >
-          {busy ? "验证中…" : page === "memories" ? "登记验证" : "运行验证"}
+          {busy ? "Verifying…" : page === "memories" ? "Log verification" : "Run verification"}
           <Check size={16} />
         </button>
       </form>

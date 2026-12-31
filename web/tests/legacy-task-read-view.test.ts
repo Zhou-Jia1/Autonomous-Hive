@@ -9,18 +9,18 @@ const old={id:"root",version:9,status:"completed",title:"OLD-PRIVATE-TITLE",goal
 const show=(owner="owner-one",id="root")=>renderToStaticMarkup(createElement(TaskDetail,{
   owner,id,revision:0,tasks:[old],back(){},refresh(){},select(){},observe(){},
 }));
-describe("Legacy详情只读容器",()=>{
-  it("首个当前fullGET之前不从App旧task列表回填正文，独立停止仍可办理",()=>{
+describe("Legacy read-only task details",()=>{
+  it("Does not reuse stale list bodies before a full GET and still allows stop",()=>{
     const html=show();
-    expect(html).not.toContain("OLD-PRIVATE");expect(html).not.toContain("报告正文");expect(html).not.toContain("查看蜂巢工作");
-    expect(html).toContain("当前任务读取状态");expect(html).toContain("暂停任务");expect(html).toContain("取消任务");
-    expect(html).toContain("读取被拒绝不代表任务执行失败");
+    expect(html).not.toContain("OLD-PRIVATE");expect(html).not.toContain("Report body");expect(html).not.toContain("View activity");
+    expect(html).toContain("Task access status");expect(html).toContain("Pause task");expect(html).toContain("Cancel task");
+    expect(html).toContain("Read access denied does not mean execution failed");
   });
-  it("未知控制只在原owner/Root出现，不因只读容器重建丢弃或跨Root显示",()=>{
+  it("Unconfirmed controls remain with their owner and root across remounts",()=>{
     beginLegacyControl("owner-one","root",{action:"pause"});
-    expect(show()).toContain("系统保留原请求");
-    expect(show("owner-two")).not.toContain("系统保留原请求");
-    expect(show("owner-one","other-root")).not.toContain("系统保留原请求");
-    expect(show()).toContain("系统保留原请求");
+    expect(show()).toContain("Hive keeps the original requests");
+    expect(show("owner-two")).not.toContain("Hive keeps the original requests");
+    expect(show("owner-one","other-root")).not.toContain("Hive keeps the original requests");
+    expect(show()).toContain("Hive keeps the original requests");
   });
 });

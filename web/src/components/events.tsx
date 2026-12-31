@@ -13,7 +13,7 @@ export function mergeEvents(previous: Entity[], incoming: Entity[]) {
 }
 
 export function EventList({ events }: { events: Entity[] }) {
-  if (!events.length) return <Empty>任务推进后的事件会显示在这里。</Empty>;
+  if (!events.length) return <Empty>Events will appear as work progresses.</Empty>;
   return (
     <div className="event-list">
       {events.map((event) => (
@@ -27,7 +27,7 @@ export function EventList({ events }: { events: Entity[] }) {
                 event.payload?.action ||
                 event.payload?.message ||
                 event.payload?.kind ||
-                "状态已更新"}
+                "Status updated"}
             </p>
             <small>{date(event.created_at)}</small>
           </div>

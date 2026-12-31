@@ -53,20 +53,20 @@ export function createLegacyTaskReadGate(onDenied: (cause: unknown) => void): Le
 }
 
 export function readableLegacyTask(value: unknown, identifier: string): Entity {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new ApiRequestError("任务读取结果不完整。", 200);
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new ApiRequestError("Incomplete task response.", 200);
   const task = value as Entity;
   if (task.id !== identifier || typeof task.title !== "string" || typeof task.goal !== "string"
       || typeof task.status !== "string" || !Number.isSafeInteger(task.version) || task.version < 1 || task.can_read === false)
-    throw new ApiRequestError("当前响应不包含可读取的任务正文，请重新核对权限。", 200);
+    throw new ApiRequestError("No readable task content in this response. Check your access.", 200);
   return task;
 }
 
 /** A control reply proves only these metadata fields, never goal/output/receipt. */
 export function legacyControlMetadata(value: unknown, identifier: string): Entity {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new ApiRequestError("控制状态回包不完整，结果待核对。", 200);
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new ApiRequestError("Incomplete control response. The result is unconfirmed.", 200);
   const row = value as Entity;
   if (row.id !== identifier || typeof row.status !== "string" || !Number.isSafeInteger(row.version) || row.version < 1)
-    throw new ApiRequestError("控制状态不属于当前任务，结果待核对。", 200);
+    throw new ApiRequestError("The response belongs to another task. The result is unconfirmed.", 200);
   const result: Entity = { id: identifier, version: row.version, status: row.status };
   if (typeof row.mode === "string") result.mode = row.mode;
   if (typeof row.can_read === "boolean") result.can_read = row.can_read;

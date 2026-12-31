@@ -104,12 +104,11 @@ export function App({ warning }: { warning?: string }) {
         <div className="clean-badge">
           <DataBadge />
           <button className="ghost-hint" onClick={() => useUi.getState().setChrome(true)}>
-            
-            按 <kbd>H</kbd>  显示界面
+            Press <kbd>H</kbd> to show the interface
           </button>
         </div>
       )}
-      <IntroCard />
+      {import.meta.env.MODE !== 'offline' && <IntroCard />}
       <Captions />
       {selected && <Inspector />}
       {overlay === 'studio' && <Studio />}
@@ -123,9 +122,9 @@ export function App({ warning }: { warning?: string }) {
 }
 
 const TABS: [Exclude<MobileTab, null>, string, IconName][] = [
-  ['colony', "蜂群", 'layers'],
-  ['feed', "动态", 'bolt'],
-  ['objectives', "任务目标", 'check'],
+  ['colony', "Colony", 'layers'],
+  ['feed', "Feed", 'bolt'],
+  ['objectives', "Objectives", 'check'],
 ];
 
 function MobileDock() {
@@ -138,7 +137,7 @@ function MobileDock() {
     <>
       {tab && (
         <div className="sheet" role="dialog" aria-label={TABS.find(([id]) => id === tab)?.[1]}>
-          <button className="sheet-grip" onClick={() => set(null)} aria-label="关闭面板">
+          <button className="sheet-grip" onClick={() => set(null)} aria-label="Close panel">
             <i />
           </button>
           {tab === 'colony' && <ColonyPanel />}
@@ -146,7 +145,7 @@ function MobileDock() {
           {tab === 'objectives' && <ObjectivesPanel />}
         </div>
       )}
-      <nav className="dock" aria-label="面板">
+      <nav className="dock" aria-label="Panels">
         {TABS.map(([id, label, icon]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => set(tab === id ? null : id)} aria-pressed={tab === id}>
             <Icon name={icon} size={18} />
@@ -156,12 +155,12 @@ function MobileDock() {
         {hiveApi !== undefined && signedIn ? (
           <button onClick={() => open('setup')}>
             <Icon name="power" size={18} />
-            <span>系统设置</span>
+            <span>Settings</span>
           </button>
         ) : (
           <button onClick={() => open('studio')}>
             <Icon name="sliders" size={18} />
-            <span>视觉设置</span>
+            <span>View settings</span>
           </button>
         )}
       </nav>

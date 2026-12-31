@@ -213,7 +213,7 @@ class WorkScreen:
 
     def snapshot(self, actor, engine="all", search=""):
         if engine not in {"all", "hive", "assistant", "coding", "security"} or len(search) > 100:
-            raise ValueError("工作范围或检索内容不符合契约。")
+            raise ValueError("Invalid work scope or query.")
         now = time.time()
         with self.store._read_snapshot() as c:
             actor = self.store._read_actor(c, actor)
@@ -277,7 +277,7 @@ class WorkScreen:
                             "id": row["id"],
                             "kind": kind,
                             "task_id": task_id,
-                            "title": _text(row.get("title") or row.get("summary") or "工作产物", 120),
+                            "title": _text(row.get("title") or row.get("summary") or "Work artifact", 120),
                             "summary": _text(row.get("summary"), 200),
                             "status": row.get("status") or "archived",
                             "created_at": row["created_at"],
@@ -290,7 +290,7 @@ class WorkScreen:
                 {
                     "id": row["id"],
                     "title": row["title"],
-                    "reason": row["error"] or row["blocked_reason"] or "等待恢复或处理",
+                    "reason": row["error"] or row["blocked_reason"] or "Waiting for recovery or action",
                     "status": row["status"],
                     "updated_at": row["updated_at"],
                 }
@@ -312,7 +312,7 @@ class WorkScreen:
                 "viewer_key": f"{actor.tenant_id}:{actor.user_id}",
                 "engine": engine,
                 "search": search,
-                "scope": "当前账号可见任务",
+                "scope": "Tasks visible to the current account",
                 "complete_counts": True,
                 "preview_limit": PREVIEW,
                 "mission_total": len(missions),
@@ -411,7 +411,7 @@ class WorkScreen:
                         item = {
                             "id": row["id"],
                             "kind": kind,
-                            "title": _text(row.get("summary") or "工作产物", 200),
+                            "title": _text(row.get("summary") or "Work artifact", 200),
                             "status": row.get("status"),
                             "created_at": row["created_at"],
                         }
@@ -433,7 +433,7 @@ class WorkScreen:
 
     def artifact(self, actor, identifier, kind):
         if kind != "artifacts":
-            raise ValueError("不支持的成果类型。")
+            raise ValueError("Unsupported artifact type.")
         with self.store._read_snapshot() as c:
             actor = self.store._read_actor(c, actor)
             row = self.store._get(c, kind, identifier, actor)
@@ -453,7 +453,7 @@ class WorkScreen:
                 content = json.dumps(content, ensure_ascii=False, indent=2)
             return {
                 "id": identifier,
-                "title": _text(row.get("title") or row.get("summary") or "工作成果", 200),
+                "title": _text(row.get("title") or row.get("summary") or "Deliverable", 200),
                 "content": content[:100000],
                 "truncated": len(content) > 100000,
                 "task_id": task_id,
@@ -463,15 +463,15 @@ class WorkScreen:
 
 def install_work_screen(app, runtime, principal):
     service = app.state.work_screen = WorkScreen(runtime)
-    router = APIRouter(prefix="/api/platform/v1/work-screen", tags=["工作大屏"], route_class=PlatformRoute)
+    router = APIRouter(prefix="/api/platform/v1/work-screen", tags=["Work screen"], route_class=PlatformRoute)
 
     def invoke(method, *args, **kwargs):
         try:
             return method(*args, **kwargs)
         except AccessError as error:
-            raise HTTPException(403, "当前任务或来源已不可读取。") from error
+            raise HTTPException(403, "This task or source is no longer readable.") from error
         except NotFoundError as error:
-            raise HTTPException(404, "任务或成果不存在。") from error
+            raise HTTPException(404, "Task or artifact not found.") from error
 
     @router.get("", response_model=WorkSnapshot)
     def snapshot(request: Request, engine: Engine = "all", search: str = Query("", max_length=100)):
@@ -498,7 +498,7 @@ def install_work_screen(app, runtime, principal):
         root = Path(os.environ.get("HIVE_WEB_DIR", Path(__file__).resolve().parent.parent / "web/dist"))
         entry = root / "work-screen.html"
         if not entry.is_file():
-            raise HTTPException(503, "工作大屏尚未构建。")
+            raise HTTPException(503, "The work screen has not been built yet.")
         return FileResponse(entry, headers={"Cache-Control": "no-store"})
 
     return service

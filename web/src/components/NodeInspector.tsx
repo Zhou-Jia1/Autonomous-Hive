@@ -1,3 +1,4 @@
+import { countLabel } from '../count';
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Copy, Pause, Play, X } from "lucide-react";
 import { api, date, number, post } from "../api";
@@ -25,13 +26,13 @@ export function JsonBlock({ value }: { value: unknown }) {
           }}
         >
           <Copy size={12} />
-          {copied ? "已复制" : "复制"}
+          {copied ? "Copied" : "Copy"}
         </button>
       </div>
       <pre>{expanded ? text : (text || "").slice(0, 4000)}</pre>
       {(text || "").length > 4000 && (
         <button className="text-button" onClick={() => setExpanded(!expanded)}>
-          {expanded ? "收起" : "展开当前内容"}
+          {expanded ? "Collapse" : "Expand content"}
         </button>
       )}
     </div>
@@ -67,26 +68,25 @@ export function OperationResult({ operation }: { operation: Entity }) {
       </p>
       <h4>{operation.mcp_tool_name || operation.name}</h4>
       <details>
-        <summary>调用参数</summary>
+        <summary>Arguments</summary>
         <JsonBlock value={operation.arguments} />
       </details>
       {operation.error && <p className="error">{operation.error}</p>}
       {operation.receipt && (
         <>
           <details open>
-            <summary>返回摘要</summary>
+            <summary>Result summary</summary>
             <JsonBlock value={operation.receipt.summary} />
           </details>
           {output && <JsonBlock value={output.content} />}
           {(!output || output.next_offset < output.total_characters) && (
             <button className="text-button" disabled={busy} onClick={load}>
-              {busy ? "读取中…" : output ? "继续读取回执" : "展开完整回执"}
+              {busy ? "Reading…" : output ? "Read more" : "Expand full receipt"}
             </button>
           )}
           {output && (
             <p className="field-hint">
-              已读取 {output.next_offset} / {output.total_characters} 字符 ·
-              SHA-256 已核验
+              Read {output.next_offset} / {countLabel(output.total_characters, 'character')} · SHA-256 verified
             </p>
           )}
         </>
@@ -105,7 +105,7 @@ function DecisionItem({ record }: { record: Entity }) {
   return (
     <article className="decision-inspection">
       <div>
-        <span className="trace-step">步骤 {(record.step || 0) + 1}</span>
+        <span className="trace-step">Step {(record.step || 0) + 1}</span>
         <small>
           {date(record.created_at)} · {record.tokens || 0} Token
         </small>
@@ -120,10 +120,10 @@ function DecisionItem({ record }: { record: Entity }) {
         {record.model ? ` · ${record.model}` : ""}
       </div>
       {decision.evidence?.length > 0 && (
-        <p className="field-hint">依据 {decision.evidence.length} 项证据</p>
+        <p className="field-hint">Rationale {countLabel(decision.evidence.length, 'piece of evidence', 'pieces of evidence')}</p>
       )}
       <details>
-        <summary>结构化决策</summary>
+        <summary>Structured decision</summary>
         <JsonBlock value={decision} />
       </details>
     </article>
@@ -149,7 +149,7 @@ function MCPAccess({ task, refresh }: { task: Entity; refresh: () => void }) {
         method: "PATCH",
         body: JSON.stringify({ server_ids: inherit ? null : ids }),
       });
-      setMessage("MCP 范围已保存，在下一次工具调用前生效。");
+      setMessage("MCP scope saved. It applies before the next tool call.");
       refresh();
     } catch (error) {
       setMessage((error as Error).message);
@@ -160,7 +160,7 @@ function MCPAccess({ task, refresh }: { task: Entity; refresh: () => void }) {
   return (
     <div>
       <p className="field-hint">
-        这里进一步收窄这个工蜂的服务范围；实际工具仍受长期授权、上级任务及服务设置限制。
+        Further restrict this worker’s servers. The grant, parent task and server settings still apply.
       </p>
       <label className="checkbox-field">
         <input
@@ -168,7 +168,7 @@ function MCPAccess({ task, refresh }: { task: Entity; refresh: () => void }) {
           checked={inherit}
           onChange={(event) => setInherit(event.target.checked)}
         />
-        使用上级和长期授权允许的 MCP 服务
+        Use the MCP servers allowed by the parent task and grant
       </label>
       {!inherit && (
         <div className="worker-mcp-list">
@@ -188,15 +188,15 @@ function MCPAccess({ task, refresh }: { task: Entity; refresh: () => void }) {
               {server.name}
               <small>
                 {server.enabled
-                  ? `${server.tools?.length || 0} 个工具`
-                  : "已停用"}
+                  ? `${countLabel(server.tools?.length || 0, 'tool')}`
+                  : "Disabled"}
               </small>
             </label>
           ))}
         </div>
       )}
       <button className="secondary" onClick={save} disabled={busy}>
-        {busy ? "保存中…" : "保存 MCP 范围"}
+        {busy ? "Saving…" : "Save MCP scope"}
       </button>
       {message && (
         <p role="status" className="notice">
@@ -282,7 +282,7 @@ export function NodeInspector({
     return (
       <div className="inspector-history-page">
         <small>
-          已加载 {detail?.[kind]?.length || 0} / {detail?.totals?.[kind] || 0}{" "}
+          Loaded {detail?.[kind]?.length || 0} / {detail?.totals?.[kind] || 0}{" "}
           {label}
         </small>
         {detail?.pages?.[kind]?.next_cursor && (
@@ -291,7 +291,7 @@ export function NodeInspector({
             disabled={!!loadingKind}
             onClick={() => loadOlder(kind)}
           >
-            {loadingKind === kind ? "加载中…" : `继续加载${label}`}
+            {loadingKind === kind ? "Loading…" : `Load more ${label}`}
           </button>
         )}
       </div>
@@ -328,25 +328,25 @@ export function NodeInspector({
     }
   }
   return (
-    <aside className="node-inspector" aria-label="节点详情">
+    <aside className="node-inspector" aria-label="Node details">
       <div className="node-inspector-heading">
         <div>
           <span className={`node-kind-dot kind-${node.kind}`} />
           <strong>
             {node.kind === "tasks"
-              ? "工蜂详情"
+              ? "Worker details"
               : node.kind === "decisions"
-                ? "决策详情"
+                ? "Decision details"
                 : node.kind === "operations"
-                  ? "工具调用"
+                  ? "Tool calls"
                   : node.kind === "artifacts"
-                    ? "产物与证据"
-                    : "继承经验"}
+                    ? "Artifacts and evidence"
+                    : "Inherited lessons"}
           </strong>
         </div>
         <button
           className="icon-button"
-          aria-label="关闭节点详情"
+          aria-label="Close details"
           onClick={close}
         >
           <X size={19} />
@@ -359,7 +359,7 @@ export function NodeInspector({
       )}
       {!record ? (
         <p className="inspector-empty">
-          {error ? "节点内容暂不可用。" : "正在读取真实运行记录…"}
+          {error ? "Node details unavailable." : "Reading runtime records…"}
         </p>
       ) : (
         <div className="inspector-body">
@@ -384,7 +384,7 @@ export function NodeInspector({
                   className="text-button"
                   onClick={() => openTask(record.id)}
                 >
-                  打开任务详情
+                  Open task
                   <ArrowUpRight size={14} />
                 </button>
                 {editable && !terminal && (
@@ -399,17 +399,17 @@ export function NodeInspector({
                       <Pause size={13} />
                     )}
                     {["paused", "blocked"].includes(record.status)
-                      ? "继续"
-                      : "暂停"}
+                      ? "Continue"
+                      : "Pause"}
                   </button>
                 )}
               </div>
               <div className="inspector-tabs" role="tablist">
                 {Object.entries({
-                  overview: "概况",
-                  decisions: "决策依据",
-                  tools: "工具与产物",
-                  ...(editable && !terminal ? { mcp: "MCP 范围" } : {}),
+                  overview: "Overview",
+                  decisions: "Decision basis",
+                  tools: "Tools and artifacts",
+                  ...(editable && !terminal ? { mcp: "MCP scope" } : {}),
                 }).map(([id, label]) => (
                   <button
                     role="tab"
@@ -428,7 +428,7 @@ export function NodeInspector({
                     record.cancellation_kind === "replanned" && (
                       <div className="notice">
                         <p>
-                          此分支已由新方案接替：{record.cancellation_reason}
+                          Branch superseded by a new plan: {record.cancellation_reason}
                         </p>
                         {record.superseded_by?.task_id && (
                           <button
@@ -437,44 +437,44 @@ export function NodeInspector({
                               openTask(record.superseded_by.task_id)
                             }
                           >
-                            查看接替方案 · v{record.superseded_by.goal_version}
+                            View replacement · v{record.superseded_by.goal_version}
                           </button>
                         )}
                       </div>
                     )}
-                  <h4>工蜂目标</h4>
+                  <h4>Worker objective</h4>
                   <p className="inspector-prose">{record.goal}</p>
                   {record.parent_goal && (
                     <details>
-                      <summary>上级目标</summary>
+                      <summary>Parent objective</summary>
                       <p className="inspector-prose">{record.parent_goal}</p>
                     </details>
                   )}
                   <div className="inspector-metrics">
                     <span>
-                      <small>执行模式</small>
+                      <small>Execution mode</small>
                       {modes[record.mode as keyof typeof modes]}
                     </span>
                     <span>
-                      <small>决策记录</small>
+                      <small>Decision log</small>
                       {detail!.totals?.decisions ?? detail!.decisions.length}
                     </span>
                     <span>
-                      <small>工具调用</small>
+                      <small>Tool calls</small>
                       {detail!.totals?.operations ?? detail!.operations.length}
                     </span>
                     <span>
-                      <small>Token 用量</small>
+                      <small>Tokens</small>
                       {number(record.tokens_used)}
                     </span>
                   </div>
-                  <h4>最近交付 / 状态</h4>
+                  <h4>Latest result / status</h4>
                   <p className="inspector-prose">
-                    {record.last_summary || "尚未记录决策摘要。"}
+                    {record.last_summary || "No decision summary recorded."}
                   </p>
                   {record.progress && (
                     <>
-                      <h4>进度账本</h4>
+                      <h4>Progress log</h4>
                       <p className="inspector-prose">
                         {record.progress.summary}
                       </p>
@@ -485,14 +485,14 @@ export function NodeInspector({
                             <small className="muted">
                               {" "}
                               · {finding.evidence?.length || 0}{" "}
-                              项依据（待最终验收）
+                               references awaiting final review
                             </small>
                           </p>
                         ),
                       )}
                       {!!record.progress.open_questions?.length && (
                         <>
-                          <h4>未决问题</h4>
+                          <h4>Open questions</h4>
                           {record.progress.open_questions.map(
                             (question: string, index: number) => (
                               <p className="inspector-prose" key={index}>
@@ -503,18 +503,18 @@ export function NodeInspector({
                         </>
                       )}
                       <p className="field-hint">
-                        下一步：{record.progress.next_step}
+                        Next: {record.progress.next_step}
                       </p>
                     </>
                   )}
                   {record.parent_review && (
                     <p className="notice">
-                      已请求父任务重规划：{record.parent_review.summary}
+                      Parent replanning requested: {record.parent_review.summary}
                     </p>
                   )}
                   {record.error && <p className="notice">{record.error}</p>}
                   <p className="field-hint">
-                    创建于 {date(record.created_at)} · 更新于{" "}
+                    Created {date(record.created_at)} · Updated{" "}
                     {date(record.updated_at)}
                   </p>
                 </>
@@ -522,7 +522,7 @@ export function NodeInspector({
               {tab === "decisions" && (
                 <>
                   <p className="field-hint">
-                    展示工蜂明确输出的决策摘要、简短说明和证据引用。历史步骤未记录单独说明时保留原始摘要。
+                    Worker summaries, explanations and evidence references. Older steps show their original summaries when no separate explanation was recorded.
                   </p>
                   {history && (
                     <button
@@ -532,7 +532,7 @@ export function NodeInspector({
                         setReload((value) => value + 1);
                       }}
                     >
-                      返回最新记录
+                      Back to latest
                     </button>
                   )}
                   {detail!.decisions.length ? (
@@ -540,9 +540,9 @@ export function NodeInspector({
                       <DecisionItem key={decision.id} record={decision} />
                     ))
                   ) : (
-                    <p className="inspector-empty">还没有模型决策记录。</p>
+                    <p className="inspector-empty">No model decisions yet.</p>
                   )}
-                  {historyPage("decisions", "决策")}
+                  {historyPage("decisions", "Decision")}
                 </>
               )}
               {tab === "tools" && (
@@ -550,7 +550,7 @@ export function NodeInspector({
                   {detail!.operations.map((operation: Entity) => (
                     <OperationResult key={operation.id} operation={operation} />
                   ))}
-                  {historyPage("operations", "工具调用")}
+                  {historyPage("operations", "Tool calls")}
                   {detail!.artifacts.map((artifact: Entity) => (
                     <article className="artifact-inspection" key={artifact.id}>
                       <h4>{artifact.summary}</h4>
@@ -558,12 +558,12 @@ export function NodeInspector({
                       <JsonBlock value={artifact.output} />
                       {artifact.evidence?.length > 0 && (
                         <p className="field-hint">
-                          引用 {artifact.evidence.length} 项证据
+                          References {countLabel(artifact.evidence.length, 'piece of evidence', 'pieces of evidence')}
                         </p>
                       )}
                     </article>
                   ))}
-                  {historyPage("artifacts", "产物")}
+                  {historyPage("artifacts", "Artifacts")}
                   {history && (
                     <button
                       className="text-button"
@@ -572,12 +572,12 @@ export function NodeInspector({
                         setReload((value) => value + 1);
                       }}
                     >
-                      返回最新记录
+                      Back to latest
                     </button>
                   )}
                   {!detail!.operations.length && !detail!.artifacts.length && (
                     <p className="inspector-empty">
-                      工具调用与产物会在执行后出现在这里。
+                      Tool calls and artifacts will appear after execution.
                     </p>
                   )}
                 </>
@@ -607,7 +607,7 @@ export function NodeInspector({
               />
               {record.evidence && (
                 <details>
-                  <summary>证据引用</summary>
+                  <summary>Evidence references</summary>
                   <JsonBlock value={record.evidence} />
                 </details>
               )}

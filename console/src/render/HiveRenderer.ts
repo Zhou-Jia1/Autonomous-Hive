@@ -173,7 +173,7 @@ export class HiveRenderer implements StageRenderer {
     private hooks: RendererHooks = {},
   ) {
     const ctx = canvas.getContext('2d', { alpha: false });
-    if (!ctx) throw new Error("当前环境不支持二维画布");
+    if (!ctx) throw new Error("Canvas 2D is not available");
     this.ctx = ctx;
     this.s = settings;
     this.pal = PALETTES[settings.theme];
@@ -1210,7 +1210,7 @@ export class HiveRenderer implements StageRenderer {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = rgba(pal.text, 0.55 + 0.4 * lit);
-        ctx.fillText(isOrc ? "协调蜂" : shortCode(id), cx, showDetail ? cy - rr * 0.06 : cy + rr * 0.32, rr * 1.5);
+        ctx.fillText(isOrc ? "Orchestrator" : shortCode(id), cx, showDetail ? cy - rr * 0.06 : cy + rr * 0.32, rr * 1.5);
       }
       if (showDetail) {
         const fs = Math.max(8, Math.min(11, rr * 0.13));

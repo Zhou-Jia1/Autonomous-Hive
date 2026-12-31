@@ -1,17 +1,18 @@
-# 安全与隐私
+# Security and privacy
 
-## 发现问题
+[Project](README.md) · [简体中文](SECURITY.zh-CN.md)
 
-请使用代码托管平台提供的私密安全报告渠道，或私下联系你所使用版本的维护者。在私密渠道尚未建立时，先通过公开议题请求联系方式。请勿公开访问凭据、可复现他人数据的明细或未经处理的运行日志。
+## Report a problem
 
-有帮助的信息包括版本、发生时间、受影响入口、最小可复现步骤、预期与实际行为，以及使用合成数据的测试用例。不要附上个人账户、第三方目标或生产数据。
+Use the hosting platform's private reporting channel if enabled, or contact the maintainer of your version privately. If you have no private contact, open an issue asking for one. Keep credentials, raw logs and details that expose someone else's data out of the issue.
 
-## 本地运行
+Include the version, time, affected entry point, minimal steps to reproduce, expected and actual behavior, and a test case using synthetic data. Leave out personal accounts, third-party targets and production data.
 
-- 快速启动只绑定本机回环地址，为当前解压目录使用 `.hive/` 和 SQLite。首次注册会建立新团队。不同浏览器标签应留意当前登录账号。
-- 数据目录可能包含用户内容、模型连接的加密数据、工作区、原始工具回执和保险库密钥。限制本地文件的访问，安全保管恢复密钥，备份时同时考虑数据库和文件目录。不要将运行目录加入源代码或问题反馈。
-- 本地演练仅使用回环模型与任务目录文件权限。真实模型和外部工具会接收完成任务所需的内容，并可能产生费用。只授权任务所需的工具与数据。外部内容和模型响应不能作为提权凭证。
-- MCP 标准输入输出服务以及编码执行器可以启动进程。仅在你控制的隔离环境中使用可信实现。编码容器有独立工作目录和资源限制，仍需按部署环境配置网络、镜像和挂载权限。
-- 多节点部署应使用独立的 PostgreSQL 数据库、可信共享卷和一致的密钥。请先核对节点、卷标识和数据库环境。测试只使用专用测试库。不要将已有业务数据库或其他版本的运行目录指向这个发行包。
-- 快速启动适合本地使用。向其他用户提供服务前，请配置可信的反向代理、HTTPS、访问控制、密钥管理与备份，并根据实际负载验证隔离和恢复。
+## Run Hive locally
 
+- Quick start binds to loopback and uses SQLite in `.hive/` under the extracted directory. Registration creates a team unless you accept an invitation. Check the active account when switching tabs.
+- The data directory can hold user content, encrypted model settings, workspaces, raw tool receipts and vault keys. Restrict file access and protect recovery keys. Back up the database and files together. Never commit or attach this directory to an issue.
+- The [local rehearsal](docs/rehearsal.md) uses a loopback model and task-local files. A live provider or an external tool receives task data and may charge for requests. Grant only the tools and data a task needs. Content from a model, a page or a tool cannot grant additional access.
+- MCP stdio servers and coding runners can start processes. Choose trusted implementations and isolate them. Coding containers have dedicated working directories and resource limits. Review network access, images and mounts in your deployment.
+- Multiple nodes require dedicated PostgreSQL storage, a trusted shared volume and matching keys. Confirm the node and volume identities and database settings. Use a disposable database for tests. Keep production databases and data directories from other versions separate.
+- Before offering a service to other people, configure HTTPS, a trusted reverse proxy, access controls, key management and backups. Verify isolation and recovery under the expected load.

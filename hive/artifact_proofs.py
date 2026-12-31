@@ -71,7 +71,7 @@ def _same_json(left, right):
 def _generations(record):
     values = tuple(record.get(key, 1) for key in ("goal_version", "policy_version"))
     if any(type(value) is not int or value < 1 for value in values):
-        raise ConflictError("目标和策略代际必须是实际正整数。")
+        raise ConflictError("Goal and policy generations must be positive integers.")
     return values
 
 
@@ -80,7 +80,7 @@ def _lineage(store, c, user, task):
     while True:
         if (pending["id"] in seen or pending["owner_id"] != user.user_id
                 or pending["scope"] != "private" or pending["tenant_id"] != user.tenant_id):
-            raise ConflictError("产物任务来源不符合本人私有任务契约。")
+            raise ConflictError("The artifact must come from a private task owned by the current user.")
         seen.add(pending["id"])
         _generations(pending)
         if not pending.get("parent_id"):
@@ -88,10 +88,10 @@ def _lineage(store, c, user, task):
         parent = _get(store, c, "tasks", pending["parent_id"], user)
         parent_generation = pending.get("parent_goal_version", 1)
         if type(parent_generation) is not int or parent_generation != parent.get("goal_version", 1):
-            raise ConflictError("产物所属任务的目标代际已变化。")
+            raise ConflictError("The source task's goal generation changed.")
         pending = parent
     if task.get("root_id") not in {None, pending["id"]}:
-        raise ConflictError("产物的实际任务根不一致。")
+        raise ConflictError("The artifact belongs to another task root.")
     return pending
 
 
@@ -100,7 +100,7 @@ def _schema(schema, output):
         Contract.validate_schema(schema)
         validate(output, schema)
     except (SchemaError, ValidationError, Unresolvable, ValueError, TypeError, RecursionError):
-        raise ConflictError("产物不符合实际发布的本地Schema。") from None
+        raise ConflictError("The artifact does not match the locally published schema.") from None
 
 
 def _evidence_references(store, c, user, task, artifact, root):
@@ -111,11 +111,11 @@ def _evidence_references(store, c, user, task, artifact, root):
     """
     identifiers = artifact.get("evidence", [])
     if not isinstance(identifiers, list) or any(type(value) is not str for value in identifiers):
-        raise ConflictError("产物证据必须是实际记录编号列表。")
+        raise ConflictError("Artifact evidence must be a list of record IDs.")
     result, seen = [], set()
     for identifier in identifiers:
         if identifier in seen:
-            raise ConflictError("产物证据编号不能重复。")
+            raise ConflictError("Duplicate evidence IDs are not allowed.")
         seen.add(identifier)
         try:
             record = _get(store, c, "artifacts", identifier, user)
@@ -127,7 +127,7 @@ def _evidence_references(store, c, user, task, artifact, root):
         if (not valid or record["tenant_id"] != user.tenant_id or record["owner_id"] != user.user_id
                 or record["scope"] != "private" or record["id"] == artifact["id"]
                 or _lineage(store, c, user, source)["id"] != root["id"]):
-            raise ConflictError("实际证据的归属或成功状态不符合发布契约。")
+            raise ConflictError("The evidence owner or success status does not meet the publication requirements.")
         result.append({"id": record["id"], "kind": record["kind"], "version": record["version"],
             "task_id": source["id"], "root_task_id": root["id"],
             "task_input_digest": task_input_digest(source), "record_digest": stable_id(record),
@@ -146,7 +146,7 @@ def publication_basis(store, c, user, task, artifact):
             or artifact.get("policy_version") != task.get("policy_version", 1)
             or not _same_json(artifact.get("schema"), task.get("output_schema", {"type": "object"}))
             or not _same_json(artifact.get("acceptance", []), task.get("acceptance", []))):
-        raise ConflictError("产物与当前任务、目标、策略或Schema不一致。")
+        raise ConflictError("Artifact mismatch. Check the task, goal, policy and schema.")
     _schema(artifact["schema"], artifact["output"])
     references = _evidence_references(store, c, user, task, artifact, root)
     return {"protocol": PROTOCOL, "task_id": task["id"], "root_task_id": root["id"],
@@ -173,7 +173,7 @@ def _completion_decision(store, c, user, task, artifact):
             return None  # No finalizer backfill or silent upgrade of old pending decisions.
         if (decision.get("task_input_digest") != task_input_digest(task)
                 or decision.get("verification_input_digest") != stable_id(task.get("verification_input"))):
-            raise ConflictError("完成决策的真实冻结输入与当前任务不一致。")
+            raise ConflictError("The completion decision snapshot does not match the current task.")
         body = decision.get("decision", {})
         _generations(decision)
         if (decision["owner_id"] != user.user_id or decision["scope"] != "private"
@@ -183,7 +183,7 @@ def _completion_decision(store, c, user, task, artifact):
                 or body.get("action") != "complete" or not _same_json(body.get("output"), artifact.get("output"))
                 or body.get("summary") != artifact.get("summary")
                 or not _same_json(body.get("lessons", []), artifact.get("lessons", []))):
-            raise ConflictError("真实完成决策与产物内容不一致。")
+            raise ConflictError("The completion decision does not match the artifact contents.")
         return {"id": decision["id"], "digest": stable_id({key: value for key, value in decision.items()
             if key not in _DECISION_MUTABLE})}
     return None
@@ -192,11 +192,11 @@ def _completion_decision(store, c, user, task, artifact):
 def validate_runtime_inputs(store, c, user, task, artifact, review, verifier):
     """Also reject damaged old verifier snapshots, without inventing old proof."""
     if _generations(artifact) != _generations(task):
-        raise ConflictError("待验证产物的目标或策略代际已变化。")
+        raise ConflictError("The goal or policy changed while the artifact awaited verification.")
     context = verifier.get("verification_input")
     if not isinstance(context, dict) or not isinstance(context.get("candidate"), dict):
         if task.get("enterprise_proposal_plan"):
-            raise ConflictError("业务接续需要真实独立验证输入。")
+            raise ConflictError("The next step requires independent verification input.")
         return None
     if (not verifier.get("is_verifier") or verifier.get("parent_id") != task["id"]
             or verifier.get("verifies_artifact") != artifact["id"] or verifier["status"] != "completed"
@@ -207,7 +207,7 @@ def validate_runtime_inputs(store, c, user, task, artifact, review, verifier):
             or _generations(review) != _generations(verifier)
             or not _same_json(review.get("schema"), verifier.get("output_schema"))
             or review["owner_id"] != task["owner_id"] or review["scope"] != task["scope"]):
-        raise ConflictError("独立验证的冻结输入与实际产物不一致。")
+        raise ConflictError("The verification snapshot does not match the artifact.")
     _schema(artifact.get("schema", task.get("output_schema", {"type": "object"})), artifact["output"])
     _schema(review["schema"], review["output"])
     if task["scope"] != "private":
@@ -216,11 +216,11 @@ def validate_runtime_inputs(store, c, user, task, artifact, review, verifier):
     reviewer = _completion_decision(store, c, user, verifier, review)
     if producer is None or reviewer is None:
         if task.get("enterprise_proposal_plan"):
-            raise ConflictError("业务产物需要实际持久完成决策。")
+            raise ConflictError("This artifact requires a persisted completion decision.")
         return None  # Legacy deterministic callers are not silently promoted.
     if (_lineage(store, c, user, verifier)["id"] != _lineage(store, c, user, task)["id"]
             or any(not _same_json(verifier.get(key), value) for key, value in verifier_contract(task).items())):
-        raise ConflictError("独立验证任务的实际根或固定验证契约不一致。")
+        raise ConflictError("The verification task has a different root or verification contract.")
     return {"producer": producer, "verification": {"task_id": verifier["id"],
         "goal_version": verifier.get("goal_version", 1), "policy_version": verifier.get("policy_version", 1),
         "task_input_digest": task_input_digest(verifier),
@@ -247,7 +247,7 @@ def record_publication(store, c, user, artifact, publication):
             or type(publication.get("published_artifact_version")) is not int
             or artifact["version"] != publication["published_artifact_version"]
             or artifact.get("status") != "verified"):
-        raise ConflictError("发布事件必须绑定实际已更新的验证产物。")
+        raise ConflictError("A publication event must reference the updated verified artifact.")
     store._event(c, user, artifact["task_id"], EVENT,
         {"publication_id": publication["id"], "publication_digest": stable_id(publication),
          "artifact_id": artifact["id"], "artifact_version": artifact["version"]},
@@ -265,7 +265,7 @@ def _publication_event(store, c, user, artifact, publication):
                 and row["task_scope"] == "private" and row["task_owner_id"] == user.user_id
                 and _same_json(payload, expected)):
             return
-    raise ConflictError("产物缺少真实同事务发布事件。")
+    raise ConflictError("The artifact has no publication event in this transaction.")
 
 
 @dataclass(frozen=True)
@@ -285,7 +285,7 @@ class VerifiedArtifactProof:
 
     def __post_init__(self):
         if self._seal is not _SEAL:
-            raise AccessError("验证证明只能由服务器实际发布链构造。")
+            raise AccessError("Only the server publication process can issue verification proof.")
 
     @property
     def output(self):
@@ -303,12 +303,12 @@ def read_verified_artifact(store, c, user, task_id, artifact_id):
                 or artifact.get("status") != "verified" or task.get("verified_artifact") != artifact_id
                 or type(publication.get("published_artifact_version")) is not int
                 or artifact["version"] != publication.get("published_artifact_version")):
-            raise ConflictError("此产物没有当前可用的强发布证明。")
+            raise ConflictError("This artifact has no usable publication proof.")
         if publication.get("id") != stable_id(PROTOCOL, {key: value for key, value in publication.items() if key != "id"}):
-            raise ConflictError("产物发布证明的确定性编号不一致。")
+            raise ConflictError("The publication proof ID does not match the expected ID.")
         basis = publication_basis(store, c, user, task, artifact)
         if any(not _same_json(publication.get(key), value) for key, value in basis.items()):
-            raise ConflictError("发布后的输出、Schema或目标代际已变化。")
+            raise ConflictError("The output, schema or goal generation changed after publication.")
         _publication_event(store, c, user, artifact, publication)
         if publication.get("publisher") == RUNTIME:
             review = _get(store, c, "artifacts", artifact["verification_id"], user)
@@ -316,12 +316,12 @@ def read_verified_artifact(store, c, user, task_id, artifact_id):
             chain = validate_runtime_inputs(store, c, user, task, artifact, review, verifier)
             if chain is None or any(not _same_json(publication.get(key), value) for key, value in chain.items()) or (
                     review["output"].get("passed") is not True):
-                raise ConflictError("真实验证链与已发布证明不一致。")
+                raise ConflictError("The verification chain does not match the published proof.")
         elif publication.get("publisher") == SWARM:
             from hive.swarm_publication import validate_swarm_publication
             validate_swarm_publication(store, c, user, task, artifact, publication)
         else:
-            raise ConflictError("此产物认可协议尚不受支持。")
+            raise ConflictError("Unsupported artifact acceptance protocol.")
         # Copy only after current permission and every real publication check.
         encoded = json.dumps(artifact["output"], ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         return VerifiedArtifactProof(task_id, basis["root_task_id"], artifact_id, artifact["version"],
@@ -330,4 +330,4 @@ def read_verified_artifact(store, c, user, task_id, artifact_id):
     except (AccessError, ConflictError):
         raise
     except (KeyError, TypeError, ValueError, NotFoundError, RecursionError):
-        raise ConflictError("产物的实际发布证明不完整或不可用。") from None
+        raise ConflictError("The artifact publication proof is incomplete or unavailable.") from None

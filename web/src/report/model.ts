@@ -23,22 +23,22 @@ export interface ReportTask {
 }
 
 export const FIELD_LABELS: Record<string, string> = {
-  title: '标题', summary: '摘要', abstract: '摘要', executive_summary: '执行摘要',
-  scope: '研究范围与边界', analysis: '分析', assessment: '综合判断', comparison: '对比分析',
-  conclusion: '结论', conclusions: '结论', findings: '主要发现', recommendations: '建议',
-  recommendation: '建议', risks: '风险', risk: '风险', limitations: '局限与不确定性',
-  uncertainty: '不确定性', uncertainties: '不确定性', methodology: '研究方法', methods: '方法',
-  sources: '参考来源', references: '参考资料', citations: '引用', evidence: '证据',
-  evidence_ids: '证据编号', context: '背景与说明', content: '正文', body: '正文', report: '报告正文',
-  markdown: '报告正文', text: '内容', result: '结果', results: '结果', output: '交付内容',
-  report_markdown: '报告正文', report_text: '报告正文', full_report: '完整报告', report_content: '报告正文',
-  steps: '步骤', plan: '方案', verification: '验证', verification_plan: '验证方案',
-  validation: '核验', feasibility: '可行性', next_steps: '后续步骤', action_items: '行动事项',
-  details: '详细说明', detail: '详细说明', description: '描述', rationale: '依据', reason: '原因',
-  date: '日期', published_at: '发布日期', publication_date: '发布日期', accessed_at: '访问时间',
-  status: '状态', confidence: '置信度', value: '数值', unit: '单位', year: '年份', period: '期间',
-  dimension: '维度', interpretation: '解读', democratic_direction: '民主党政策方向',
-  republican_direction: '共和党政策方向', name: '名称', url: '来源链接', id: '编号',
+  answer: 'Answer', title: 'Title', summary: 'Summary', abstract: 'Summary', executive_summary: 'Executive summary',
+  scope: 'Scope and constraints', analysis: 'Analysis', assessment: 'Assessment', comparison: 'Comparison',
+  conclusion: 'Conclusion', conclusions: 'Conclusion', findings: 'Key findings', recommendations: 'Recommendations',
+  recommendation: 'Recommendations', risks: 'Risks', risk: 'Risks', limitations: 'Limitations and uncertainties',
+  uncertainty: 'Uncertainty', uncertainties: 'Uncertainty', methodology: 'Research methods', methods: 'Method',
+  sources: 'Sources', references: 'References', citations: 'References', evidence: 'Evidence',
+  evidence_ids: 'Evidence IDs', context: 'Background', content: 'Body', body: 'Body', report: 'Report body',
+  markdown: 'Report body', text: 'Content', result: 'Result', results: 'Result', output: 'Deliverables',
+  report_markdown: 'Report body', report_text: 'Report body', full_report: 'Full report', report_content: 'Report body',
+  steps: 'Steps', plan: 'Plan', verification: 'Verification', verification_plan: 'Validation plan',
+  validation: 'Verification', feasibility: 'Feasibility', next_steps: 'Next steps', action_items: 'Action items',
+  details: 'Details', detail: 'Details', description: 'Description', rationale: 'Rationale', reason: 'Reason',
+  date: 'Date', published_at: 'Published', publication_date: 'Published', accessed_at: 'Accessed',
+  status: 'Status', confidence: 'Confidence', value: 'Value', unit: 'Unit', year: 'Year', period: 'Period',
+  dimension: 'Dimension', interpretation: 'Interpretation', democratic_direction: 'Democratic policy priorities',
+  republican_direction: 'Republican policy priorities', name: 'Name', url: 'Source URL', id: 'ID',
 };
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -82,20 +82,20 @@ export function safeUrl(value: string): string | null {
 
 function scalar(value: unknown): string {
   if (value === null || value === undefined) return '—';
-  if (typeof value === 'boolean') return value ? '是' : '否';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   return String(value);
 }
 
 function markdownValue(value: unknown, level: number, schema?: Record<string, unknown>): string {
   if (Array.isArray(value)) {
-    if (!value.length) return '（无）';
+    if (!value.length) return '(none)';
     if (value.every(v => !isRecord(v) && !Array.isArray(v))) return value.map(v => `- ${scalar(v)}`).join('\n');
     return value.map((item,i) => `### ${i+1}\n\n${markdownValue(item,level+1)}`).join('\n\n');
   }
   if (isRecord(value)) return Object.entries(value).map(([key,v]) => {
     const heading = '#'.repeat(Math.min(6,level));
     return `${heading} ${fieldLabel(key,schema)}\n\n${markdownValue(v,level+1)}`;
-  }).join('\n\n') || '（无）';
+  }).join('\n\n') || '(none)';
   return scalar(value);
 }
 
@@ -103,13 +103,13 @@ export function reportMarkdown(task: ReportTask, artifact: ReportArtifact): stri
   const output = isRecord(artifact.output)
     ? Object.fromEntries(Object.entries(artifact.output).filter(([key,value]) => key !== 'title' || typeof value !== 'string')) : artifact.output;
   return `# ${reportTitle(task,artifact)}\n\n`
-    + `任务：${task.title}\n\n成果状态：${artifact.status === 'verified' ? '已验证成果' : '待验证草稿'}\n\n`
-    + (artifact.summary ? `## 成果摘要\n\n${artifact.summary}\n\n` : '')
+    + `Task: ${task.title}\n\nArtifact status: ${artifact.status === 'verified' ? 'Verified result' : 'Unverified draft'}\n\n`
+    + (artifact.summary ? `## Artifact summary\n\n${artifact.summary}\n\n` : '')
     + markdownValue(output,2,artifact.schema)
-    + `\n\n---\n\n任务 ID：${task.id}\n\n成果 ID：${artifact.id}\n\n`
-    + (artifact.evidence?.length ? `证据编号：\n${artifact.evidence.map(id => `- ${id}`).join('\n')}\n` : '');
+    + `\n\n---\n\nTask ID: ${task.id}\n\nArtifact ID: ${artifact.id}\n\n`
+    + (artifact.evidence?.length ? `Evidence IDs:\n${artifact.evidence.map(id => `- ${id}`).join('\n')}\n` : '');
 }
 
 export function downloadName(title: string, extension: string): string {
-  return `${title.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').slice(0,100).trim() || '任务报告'}.${extension}`;
+  return `${title.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').slice(0,100).trim() || 'Task report'}.${extension}`;
 }

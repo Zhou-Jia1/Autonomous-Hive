@@ -118,7 +118,7 @@ def mission_replay(
         or (through is None) != (snapshot is None)
         or (after and through is None)
     ):
-        raise ValueError("无效的回放游标或页大小。")
+        raise ValueError("Invalid replay cursor or page size.")
     with store._read_snapshot() as c:
         actor = store._read_actor(c, actor)
         task = store._get(c, "tasks", task_id, actor)
@@ -149,7 +149,7 @@ def mission_replay(
             seen["n"],
         )
         if through is not None and (through != bound or snapshot != stamp):
-            raise ConflictError("任务版本或复盘记录已变化，请从头刷新。")
+            raise ConflictError("The task version or replay changed. Reload from the beginning.")
         rows = list(
             c.execute(
                 "SELECT * " + _SOURCE + " AND id>? AND id<=? ORDER BY id LIMIT ?",

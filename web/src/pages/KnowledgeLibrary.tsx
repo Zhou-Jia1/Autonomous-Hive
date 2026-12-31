@@ -1,3 +1,4 @@
+import { countLabel } from '../count';
 import { useEffect, useState } from "react";
 import {
   BookOpen,
@@ -14,10 +15,10 @@ import type { Entity } from "../api";
 import { Modal } from "../components/ui";
 
 const labels: Record<string, string> = {
-  queued: "等待解析",
-  processing: "正在解析",
-  ready: "可检索",
-  failed: "解析失败",
+  queued: "Queued for indexing",
+  processing: "Processing",
+  ready: "Searchable",
+  failed: "Processing failed",
 };
 
 export function KnowledgeLibrary({
@@ -70,43 +71,43 @@ export function KnowledgeLibrary({
       <section className="knowledge-intro">
         <BookOpen size={34} />
         <div>
-          <h2>让资料成为可引用的知识</h2>
+          <h2>Turn documents into sources</h2>
           <p>
-            导入文档后，蜂巢会提取正文并建立检索索引。工蜂按任务范围取用片段，保留文件、页码和来源引用。
+            Hive extracts and indexes text from uploaded files. Workers retrieve relevant passages within the task scope, with file and page references.
           </p>
           <div className="knowledge-counts">
-            <span>{sources.length} 份资料</span>
+            <span>{countLabel(sources.length, 'source')}</span>
             <span>
               {sources.filter((source) => source.status === "ready").length}{" "}
-              份可检索
+               searchable
             </span>
             <span>
               {sources.reduce(
                 (count, source) => count + (source.chunk_count || 0),
                 0,
               )}{" "}
-              个正文片段
+               passages
             </span>
           </div>
         </div>
         <div className="knowledge-upload">
           <select
-            aria-label="知识资料可见范围"
+            aria-label="Source visibility"
             value={scope}
             onChange={(event) => setScope(event.target.value)}
           >
-            <option value="private">仅自己</option>
-            <option value="team">团队共享</option>
+            <option value="private">Only me</option>
+            <option value="team">Team</option>
           </select>
           <label className={`primary upload-inline ${busy ? "busy" : ""}`}>
             <Upload size={15} />
-            {busy ? "处理中…" : "导入知识资料"}
+            {busy ? "Processing…" : "Import sources"}
             <input
               type="file"
               multiple
               disabled={busy}
               accept=".pdf,.docx,.txt,.md,.csv,.xlsx,.json"
-              aria-label="导入知识资料"
+              aria-label="Import sources"
               onChange={async (event) => {
                 const files = Array.from(event.target.files || []);
                 event.target.value = "";
@@ -123,7 +124,7 @@ export function KnowledgeLibrary({
                       body: data,
                     });
                   }
-                  setNotice(`已接收 ${files.length} 份资料，正在排队解析。`);
+                  setNotice(`Received ${countLabel(files.length, 'source')} for processing.`);
                   refresh();
                 } catch (error) {
                   setError((error as Error).message);
@@ -165,15 +166,15 @@ export function KnowledgeLibrary({
         <label>
           <Search size={17} />
           <input
-            aria-label="检索知识正文"
+            aria-label="Search document text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="输入关键词，检索已解析资料的正文…"
+            placeholder="Search indexed text by keyword…"
             required
           />
         </label>
         <button className="primary" disabled={busy || !query.trim()}>
-          检索资料
+          Search sources
         </button>
         {matches !== null && (
           <button
@@ -181,15 +182,15 @@ export function KnowledgeLibrary({
             className="text-button"
             onClick={() => setMatches(null)}
           >
-            返回资料列表
+            Back to sources
           </button>
         )}
       </form>
       {matches !== null ? (
         <div className="knowledge-results">
           <p className="field-hint">
-            基于关键词索引检索，返回 {matches.length}{" "}
-            个片段。点击片段查看引用，来源权限以当前状态为准。
+            Keyword search returned {matches.length}{" "}
+             passages. Select one to inspect its citation. Current source permissions apply.
           </p>
           {matches.map((match) => (
             <button
@@ -214,7 +215,7 @@ export function KnowledgeLibrary({
           ))}
           {!matches.length && (
             <div className="content-empty">
-              未找到匹配片段，请调整关键词或等待资料解析完成。
+              No passages found. Try different keywords or wait for indexing.
             </div>
           )}
         </div>
@@ -233,8 +234,8 @@ export function KnowledgeLibrary({
                   <h3>{source.name}</h3>
                   <p>
                     {(source.bytes / 1024).toFixed(1)} KB ·{" "}
-                    {source.chunk_count || 0} 个片段 ·{" "}
-                    {source.scope === "team" ? "团队共享" : "私有"}
+                    {countLabel(source.chunk_count || 0, 'passage')} ·{" "}
+                    {source.scope === "team" ? "Team" : "Private"}
                   </p>
                   <small>
                     {date(source.created_at)} · SHA-256{" "}
@@ -250,7 +251,7 @@ export function KnowledgeLibrary({
                     className="icon-button"
                     href={`/api/knowledge/sources/${source.id}/download`}
                     download
-                    aria-label={`下载知识资料 ${source.name}`}
+                    aria-label={`Download source ${source.name}`}
                   >
                     <Download size={16} />
                   </a>
@@ -259,9 +260,9 @@ export function KnowledgeLibrary({
                       <button
                         className="icon-button"
                         disabled={busy || source.status === "processing"}
-                        aria-label={`切换共享 ${source.name}`}
+                        aria-label={`Change sharing ${source.name}`}
                         title={
-                          source.scope === "team" ? "转为私有" : "共享到团队"
+                          source.scope === "team" ? "Make private" : "Share with team"
                         }
                         onClick={() =>
                           action(`/knowledge/sources/${source.id}`, "PATCH", {
@@ -274,7 +275,7 @@ export function KnowledgeLibrary({
                       <button
                         className="icon-button"
                         disabled={busy || source.status === "processing"}
-                        aria-label={`重新解析 ${source.name}`}
+                        aria-label={`Reprocess ${source.name}`}
                         onClick={() =>
                           action(`/knowledge/sources/${source.id}/retry`)
                         }
@@ -284,11 +285,11 @@ export function KnowledgeLibrary({
                       <button
                         className="icon-button danger"
                         disabled={busy}
-                        aria-label={`删除知识资料 ${source.name}`}
+                        aria-label={`Delete source ${source.name}`}
                         onClick={() => {
                           if (
                             window.confirm(
-                              `删除资料「${source.name}」及其检索索引？`,
+                              `Delete “${source.name}” and its search index?`,
                             )
                           )
                             action(`/knowledge/sources/${source.id}`, "DELETE");
@@ -305,18 +306,16 @@ export function KnowledgeLibrary({
           {!sources.length && (
             <div className="content-empty">
               <BookOpen size={35} />
-              <h3>从一份资料开始</h3>
+              <h3>Add your first source</h3>
               <p>
-                支持 PDF、Word、文本、Markdown、CSV、Excel 和 JSON。单份最多 20
-                MB。
+                PDF, Word, text, Markdown, CSV, Excel and JSON. Up to 20 MB per file.
               </p>
             </div>
           )}
         </div>
       )}
       <p className="field-hint">
-        资料解析由运行中的 Worker 完成，失败可重试。扫描 PDF 需要 OCR
-        能力；当前检索为词项索引。团队共享任务只使用已共享资料。
+        A running worker processes files. You can retry failures. Scanned PDFs require OCR. Search uses a term index. Shared tasks can only access shared sources.
       </p>
       {selected && (
         <Modal title={selected.name} close={() => setSelected(null)}>
@@ -324,14 +323,14 @@ export function KnowledgeLibrary({
             <p>{selected.label}</p>
             <pre>{selected.text}</pre>
             <code>{selected.citation}</code>
-            <p className="field-hint">正文摘要 SHA-256：{selected.sha256}</p>
+            <p className="field-hint">Text SHA-256: {selected.sha256}</p>
             <a
               className="secondary"
               href={`/api/knowledge/sources/${selected.source_id}/download`}
               download
             >
               <Download size={14} />
-              下载来源文件
+              Download source
             </a>
           </div>
         </Modal>

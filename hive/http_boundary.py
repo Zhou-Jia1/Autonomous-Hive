@@ -46,21 +46,21 @@ class PlatformRoute(APIRoute):
                     and request.cookies.get("hive_session")
                     and not request.headers.get("authorization", "").startswith("Bearer "))
                 if cookie_write and not _same_origin(request):
-                    raise PlatformError(403, "ORIGIN_REJECTED", "会话写入请求须来自当前平台来源。")
+                    raise PlatformError(403, "ORIGIN_REJECTED", "Session writes must come from the same origin.")
                 response = await inner(request)
             except PlatformError as error:
                 response = JSONResponse(error.envelope(request_id), status_code=error.status)
             except HTTPException as error:
-                message = "请先登录真实工作空间。" if error.status_code == 401 else "当前请求无法完成。"
+                message = "Sign in to the live workspace first." if error.status_code == 401 else "Cannot complete the request."
                 response = JSONResponse(PlatformError(error.status_code, "UNAUTHENTICATED"
                     if error.status_code == 401 else "REQUEST_REJECTED", message).envelope(request_id),
                     status_code=error.status_code)
             except RequestValidationError as error:
                 fields = [{"field": ".".join(str(x) for x in item["loc"]),
-                           "code": item["type"], "message": "请求字段格式不符合契约。"}
+                           "code": item["type"], "message": "Invalid request field format."}
                           for item in error.errors()]
                 response = JSONResponse(PlatformError(422, "VALIDATION_FAILED",
-                    "请检查请求字段。", fields=fields).envelope(request_id), status_code=422)
+                    "Check the request fields.", fields=fields).envelope(request_id), status_code=422)
             response.headers["X-Request-Id"] = request_id
             response.headers["Cache-Control"] = "no-store"
             return response

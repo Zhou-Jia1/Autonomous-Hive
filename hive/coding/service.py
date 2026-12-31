@@ -74,38 +74,38 @@ class CodingService:
     def _grant(self, principal, grant_id, permission, *, c=None):
         grant = self.store._get(c, "grants", grant_id, principal) if c is not None else self.store.get("grants", grant_id, principal)
         if grant["owner_id"] != principal.user_id and grant["scope"] != "team":
-            raise AccessError("编码授权不可访问。")
+            raise AccessError("Coding grant unavailable.")
         if grant.get("revoked") or grant.get("expires_at") is not None and grant["expires_at"] <= time.time():
-            raise AccessError("编码授权已撤销或到期。")
+            raise AccessError("Coding grant revoked or expired.")
         if not tool_allowed(permission, grant.get("tools", [])):
-            raise AccessError("当前授权未包含 " + permission)
+            raise AccessError("The current grant does not include " + permission)
         return grant
 
     def _owned(self, principal, kind, identifier, *, c=None):
         item = self.store._get(c, kind, identifier, principal) if c is not None else self.store.get(kind, identifier, principal)
         if item["owner_id"] != principal.user_id:
-            raise NotFoundError("编码资源不存在。")
+            raise NotFoundError("Coding resource not found.")
         return item
 
     def admit(self, principal, run, *, c=None):
         if run["tenant_id"] != principal.tenant_id or run["owner_id"] != principal.user_id:
-            raise AccessError("编码任务不属于当前账户。")
+            raise AccessError("This coding task belongs to another account.")
         getter = lambda kind, identifier: self.store._get(c, kind, identifier, principal) if c is not None else self.store.get(kind, identifier, principal)
         self._grant(principal, run["grant_id"], "coding.run", c=c)
         provider = getter("providers", run["provider_id"])
         if not provider.get("enabled", True):
-            raise AccessError("编码任务的模型连接已停用。")
+            raise AccessError("The model connection for this coding task is disabled.")
         task = getter("tasks", run["task_id"])
         from hive.access import admit_record
         admit_record("tasks", task)
         if run.get("origin_task_id"):
             getter("tasks", run["origin_task_id"])
         if task.get("grant_id") != run["grant_id"] or task.get("goal_version", 1) != run["task_goal_version"] or task.get("policy_version", 1) != run["task_policy_version"]:
-            raise AccessError("编码任务的目标或授权上下文已变化。")
+            raise AccessError("The coding task goal or authorization context changed.")
         if task["status"] in {"paused", "cancelled", "failed"} and run["status"] in ACTIVE:
-            raise AccessError("所属任务已暂停或终止。")
+            raise AccessError("The parent task is paused or stopped.")
         if run.get("managed_task") and task.get("execution_engine") != "swarm":
-            raise AccessError("编码任务执行绑定已变化。")
+            raise AccessError("The coding task execution binding changed.")
         return provider, task
 
     def upload(self, principal, content, name, grant_id):
@@ -125,7 +125,7 @@ class CodingService:
                                               principal, key, task_id=task["id"])
         if not created:
             if row["status"] != "ready":
-                raise ConflictError("源码快照尚未完成，请查看原操作回执。")
+                raise ConflictError("The source snapshot is incomplete. Check the original receipt.")
             return row
         workspace = self.root.parent / "workspaces" / task["tenant_id"] / task["id"]
         try:
@@ -138,7 +138,7 @@ class CodingService:
     def create(self, principal, request, key, *, task=None):
         body = request if isinstance(request, CodingRunCreate) else CodingRunCreate.model_validate(request)
         if not isinstance(key, str) or not key.strip() or len(key) > 200:
-            raise ValueError("编码请求须提供有效 Idempotency-Key。")
+            raise ValueError("Coding requests require a valid Idempotency-Key.")
         fingerprint_input = {"request": body.model_dump(), "task_id": task["id"] if task else None}
         fingerprint = hashlib.sha256(canonical(fingerprint_input).encode()).hexdigest()
         identifier = hashlib.sha256(canonical([principal.tenant_id, principal.user_id, "coding", key]).encode()).hexdigest()
@@ -150,23 +150,23 @@ class CodingService:
             self._grant(principal, body.grant_id, "coding.run", c=c)
             provider = self.store._get(c, "providers", body.provider_id, principal)
             if not provider.get("enabled", True):
-                raise AccessError("请选择启用的模型连接。")
+                raise AccessError("Select an enabled model connection.")
             source = self._owned(principal, SOURCES, body.repository_id, c=c)
             if source["status"] != "ready":
-                raise ConflictError("源码快照尚未就绪。")
+                raise ConflictError("Source snapshot pending.")
             previous = c.execute("SELECT * FROM documents WHERE kind=? AND id=?", (RUNS, identifier)).fetchone()
             if previous:
                 previous = self.store._get(c, RUNS, identifier, principal)
                 if previous["fingerprint"] != fingerprint:
-                    raise ConflictError("同一幂等键已用于另一编码请求。")
+                    raise ConflictError("Another coding request already used this idempotency key.")
                 self.admit(principal, previous, c=c)
                 return self.public(previous)
             if task:
                 current = self.store._get(c, "tasks", task["id"], principal, write=True)
                 if current.get("grant_id") != body.grant_id or current.get("lease_epoch") != task.get("lease_epoch"):
-                    raise AccessError("工蜂执行上下文已变化。")
+                    raise AccessError("Worker execution context changed.")
                 if current["status"] in {"paused", "cancelled", "failed", "completed"}:
-                    raise AccessError("当前工蜂已暂停或终止。")
+                    raise AccessError("This worker is paused or stopped.")
             else:
                 _, fields = initial_task_record(TaskCreate(title=body.goal[:200], goal=body.goal, grant_id=body.grant_id,
                     provider_id=body.provider_id, token_budget=body.token_budget),
@@ -176,7 +176,7 @@ class CodingService:
             visited = set()
             while root.get("parent_id"):
                 if root["id"] in visited:
-                    raise ConflictError("任务依赖存在循环。")
+                    raise ConflictError("Circular task dependency.")
                 visited.add(root["id"])
                 root = self.store._get(c, "tasks", root["parent_id"], principal)
             capacity = max(1, min(os.cpu_count() or 1, psutil.virtual_memory().available // (512 * 1024 * 1024)))
@@ -215,7 +215,7 @@ class CodingService:
         except NotFoundError:
             return None
         if run["task_id"] != task_id and run.get("origin_task_id") != task_id:
-            raise AccessError("编码执行凭据与当前任务不符。")
+            raise AccessError("Coding credentials do not match the current task.")
         self.admit(principal, run)
         return self.public(run)
 
@@ -244,7 +244,7 @@ class CodingService:
     def resume(self, principal, identifier, reason):
         row = self._owned(principal, RUNS, identifier)
         if row["status"] not in {"failed", "partial", "cancelled", "interrupted"}:
-            raise ConflictError("仅失败、部分完成或已停止的编码任务可以恢复。")
+            raise ConflictError("Only failed, partially completed or stopped coding tasks can resume.")
         self.admit(principal, row)
         self.engine.stop(row)
         self.engine.remove(row)
@@ -256,7 +256,7 @@ class CodingService:
         with self.store._transaction() as c:
             current = self._owned(principal, RUNS, identifier, c=c)
             if current["version"] != row["version"]:
-                raise ConflictError("编码任务在恢复前已变化。")
+                raise ConflictError("The coding task changed before it could resume.")
             self.admit(principal, current, c=c)
             saved = self.store._update(c, current, principal, changes, current["version"])
             if row.get("managed_task"):
@@ -271,17 +271,17 @@ class CodingService:
         with self.store._transaction() as c:
             raw = c.execute("SELECT * FROM documents WHERE kind=? AND id=? AND tenant_id=?", (RUNS, row["id"], row["tenant_id"])).fetchone()
             if not raw:
-                raise NotFoundError("编码任务不存在。")
+                raise NotFoundError("Coding task not found.")
             current = self.store._document(raw)
             if expected is not None and current["version"] != expected:
-                raise ConflictError("编码任务状态已变化。")
-            actor = Principal(row["owner_id"], row["tenant_id"], "编码运行维护", "")
+                raise ConflictError("Coding task state changed.")
+            actor = Principal(row["owner_id"], row["tenant_id"], "Coding run maintenance", "")
             return self.store._update(c, current, actor, changes, current["version"])
 
     def _mark_running(self, run):
         def transition(current):
             if current["generation"] != run["generation"] or current["status"] != "starting":
-                raise ConflictError("编码任务在容器启动期间已停止或变化。")
+                raise ConflictError("The coding task stopped or changed during container startup.")
             return {"status": "running", "started_at": time.time(), "lease_until": 0}
         # Relay accounting may update this row before `docker run` returns.
         # Only the lifecycle and generation fence this confirmed launch.
@@ -293,7 +293,7 @@ class CodingService:
         source = self._owned(principal, SOURCES, run["repository_id"])
         source_path = self.source_directory(source) / source["source_subdirectory"]
         if digest_tree(source_path)["sha256"] != run["source_sha256"]:
-            raise ConflictError("源码快照校验值已变化。")
+            raise ConflictError("Source snapshot digest changed.")
         repository = directory / "repository"
         if not repository.exists():
             shutil.copytree(source_path, repository)
@@ -353,7 +353,7 @@ class CodingService:
             self.admit(principal, run)
         except (AccessError, NotFoundError):
             self.engine.stop(run)
-            self._system_update(run, {"status": "cancelled", "reason": "账户、任务或授权已失效", "ended_at": time.time(), "lease_until": 0}, expected=run["version"])
+            self._system_update(run, {"status": "cancelled", "reason": "Account, task or grant no longer valid", "ended_at": time.time(), "lease_until": 0}, expected=run["version"])
             return
         if run["status"] == "queued":
             reserved = sum(item.get("memory_bytes", 0) for state in ("running", "starting")
@@ -365,7 +365,7 @@ class CodingService:
             try:
                 directory = self._prepare(principal, run)
             except (ValueError, ConflictError, OSError):
-                self._system_update(run, {"status": "failed", "reason": "源码准备或完整性校验失败", "ended_at": time.time()}, expected=run["version"])
+                self._system_update(run, {"status": "failed", "reason": "Source preparation or integrity check failed", "ended_at": time.time()}, expected=run["version"])
                 return
             # Starting is durable before container creation. Its deterministic
             # name recovers a successful create whose response was lost.
@@ -379,35 +379,35 @@ class CodingService:
             return
         current = self.engine.inspect(run)
         if current is None:
-            self._system_update(run, {"status": "interrupted", "reason": "编码容器缺失，保留现场供恢复", "ended_at": time.time()}, expected=run["version"])
+            self._system_update(run, {"status": "interrupted", "reason": "Coding container missing. Workspace preserved for recovery.", "ended_at": time.time()}, expected=run["version"])
             return
         if current["running"]:
             started = run.get("started_at") or run.get("lease_until", time.time()) - 90
             if time.time() - started > run["request"]["timeout_seconds"]:
                 self.engine.stop(run)
-                self._system_update(run, {"status": "interrupted", "reason": "编码执行超过本次时长设置", "ended_at": time.time()}, expected=run["version"])
+                self._system_update(run, {"status": "interrupted", "reason": "The coding run exceeded its time limit.", "ended_at": time.time()}, expected=run["version"])
             elif run["status"] == "starting":
                 self._system_update(run, {"status": "running", "started_at": time.time(), "lease_until": 0}, expected=run["version"])
             return
         result_path = self.result_file(run, "result.json", required=False)
         if not result_path or result_path.stat().st_size > 2_000_000:
-            result = {"state": "failed", "reason": "执行器未产生有效结果"}
+            result = {"state": "failed", "reason": "The runner returned no valid result."}
         else:
             try:
                 result = json.loads(result_path.read_text(encoding="utf-8"))
             except (ValueError, UnicodeError):
-                result = {"state": "failed", "reason": "执行结果文件格式无效"}
+                result = {"state": "failed", "reason": "Invalid result file format"}
             if not isinstance(result, dict):
-                result = {"state": "failed", "reason": "执行结果须为结构化对象"}
+                result = {"state": "failed", "reason": "The result must be a structured object."}
         state = result.get("state")
         if state == "passed":
             candidate = self.result_file(run, "candidate.zip", required=False)
             patch = self.result_file(run, "changes.patch", required=False)
             if run["phase"] != "run" or not result.get("integrationBranch") or not candidate or not patch or not zipfile.is_zipfile(candidate):
-                result = {"state": "failed", "reason": "执行结果缺少可下载的完整候选源码或差异补丁"}
+                result = {"state": "failed", "reason": "The result lacks a complete downloadable source candidate or patch."}
                 state = "failed"
         elif state == "planned" and (run["phase"] != "plan" or not isinstance(result.get("plan"), dict) or not result["plan"].get("globalAcceptance")):
-            result = {"state": "failed", "reason": "规划结果缺少有效验收条件或阶段不符"}
+            result = {"state": "failed", "reason": "The plan is missing valid acceptance criteria or has an unexpected phase."}
             state = "failed"
         if state == "passed" and current["exit_code"] == 0:
             status = "passed"
@@ -441,7 +441,7 @@ class CodingService:
                 if current.get("managed_task") and task["status"] not in {"paused", "cancelled"}:
                     if status in {"passed", "planned"}:
                         artifact = self.store._create(c, "artifacts", {
-                            "summary": "编码计划已生成" if status == "planned" else "候选代码已通过计划中的验收命令",
+                            "summary": "Coding plan ready" if status == "planned" else "Candidate code passed the planned acceptance command",
                             "status": "verified", "output": {"coding_run_id": current["id"], "delivery": result.get("delivery", "plan"),
                                 "changed_files": result.get("changed_files", []), "plan": result.get("plan") if status == "planned" else None,
                                 "download": "/api/coding/runs/" + current["id"] + "/files/candidate.zip" if status == "passed" else None},
@@ -450,7 +450,7 @@ class CodingService:
                                            "memory_pending": status == "passed", "error": None})
                     else:
                         self.store._update(c, task, principal, {"status": "cancelled" if status == "cancelled" else "blocked",
-                            "error": current.get("reason") or "编码执行需要恢复"})
+                            "error": current.get("reason") or "Coding run needs recovery"})
                 self.store._event(c, principal, current["task_id"], "coding." + status, {"run_id": current["id"], "status": status})
                 self.store._update(c, current, principal, {"task_finalized": True})
         except (AccessError, NotFoundError, ConflictError):
@@ -458,20 +458,20 @@ class CodingService:
 
     def result_file(self, run, name, *, required=True):
         if name not in {"result.json", "plan.json", "changes.patch", "candidate.zip", "events.sqlite"}:
-            raise NotFoundError("交付文件不存在。")
+            raise NotFoundError("Deliverable not found.")
         job_root = self.directory(run).resolve()
         output = job_root / "output"
         if output.is_symlink() or getattr(output, "is_junction", lambda: False)():
-            raise AccessError("交付目录路径无效。")
+            raise AccessError("Invalid delivery directory.")
         boundary = output.resolve()
         if not boundary.is_relative_to(job_root):
-            raise AccessError("交付目录超出任务工作区。")
+            raise AccessError("The delivery directory is outside the task workspace.")
         file = boundary / name
         if file.is_symlink() or not file.resolve().is_relative_to(boundary):
-            raise AccessError("交付文件路径无效。")
+            raise AccessError("Invalid deliverable path.")
         if not file.is_file():
             if required:
-                raise NotFoundError("交付文件尚未生成。")
+                raise NotFoundError("The deliverable is not ready.")
             return None
         return file
 
@@ -497,22 +497,22 @@ class CodingService:
         # provider key or permits the caller to choose an upstream URL/model.
         rows = self.store.query(RUNS, filters={"id": identifier}, limit=1)
         if not rows:
-            raise AccessError("编码模型会话无效。")
+            raise AccessError("Invalid coding model session.")
         run = rows[0]
         if not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), run["relay_hash"]):
-            raise AccessError("编码模型会话无效。")
+            raise AccessError("Invalid coding model session.")
         if run["status"] not in {"starting", "running"}:
-            raise AccessError("编码模型会话已终止。")
+            raise AccessError("Coding model session ended.")
         principal = self.store.principal(run["owner_id"])
         provider, _task = self.admit(principal, run)
         if not isinstance(payload, dict) or not isinstance(payload.get("messages"), list) or not payload["messages"] or len(canonical(payload).encode()) > 2_000_000:
-            raise ValueError("编码模型请求格式无效。")
+            raise ValueError("Malformed coding model request.")
         allowed = {"messages", "tools", "tool_choice", "reasoning_effort", "temperature", "response_format"}
         forwarded = {key: payload[key] for key in allowed if key in payload}
         forwarded.update(model=provider["model"], stream=False)
         forwarded[provider.get("output_token_parameter", "max_tokens")] = provider.get("max_output_tokens", 4096)
         if len(canonical(forwarded).encode()) > 2_000_000:
-            raise ValueError("编码模型请求及受控上下文超过传输范围。")
+            raise ValueError("The coding request and its managed context exceed the transfer limit.")
         estimate = max(1, len(canonical(forwarded).encode()) // 3 + provider.get("max_output_tokens", 4096))
         reservation_id = uuid.uuid4().hex
         self.store.reserve_budget(principal, run["root_task_id"], run["grant_id"], reservation_id,
@@ -522,7 +522,7 @@ class CodingService:
             # Recheck immediately before sending a billable external request.
             current_provider, _ = self.admit(principal, self._owned(principal, RUNS, identifier))
             if current_provider["version"] != provider["version"]:
-                raise ConflictError("模型连接在请求发送前已变化。")
+                raise ConflictError("The model connection changed before dispatch.")
             charged = estimate
             response, _ = await ModelProvider().request(provider, self.vault.open(provider.get("api_key", "")), "chat/completions", forwarded)
             result = response.json()

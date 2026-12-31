@@ -16,13 +16,13 @@ export interface LabelSpec {
 }
 
 const STATE_WORD: Record<AgentView['state'], string> = {
-  idle: "空闲",
-  thinking: "分析中",
-  acting: "执行中",
-  waiting: "等待中",
-  blocked: "已阻塞",
-  paused: "已暂停",
-  offline: "离线",
+  idle: "Idle",
+  thinking: "Thinking",
+  acting: "Running",
+  waiting: "Waiting",
+  blocked: "Blocked",
+  paused: "Paused",
+  offline: "Offline",
 };
 
 /**
@@ -57,8 +57,8 @@ export class LabelLayer {
       const a = s.agent;
       const pct = s.task ? Math.round(s.task.progress * 100) : 0;
       const html =
-        `<span class="tag-head"><i class="tag-hex"></i><b>${a.caste === 'orchestrator' ? "协调蜂" : shortCode(a.id)}</b>` +
-        `<span class="tag-state">${a.projection_restricted ? '视图受限' : STATE_WORD[a.state]}</span></span>` +
+        `<span class="tag-head"><i class="tag-hex"></i><b>${a.caste === 'orchestrator' ? "Orchestrator" : shortCode(a.id)}</b>` +
+        `<span class="tag-state">${a.projection_restricted ? 'Limited view' : STATE_WORD[a.state]}</span></span>` +
         (s.rich && s.task
           ? `<span class="tag-task">${escapeHtml(s.task.title)}</span><span class="tag-bar"><i style="width:${pct}%"></i></span>`
           : s.task && a.state === 'acting'

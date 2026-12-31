@@ -5,7 +5,7 @@
  * SameSite=Strict). The console never reads, stores or forwards the token itself.
  */
 
-import { systemText } from '../i18n/zh';
+import { systemText } from '../i18n/en';
 import { useAccount } from '../state/account';
 import { z } from 'zod';
 
@@ -180,8 +180,8 @@ function detail(body: unknown): string | null {
   const d = (body as { detail?: unknown } | null)?.detail;
   if (typeof d === 'string') return d;
   if (d && typeof d === 'object' && 'code' in d) {
-    if (d.code === 'model_cost_budget') return '没有符合费用上限的模型，请检查单价、币种和单次上限。';
-    if (d.code === 'no_available_provider') return '当前没有可用连接，请检查启用状态或稍后重试。';
+    if (d.code === 'model_cost_budget') return 'No model fits the cost limit. Check rates, currency and the per-call limit.';
+    if (d.code === 'no_available_provider') return 'No connection is available. Check which models are enabled or try again later.';
   }
   if (Array.isArray(d) && d.length) {
     const first = d[0] as { loc?: unknown[]; msg?: string };
@@ -232,7 +232,7 @@ export class HiveApi {
       });
     } catch (error) {
       if (options.signal?.aborted || (error instanceof Error && error.name === 'AbortError')) throw error;
-      throw new ApiError(0, "无法连接蜂巢后端");
+      throw new ApiError(0, "Cannot reach the hive backend");
     }
     let data: unknown = null;
     try {
@@ -241,19 +241,19 @@ export class HiveApi {
       data = null;
     }
     if (viewer) {
-      if (useAccount.getState().revision !== account.revision) throw new DOMException('工作区已切换', 'AbortError');
+      if (useAccount.getState().revision !== account.revision) throw new DOMException('Workspace changed', 'AbortError');
       const code = (data as { error?: { code?: unknown } } | null)?.error?.code;
-      if (res.status === 401 || (res.status === 409 && (code === 'SESSION_CHANGED' || detail(data) === '当前登录账号已更换，请刷新工作区。'))) {
+      if (res.status === 401 || (res.status === 409 && (code === 'SESSION_CHANGED' || detail(data) === 'Your account changed. Reload the workspace.'))) {
         useAccount.getState().setUser(null);
       }
     }
-    if (!res.ok) throw new ApiError(res.status, detail(data) ?? `请求失败（HTTP ${res.status})`);
+    if (!res.ok) throw new ApiError(res.status, detail(data) ?? `Request failed (HTTP ${res.status})`);
     return data as T;
   }
 
   me = async (signal?: AbortSignal) => {
     const user = await this.call<HiveUser>('/api/auth/me', 'GET', undefined, { signal, cache: 'no-store' });
-    if (!user?.tenant_id || !user.user_id) throw new ApiError(502, '登录状态响应不完整');
+    if (!user?.tenant_id || !user.user_id) throw new ApiError(502, 'Incomplete session response');
     return user;
   };
   login = (email: string, password: string) => this.call<HiveUser>('/api/auth/login', 'POST', { email, password });
@@ -297,12 +297,12 @@ export class HiveApi {
   nativeTaskDetail = async (sourceTaskId: string, signal?: AbortSignal): Promise<NativeTaskDetail> => {
     if (this.base) {
       const origin = typeof location !== 'undefined' ? location.origin : undefined;
-      if (!origin || new URL(this.base, origin).origin !== origin) throw new ApiError(0, '任务详情仅允许同源读取');
+      if (!origin || new URL(this.base, origin).origin !== origin) throw new ApiError(0, 'Task details require the same origin.');
     }
-    if (!sourceTaskId || sourceTaskId.length > 64) throw new ApiError(0, '任务来源标识无效');
+    if (!sourceTaskId || sourceTaskId.length > 64) throw new ApiError(0, 'Invalid task reference');
     const raw = await this.call<unknown>(`/api/platform/v1/work-screen/tasks/${encodeURIComponent(sourceTaskId)}`, 'GET', undefined, { signal, cache: 'no-store' });
     const result = NativeTaskDetail.safeParse(raw);
-    if (!result.success || result.data.task.id !== sourceTaskId) throw new ApiError(0, '任务详情与当前工蜂不匹配');
+    if (!result.success || result.data.task.id !== sourceTaskId) throw new ApiError(0, 'This task does not match the current worker.');
     return result.data;
   };
 
@@ -354,7 +354,7 @@ export class NativeTaskDetailsReader {
       this.epoch++;
       const denied = error instanceof ApiError && [401, 403, 404].includes(error.status);
       this.publish({ key, status: denied ? 'unavailable' : 'error',
-        error: denied ? '当前任务已不可读取，请重新核对权限或任务是否存在。' : '暂时无法读取任务详情。' });
+        error: denied ? 'This task is no longer available. Check that it exists and that you have access.' : 'Cannot load task details right now.' });
     }
   }
 }
@@ -371,18 +371,18 @@ export function nativeWorkspaceLink(task: NativeTaskDetail['task'] | undefined, 
  * grant; shown to the operator before anything is created.
  */
 export const STANDARD_TOOLS: { id: string; label: string }[] = [
-  { id: 'files.read', label: "读取任务工作区文件" },
-  { id: 'files.write', label: "写入任务工作区文件" },
-  { id: 'files.list', label: "列出任务工作区文件" },
-  { id: 'artifacts.read', label: "读取当前任务产生的证据" },
-  { id: 'evidence.search', label: "检索当前任务已有的证据" },
-  { id: 'json.query', label: "查询 JSON 数据" },
-  { id: 'web.search', label: "搜索公开网页，无需凭据" },
-  { id: 'web.read', label: "读取公开网页，仅限 GET 且不发送凭据" },
-  { id: 'image.ocr', label: "通过本地 OCR 读取图片文字" },
-  { id: 'capabilities.search', label: "发现与任务匹配的已授权能力" },
-  { id: 'materials.list', label: "列出任务附件" },
-  { id: 'materials.copy', label: "将任务附件复制到工蜂工作区" },
-  { id: 'knowledge.search', label: "检索团队知识库" },
-  { id: 'knowledge.read', label: "读取知识片段，并重新检查来源权限" },
+  { id: 'files.read', label: "Read files in the mission workspace" },
+  { id: 'files.write', label: "Write files in the mission workspace" },
+  { id: 'files.list', label: "List mission workspace files" },
+  { id: 'artifacts.read', label: "Read evidence produced inside the same mission" },
+  { id: 'evidence.search', label: "Search existing evidence within the same mission" },
+  { id: 'json.query', label: "Extract values from JSON" },
+  { id: 'web.search', label: "Search the public web (no credentials)" },
+  { id: 'web.read', label: "Read public pages (GET only, no credentials)" },
+  { id: 'image.ocr', label: "Read text from images (local OCR)" },
+  { id: 'capabilities.search', label: "Find authorized capabilities that match the task" },
+  { id: 'materials.list', label: "List files attached to the mission" },
+  { id: 'materials.copy', label: "Copy attached files into the agent's workspace" },
+  { id: 'knowledge.search', label: "Search the team knowledge base" },
+  { id: 'knowledge.read', label: "Open knowledge snippets (source permissions re-checked)" },
 ];

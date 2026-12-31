@@ -1,61 +1,61 @@
-# 一份提案如何被退回，又如何通过
+# Watch a proposal change after review
 
-[项目首页](../README.md) · [English](replay.en.md) · [下载离线演练](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-replay.zip)
+[Project](../README.md) · [简体中文](replay.zh-CN.md) · [Download the offline example](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-replay.zip)
 
-一场书展需要 600 份导览册，预算 2,000 元，48 小时内送达。第一版选了报价更低的甲。两位评审发现，甲要 72 小时才能交付。第二版改选乙，多花 180 元，换来 12 小时的余量。
+A book fair needs 600 guides delivered within 48 hours for at most ¥2,000. The first proposal picks the cheaper printer. Two reviewers notice that delivery takes 72 hours. The second proposal spends ¥180 more and gives the team 12 hours to spare.
 
-[![书展演练第 13 步导出的复盘卡，展示两版提案和本轮意见](images/replay-zh.png)](images/replay-zh.png)
+[![Export from step 13 showing both proposals and an excerpt from the second review](images/replay-en.png)](images/replay-en.png)
 
-## 先试 13 步演练
+## Try the 13-step example
 
-解压 `Hive-replay.zip`，在浏览器打开 `Hive-replay.html`。演练文件自带示例，不需要 Python、账号、模型密钥或网络。用系统浏览器打开，部分聊天软件的文件预览器会禁用 JavaScript。
+Unzip `Hive-replay.zip` and open `Hive-replay.html` in a browser. The file contains the whole example. It runs offline without Python, a login or an API key. Use a regular browser if your file preview blocks JavaScript.
 
-已经运行 Hive 时，可从登录页选择「观看蜂群复盘示例」，或直接打开 [第 9 步](http://127.0.0.1:8000/report/?demo=replay&step=9)。如果修改过端口，请将 8000 换成实际端口。
+If Hive is already running, open [step 9 in English](http://127.0.0.1:8000/report/?demo=replay&step=9&lang=en) or choose the example link on the sign-in screen. Adjust the port if needed.
 
-| 位置 | 可以核对的内容 |
+| Steps | What to look for |
 | --- | --- |
-| 第 1–5 步 | 协调蜂把总价和交期分开。两只侦察蜂各自提交一条带有本地操作凭据的发现。 |
-| 第 6–9 步 | 第一版建议甲。点「跳至下一次裁决」，核对两条反对意见与退回记录。 |
-| 第 10 步 | 点「查看修订版」。原稿与新稿并列，新一轮的评审计数从零开始。 |
-| 第 11–13 步 | 两位评审分别核算总价和交期。第 12 步已收到两张支持票，只有第 13 步出现正式通过记录。 |
+| 1–5 | The orchestrator separates price from delivery. Two scouts each post a finding with a local operation receipt. |
+| 6–9 | The first proposal favors printer A. Choose **Next verdict** to inspect the two objections and the recorded rejection. |
+| 10 | Choose **View revision**. Compare the two drafts and check that the new version starts with zero votes. |
+| 11–13 | The reviewers check cost and timing independently. Step 12 shows two votes of support. The recorded approval arrives at step 13. |
 
-报价和工蜂回复来自本地脚本。测试实际执行工蜂回合、工作区文件写入、证据核对、独立投票和结果交付，并将生成的事件顺序及内容与示例比对。示例替换了标识和时间。页面显示的 48 秒是演示时间，不能用于估算模型性能或费用。英文示例使用预先编写的译文。
+A local script supplies quotes and model replies. The regression test runs real worker turns, workspace writes, evidence checks, reviews and publication. It compares the recorded sequence and content with the bundled example after replacing IDs and timestamps. The 48-second timeline is illustrative. It cannot establish provider speed or cost. The player starts in English. You can also read the example in Chinese.
 
-## 复盘自己的任务
+## Inspect your own mission
 
-登录后，从大屏任务卡或工作空间任务详情点「任务复盘」。完成的蜂群任务还可从「报告中心」进入。每次播放读取当前账号可见的记录，不会重新启动工蜂、调用工具或触发模型请求。
+After signing in, click **Replay** on an Alveary mission card or open the replay from the task details. For a completed colony mission, choose **Mission replay** in the report library. The player starts in English. Use the language button to switch between English and Chinese. Playback reads the records available to the current account without scheduling workers, invoking tools or sending model requests.
 
-- 拖动进度条，或使用「上一步」「下一步」。可在 0.5、1、1.5、2、3 倍速之间切换。播放器按固定步长前进，时间轴显示记录相对首步的时间。
-- 在时间轴按工蜂或类型筛选。筛选只影响列表，评审区仍保留当时的上下文。点击协作图节点可跳至该工蜂最近的一次贡献。工蜂较多时，图中显示最近活跃的 7 只，全部已载入的署名可在列表中筛选。
-- 在页面空白处按空格播放或暂停，用方向键左右移动，Home 和 End 定位已加载的首尾。切换到后台时自动暂停。
-- 大任务按页读取。点「加载后续步骤」继续同一份快照，点「刷新复盘」重新取得最新记录。旧目标或旧规则产生的记录单独计数。若旧任务没有保留可核对的记录，页面会提示缺少数据。
-- 点「保存复盘卡」在本机生成 1600 × 900 PNG。图片会包含任务标题、工蜂署名、当前步骤的内容摘录和可见票数。敏感项目分享前请先核对图片。卡片省略的细节可在原始任务中查阅。
+- Seek with the slider, or step forward and back. Playback uses equal intervals at 0.5×, 1×, 1.5×, 2× or 3×. The timeline shows elapsed time from the first recorded step.
+- Filter by worker or event type. Filters apply to the list only. Click a node to revisit its last contribution so far. The map shows up to seven recent workers. The list can filter on all loaded handles.
+- Outside interactive controls, use Space to play or pause, the left and right arrows to step, and Home or End to seek to the first or last loaded step. Playback pauses in a hidden tab.
+- Choose **Load more steps** to continue a pinned snapshot or **Refresh** to fetch new work. Records from prior goals or policies are counted separately. Tasks without verifiable handoffs show an empty state.
+- Choose **Save PNG** to export a 1600 × 900 card locally. It includes the mission title, worker handles, excerpts and visible vote counts at the selected step. Check for sensitive text before sharing. The task retains the underlying detail.
 
-## 怎么读票数
+## Read a vote correctly
 
-支持人数需要达到提案提交时冻结的门槛。支持总分还需达到反对总分的两倍，且没有关键反对意见。评审权重在投票时固定，反对分会考虑严重程度。复盘按提案编号和修订版本关联评审，记录到哪一步就展示到哪一步。页面只在收到对应的正式裁决时显示通过或退回。
+A proposal needs its original quorum of independent supporters. Weighted support must be at least twice the weighted opposition, with no critical objections. Each review retains its original weight. Severity affects the opposition score. The player associates reviews with the exact proposal and revision and waits for a recorded verdict before displaying approval or rejection.
 
-复盘适用于 `colony` 模式。一般编排、混合任务和其他工作流可使用各自的任务详情。切换语言只改变界面和内置演练，自己的任务内容保持原文。
+Replay covers `colony` missions. Other execution modes retain their existing task views. Language switching changes the interface and bundled example. Your own task text stays in its original language.
 
-## 开发与排查
+## API and development
 
-`GET /api/tasks/{task_id}/replay` 沿用登录会话和任务权限。响应协议为 `hive.replay.v1`。第一页默认扫描 60 条记录，`limit` 可设为 1 至 100。续页把上一页的 `next_after` 作为 `after`，同时原样携带 `through` 和 `snapshot`。当 `next_after` 为 `null` 时结束。部分页可能为空，游标仅供该复盘使用。版本冲突返回 409，应丢弃旧页并重新读取。
+`GET /api/tasks/{task_id}/replay` uses the existing login and task permissions. The response schema is `hive.replay.v1`. The first page scans 60 records by default. Set `limit` to 1 through 100. For the next page, send the previous `next_after` as `after` together with the original `through` and `snapshot`. Stop at `next_after: null`. A page can contain no visible frames. This cursor is specific to replay. On HTTP 409, discard the old pages and restart.
 
-| 现象 | 可以先做的检查 |
+| Symptom | Check |
 | --- | --- |
-| 登录后看不到任务 | 确认是任务所属账户或可读取该团队任务的成员。 |
-| 有任务，时间轴为空 | 核对任务模式、目标版本和是否已产生带凭据的黑板记录。 |
-| 旧链接跳回工作空间 | 确认前端和后端都更新到 v0.2.0，或使用 `/legacy/report.html?demo=replay`。 |
-| 运行期间没有新增步骤 | 点击「刷新复盘」开启新快照。 |
+| The mission is missing | Verify the account and team access. |
+| The timeline is empty | Check the task mode, goal version and availability of witnessed comb records. |
+| A link returns to the workspace | Update both backend and UI to v0.3.0, or use `/legacy/report.html?demo=replay&lang=en`. |
+| Recent work is missing | Choose **Refresh** to start a new snapshot. |
 
-使用已有开发环境可运行以下检查。生成离线文件时请选择新目录，避免覆盖已有演练。
+In a configured development environment, run the checks below. Pick a fresh output directory when rebuilding the offline example.
 
 ```sh
 python -m pytest tests/test_mission_replay.py
 cd web
 npm test
 npm run build
-node scripts/build-replay.mjs output/replay
+npm run build:replay
 ```
 
-[后端读取](../hive/mission_replay.py) · [裁决规则](../hive/comb.py) · [时间轴与分支](../web/src/replay/model.ts) · [演练回归](../tests/test_mission_replay.py) · [前端测试](../web/src/replay/model.test.ts)
+[Read model](../hive/mission_replay.py) · [Consensus rules](../hive/comb.py) · [Timeline and branches](../web/src/replay/model.ts) · [Runtime fixture](../tests/test_mission_replay.py) · [Player tests](../web/src/replay/model.test.ts)

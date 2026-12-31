@@ -196,7 +196,7 @@ async def register(owner, grant_id=None):
     existing = store.query("mcp_servers", user, filters={"integration_id": "local-search-stack"}, limit=10)
     existing = [item for item in existing if item["owner_id"] == user.user_id]
     body = MCPServerCreate(
-        name="本地联网检索 · SearXNG / 浏览器 / Firecrawl",
+        name="Local web search · SearXNG / Browser / Firecrawl",
         url="http://127.0.0.1:8899/mcp",
         allow_private_network=True,
         timeout_seconds=65,

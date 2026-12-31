@@ -46,7 +46,7 @@ describe('native task details API and Inspector request lifecycle', () => {
     const fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher);
     const api = new apiModule.HiveApi('https://other.example') as NativeApi;
     expect(api.nativeTaskDetail).toBeTypeOf('function');
-    await expect(api.nativeTaskDetail('real-task')).rejects.toThrow('同源');
+    await expect(api.nativeTaskDetail('real-task')).rejects.toThrow('same origin');
     expect(fetcher).not.toHaveBeenCalled();
   });
 

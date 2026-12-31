@@ -21,7 +21,7 @@ export async function workspaceRequest<T = Entity>(
   } catch (fault) {
     // Callers ignore navigation cancellation but must retry an expired read.
     parent?.throwIfAborted();
-    if (controller.signal.aborted) throw new ApiRequestError("读取工作区超时，请检查网络后重试。", 408);
+    if (controller.signal.aborted) throw new ApiRequestError("Workspace request timed out. Check your connection and retry.", 408);
     throw fault;
   } finally {
     clearTimeout(deadline);

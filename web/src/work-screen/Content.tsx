@@ -11,7 +11,7 @@ export function Content({ text }: { text: string }) {
   const sections = text.split(/```([^\n]*)\n([\s\S]*?)```/g);
   return <div className="as-prose">{sections.map((section, index) => {
     if (index % 3 === 1) return null;
-    if (index % 3 === 2) return <pre key={index}><small>{sections[index - 1] || "代码"}</small><code>{section}</code></pre>;
+    if (index % 3 === 2) return <pre key={index}><small>{sections[index - 1] || "Code"}</small><code>{section}</code></pre>;
     return section.split("\n").map((line, lineIndex) => {
       const content = line.split(/(\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g).map((part, partIndex) => {
         const match = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);

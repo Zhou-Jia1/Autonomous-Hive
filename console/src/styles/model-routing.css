@@ -41,3 +41,24 @@
   background: var(--honey-soft);
 }
 .model-routing .route-preview strong { color: var(--honey); }
+.billing .bill-file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  border: 1px solid var(--line, #756140);
+  border-radius: 7px;
+  color: var(--honey);
+  overflow: hidden;
+}
+.billing .bill-file input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.billing .bill-file:focus-within { outline: 2px solid var(--honey); }
+.billing .bill-file + small { overflow-wrap: anywhere; }

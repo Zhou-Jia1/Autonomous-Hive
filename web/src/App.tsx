@@ -123,7 +123,7 @@ export default function App() {
         const event = JSON.parse(message.data);
         setEvents((previous) => cacheScope.current.events(mergeEvents(previous, [event])));
       } catch {
-        setError("收到无法读取的运行事件，请刷新后重试。");
+        setError("Could not read a runtime event. Refresh and try again.");
       }
       if (!timer)
         timer = setTimeout(() => {
@@ -142,7 +142,7 @@ export default function App() {
   if (initializing)
     return (
       <div className="loading">
-        <Hexagon /> 正在连接工作空间…
+        <Hexagon /> Connecting to the workspace…
       </div>
     );
   if (!user) return <Login onLogin={setUser} />;
@@ -159,17 +159,17 @@ export default function App() {
     <div className="shell">
       <aside className="sidebar">
         <a className="brand" href="#" onClick={() => navigate("overview")}>
-          <Hexagon size={28} /> HIVE<span>工作空间</span>
+          <Hexagon size={28} /> HIVE<span>Workspace</span>
         </a>
         <div className="team-chip">
           <span className="avatar">{user.name?.slice(0, 1)}</span>
           <div>
-            <strong>{user.name}的空间</strong>
-            <small>{user.role === "admin" ? "团队管理员" : "团队成员"}</small>
+            <strong>{user.name}</strong>
+            <small>{user.role === "admin" ? "Team admin" : "Team member"}</small>
           </div>
           <ChevronRight size={14} />
         </div>
-        <nav aria-label="主导航">
+        <nav aria-label="Main navigation">
           {navigation.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -186,21 +186,21 @@ export default function App() {
               )}
             </button>
           ))}
-          <a className="coding-navigation" href="/work-screen/"><Hexagon size={18} /><span>工作大屏</span></a>
-          <a className="coding-navigation" href="/legacy/coding.html"><GitBranch size={18} /><span>并行编码</span></a>
+          <a className="coding-navigation" href="/work-screen/"><Hexagon size={18} /><span>Work screen</span></a>
+          <a className="coding-navigation" href="/legacy/coding.html"><GitBranch size={18} /><span>Parallel coding</span></a>
         </nav>
         <div className="sidebar-bottom">
           <div className={`connection ${connection}`} role="status">
             <span />
             {connection === "connected"
-              ? "实时事件已连接"
+              ? "Events connected"
               : connection === "reconnecting"
-                ? "实时事件正在重连…"
-                : "正在连接实时事件…"}
+                ? "Reconnecting to events…"
+                : "Connecting to events…"}
           </div>
           <button
-            aria-label="退出登录"
-            title="退出登录"
+            aria-label="Sign out"
+            title="Sign out"
             disabled={loggingOut}
             onClick={async () => {
               setLoggingOut(true);
@@ -220,18 +220,18 @@ export default function App() {
             }}
           >
             <LogOut size={16} />
-            <span>{loggingOut ? "退出中…" : "退出登录"}</span>
+            <span>{loggingOut ? "Signing out…" : "Sign out"}</span>
           </button>
         </div>
       </aside>
       <main>
         <header className="topbar">
           <div>
-            工作空间 <ChevronRight size={13} /> <span>{currentNav.label}</span>
+            <span className="workspace-crumb">Workspace</span><ChevronRight size={13} /> <span title={currentNav.label}>{currentNav.label}</span>
           </div>
           <div>
-            <a className="text-button" href="/console/">蜂巢大屏</a>
-            <button className="icon-button" aria-label="刷新" onClick={refresh}>
+            <a className="text-button" href="/console/">Hive console</a>
+            <button className="icon-button" aria-label="Refresh" onClick={refresh}>
               <RefreshCw size={16} />
             </button>
             <span className="avatar small">{user.name?.slice(0, 1)}</span>
@@ -240,7 +240,7 @@ export default function App() {
         {error && (
           <div className="error banner" role="alert">
             {error}
-            <button onClick={() => setError("")} aria-label="关闭错误">
+            <button onClick={() => setError("")} aria-label="Dismiss error">
               <X size={15} />
             </button>
           </div>
@@ -269,26 +269,26 @@ export default function App() {
             <>
               <div className="page-heading">
                 <div>
-                  <h1>{page === "overview" ? "工作空间" : currentNav.label}</h1>
+                  <h1>{currentNav.label}</h1>
                   <p>
                     {
                       {
-                        overview: "跟进当前任务与实时运行状态。",
-                        tasks: "跟进每个目标的推进、证据与交付。",
+                        overview: "Track tasks and runtime activity.",
+                        tasks: "Follow each objective from progress to evidence and delivery.",
                         observability:
-                          "让任务、工蜂、工具与证据的关系变得可见。点击节点查看实际执行记录。",
-                        mcp: "连接外部 MCP 工具服务，并为动态工蜂限定工具范围。",
-                        goals: "让持续关注的事情，在合适的时机自动推进。",
-                        workflows: "将经过验证的方法，沉淀为可复用流程。",
-                        memories: "每一次验证，都在更新蜂巢的经验。",
-                        capabilities: "发现、构建并验证解决问题所需的工具。",
-                        knowledge: "导入、检索并引用任务需要的知识资料。",
+                          "Select a node to see how tasks, workers, tools and evidence connect.",
+                        mcp: "Connect MCP servers and choose which tools each worker can use.",
+                        goals: "Schedule recurring work.",
+                        workflows: "Turn verified methods into reusable workflows.",
+                        memories: "Review what the colony has learned from verified results.",
+                        capabilities: "Find, build and verify tools for your tasks.",
+                        knowledge: "Import, search and cite reference material.",
                         templates:
-                          "把成熟目标、验收和输出契约保存为可复用方法。",
-                        grants: "设定蜂巢可以持续自主工作的范围。",
-                        credentials: "管理 HTTP 工具使用的加密服务凭据。",
-                        settings: "连接支持结构化输出的模型服务。",
-                        team: "共享协作空间，每位成员保有独立授权与私有记忆。",
+                          "Save objectives, acceptance criteria and output contracts for reuse.",
+                        grants: "Define what the colony can do on your behalf.",
+                        credentials: "Manage encrypted credentials for HTTP tools.",
+                        settings: "Connect models that support structured output.",
+                        team: "Work together while keeping grants and private memories separate.",
                       }[page]
                     }
                   </p>
@@ -296,7 +296,7 @@ export default function App() {
                 {["overview", "tasks", "observability"].includes(page) && (
                   <button className="primary" onClick={() => setCreating(true)}>
                     <Plus size={17} />
-                    新建任务
+                    New task
                   </button>
                 )}
               </div>
@@ -304,22 +304,22 @@ export default function App() {
                 <>
                   <div className="stat-grid">
                     <Stat
-                      label="待完成任务"
+                      label="Open tasks"
                       value={String(active.length)}
                       icon={<Activity />}
                     />
                     <Stat
-                      label="已交付任务"
+                      label="Delivered tasks"
                       value={String(metrics.completed_tasks || 0)}
                       icon={<FileCheck2 />}
                     />
                     <Stat
-                      label="Token 消耗"
+                      label="Tokens used"
                       value={number(metrics.tokens_used)}
                       icon={<Cpu />}
                     />
                     <Stat
-                      label="活跃工蜂"
+                      label="Active agents"
                       value={`${metrics.active_workers || 0} / ${metrics.capacity || 1}`}
                       icon={<GitBranch />}
                     />
@@ -327,12 +327,12 @@ export default function App() {
                   <div className="overview-grid">
                     <section className="panel">
                       <div className="section-heading">
-                        <h2>当前任务</h2>
+                        <h2>Recent tasks</h2>
                         <button
                           className="text-button"
                           onClick={() => navigate("tasks")}
                         >
-                          查看全部
+                          View all
                           <ArrowUpRight size={14} />
                         </button>
                       </div>
@@ -343,17 +343,17 @@ export default function App() {
                     </section>
                     <section className="panel activity">
                       <div className="section-heading">
-                        <h2>蜂巢动态</h2>
+                        <h2>Activity</h2>
                         <span
                           className={`live-indicator ${connection}`}
                           role="status"
                         >
                           <span className="live-dot" />
                           {connection === "connected"
-                            ? "实时"
+                            ? "Live"
                             : connection === "reconnecting"
-                              ? "重连中"
-                              : "连接中"}
+                              ? "Reconnecting"
+                              : "Connecting"}
                         </span>
                       </div>
                       <EventList events={events.slice(-8).reverse()} />
@@ -363,9 +363,9 @@ export default function App() {
                     <section className="mode-explainer">
                       <Hexagon size={38} strokeWidth={1} />
                       <div>
-                        <h2>从一个目标开始</h2>
+                        <h2>Start with an objective</h2>
                         <p>
-                          先配置模型与授权，再创建任务。执行中可以切换编排、混合或蜂巢模式。
+                          Set up a model and a grant, then create a task. You can switch between orchestrated, hybrid and hive modes as it runs.
                         </p>
                       </div>
                     </section>
@@ -379,7 +379,7 @@ export default function App() {
               )}
               {page === "observability" && (
                 <Suspense
-                  fallback={<p className="loading">正在加载蜂巢画布…</p>}
+                  fallback={<p className="loading">Loading the colony…</p>}
                 >
                   <HiveMonitor
                     tasks={tasks}
@@ -443,9 +443,9 @@ export default function App() {
           )}
         </div>
         <footer>
-          Hive <span>持续探索 · 验证交付 · 继承经验</span>
+          Hive <span>Explore, verify and reuse what works</span>
           <span>
-            CPU {metrics.cpu_percent || 0}% · 内存 {metrics.memory_percent || 0}
+            CPU {metrics.cpu_percent || 0}% · Memory {metrics.memory_percent || 0}
             %
           </span>
         </footer>

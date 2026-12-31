@@ -339,7 +339,7 @@ class Store(DocumentQueries):
             raise AccessError("The parent task is private to its owner")
         from hive.access import document_readable
         if not document_readable(self, connection, principal, document):
-            raise AccessError("此任务关联的资料不可读取。")
+            raise AccessError("The material linked to this task is unavailable.")
         if write and not self._writable(document, principal):
             raise AccessError("Only the owner or a team administrator can edit this document")
         if kind == "agents" and not write:
@@ -429,7 +429,7 @@ class Store(DocumentQueries):
         owner_id = owner_id or principal.user_id
         from hive.access import EVENT_TAG
         if EVENT_TAG in payload:
-            raise AccessError("不支持外部应用的事件范围。")
+            raise AccessError("External application event scopes are unsupported.")
         task_scope, task_owner_id = self._task_snapshot(connection, task_id, principal.tenant_id)
         if task_scope == "private" and scope == "team":
             scope, owner_id = "private", task_owner_id
@@ -1093,7 +1093,7 @@ class Store(DocumentQueries):
 
     def _revise_goal(self, connection, principal, task, goal, *, reason=None, repair_id=None):
         task_id = task["id"]
-        reason = reason or "任务目标已更新，旧分支由新方案接替。"
+        reason = reason or "The objective changed. A new plan supersedes the previous branches."
         revision = {
             "task_id": task_id,
             "goal_version": task.get("goal_version", 1) + 1,

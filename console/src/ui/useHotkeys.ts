@@ -54,7 +54,7 @@ export function useHotkeys() {
         case 'd':
         case 'D':
           ui.setSetting('director', !ui.settings.director);
-          ui.toast(ui.settings.director ? '自动运镜已关闭' : '自动运镜已开启');
+          ui.toast(ui.settings.director ? 'Auto camera off' : 'Auto camera on');
           break;
         case '0':
           stage.renderer?.fit();
@@ -90,8 +90,8 @@ export function useHotkeys() {
           e.preventDefault();
           if (useHive.getState().connection.info?.canPause) {
             ui.setSimPaused(!ui.simPaused);
-            ui.toast(ui.simPaused ? '模拟已恢复' : '模拟已暂停');
-          } else ui.toast('请在任务管理中暂停实际任务，模拟暂停键仅适用于模拟数据。', 'warn');
+            ui.toast(ui.simPaused ? 'Simulation resumed' : 'Simulation paused');
+          } else ui.toast('Pause live tasks in the workspace. The simulation shortcut only affects simulated data.', 'warn');
           break;
         }
       }

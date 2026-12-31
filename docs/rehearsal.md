@@ -1,57 +1,69 @@
-# 用本机演练一次完整协作
+# Run a colony on your laptop
 
-这里用仓库自带的 [rehearsal_model.py](../scripts/rehearsal_model.py) 代替外部供应商。它按工作类型返回固定格式的决定，便于重复检查协作、验证和交付。它不理解真实问题，不给出真实研究结论。界面显示的 Token 数来自演练脚本的估算。
+[Project](../README.md) · [Runtime](runtime.md) · [简体中文](rehearsal.zh-CN.md)
 
-## 1. 启动两个本地进程
+Watch a proposal fail review and come back with a risk assessment. The scheduler, local files, votes and report are real. The included [model fixture](../scripts/rehearsal_model.py) returns scripted decisions by work type. Its answers and token counts are examples. It cannot research a new question.
 
-第一个终端位于仓库根目录，运行 `python scripts/start.py`，看到服务就绪后保持运行。在第二个终端进入同一个目录。
+## 1. Start two local processes
 
-Windows 可执行以下命令。
+In the root of the checkout or extracted `Hive` folder, start the server.
+
+```sh
+python scripts/start.py
+```
+
+Leave it running. In a second terminal, switch to the same directory and start the fixture. Use this command on Windows.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\rehearsal_model.py --port 8010
 ```
 
-macOS 或 Linux 可执行以下命令。
+On macOS or Linux, run the following command.
 
 ```sh
 .venv/bin/python scripts/rehearsal_model.py --port 8010
 ```
 
-## 2. 连接模型
+## 2. Connect the fixture
 
-在 [原版大屏](http://127.0.0.1:8000/console/) 创建一个只用于演练的新账号。打开 **系统设置 → 模型**。
+Open [Alveary](http://127.0.0.1:8000/console/) and create a fresh local account for this exercise. Press <kbd>S</kbd> and select **Model** in **Hive settings**.
 
-| 字段 | 演练值 |
+| Field | Value |
 | --- | --- |
-| 名称 | 本地协议演练 |
-| API 地址 | `http://127.0.0.1:8010/v1` |
-| API 密钥 | `local-fixture`，任意无实际用途的占位文字即可 |
-| 模型 | `rehearsal-scripted` |
+| Name | Local rehearsal |
+| API base URL | `http://127.0.0.1:8010/v1` |
+| API key | `local-fixture` or another non-secret placeholder |
+| Model | `rehearsal-scripted` |
 
-点击 **获取可用模型**，确认模型出现在列表中。点击 **测试模型连接**，看到结构化输出验证通过后保存。若端口冲突，换一个本机端口，同时更新脚本命令和模型地址。
+Click **List models** to check the model ID. Click **Test connection** and confirm that the structured output check passes, then select **Save model**. If another program uses port 8010, change both the command and the URL.
 
-## 3. 授权并提交目标
+[See the connection test](images/en/connection.jpg)
 
-在 **系统设置 → 授权** 新建执行授权，仅勾选 `files.read` 与 `files.write`。演练脚本会在任务工作区的 `notes/` 下写入工作笔记。无需手动创建工蜂，也不需要浏览器检索、MCP 或容器。
+## 3. Let the colony work
 
-在大屏按 **K**，输入“策划一场城市星空观测夜，比较选址方案并制定天气预案”，点击 **开始执行**。首次启动时空白名册会按原引擎初始化。可以打开视觉设置，选择 **工作** 预设来固定视角。
+Under **Authorization**, select only `files.read` and `files.write` and click **Create authorization**. The script writes notes under `notes/` in the task workspace. This exercise needs no search service, MCP server or container.
 
-- 在调查阶段点选一个正在工作的蜂房，观察当前任务、近期活动和工具回执。
-- 第一个候选刻意省略风险，验证蜂会提出异议，构建蜂根据意见修订。候选被驳回时，主任务可以继续。
-- 多个评审并发返回时，已结束评审的晚到意见会保留用量记录，不重复投票。
-- 成果通过验证后，在任务卡点击 **查看报告**。报告中的演练标记和风险说明应保留。可下载 Markdown、网页版，或使用浏览器打印。
-- 刷新页面，再访问 [报告中心](http://127.0.0.1:8000/report/)。完成记录与交付应仍然可见。
+Close settings. Press <kbd>K</kbd>, enter the following goal and click **Run**.
 
-## 4. 常见问题
+> Plan a community stargazing night. Compare two sites and include a weather contingency.
 
-| 现象 | 检查方法 |
+On first use the engine initializes its roster. Press <kbd>D</kbd> to toggle camera tracking. Click a busy cell to see its assignment, recent actions and tool receipts.
+
+1. Look for the first proposal in the activity feed. The script deliberately leaves out a risk. Reviewers object and the builder revises the proposal. A rejection here leaves the goal open.
+2. Watch for a second vote. A late reviewer can still incur usage, but a closed review cannot collect another vote.
+3. Once the task completes, click **View report**. Check for the rehearsal label and risk section. Download Markdown or HTML, or use the print dialog to save a PDF.
+4. Refresh [Reports](http://127.0.0.1:8000/report/). The completed task and its delivery should be there.
+
+You can also examine the [book fair replay](replay.md) without installing either process.
+
+## Troubleshooting
+
+| What you see | What to check |
 | --- | --- |
-| 模型连接拒绝请求 | 检查演练终端是否仍在运行，以及地址是否包含 `/v1` |
-| 提示缺少 `files.write` | 演练脚本需要在本任务工作区内写笔记。在演练账号创建正确范围的授权后重新提交 |
-| 页面只显示模拟内容 | 打开 `/console/`，去掉显式 `?source=mock` 参数。真实来源应先建立登录会话 |
-| 普通聊天或其他工作流返回 400 | 演练脚本只响应蜂群动作和模型连接测试。请从原版大屏提交文字目标 |
-| 希望改为真实任务 | 停止演练脚本，停用演练模型，配置实际模型并逐项核对工具权限与费用 |
+| Connection refused | Confirm that the second terminal is still running and the base URL ends in `/v1`. |
+| Missing `files.write` | The fixture needs a writable task workspace. Create a suitable grant in the exercise account and submit a new goal. |
+| Only a simulation is visible | Open `/console/` without `?source=mock` and sign in to the local server. |
+| Chat or another workflow returns HTTP 400 | This fixture only handles colony turns and connection tests. Enter a text goal in Alveary. |
+| You want to run a real task | Stop the fixture, disable its connection, configure your provider and review tool access and charges. |
 
-结束演练时，在两个终端分别按 Ctrl+C。保留当前 `.hive/` 便可下次继续查看。请勿公开该目录。
-
+Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in each terminal to stop. Keep the local `.hive/` directory if you want to revisit the report. Keep its contents private.

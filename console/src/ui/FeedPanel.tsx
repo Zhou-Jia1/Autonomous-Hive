@@ -5,11 +5,11 @@ import { fmtClock } from './format';
 
 type Filter = 'all' | 'work' | 'message' | 'consensus' | 'alerts';
 const FILTERS: [Filter, string][] = [
-  ['all', "全部"],
-  ['work', "工作"],
-  ['message', "通信"],
-  ['consensus', "共识"],
-  ['alerts', "告警"],
+  ['all', "All"],
+  ['work', "Work"],
+  ['message', "Messages"],
+  ['consensus', "Consensus"],
+  ['alerts', "Alerts"],
 ];
 
 const match = (f: Filter, i: FeedItem) =>
@@ -34,14 +34,14 @@ export function FeedPanel() {
   const newer = frozenAt === null ? 0 : feed.filter((i) => i.id > frozenAt && match(filter, i)).length;
 
   return (
-    <section className="panel feed" aria-label="蜂巢动态">
+    <section className="panel feed" aria-label="Activity">
       <header className="panel-head">
         <h2>
           
-          蜂巢动态
-          {frozenAt !== null && <span className="paused-pill">已暂停滚动{newer ? ` · ${newer} 条新动态` : ''}</span>}
+          Activity
+          {frozenAt !== null && <span className="paused-pill">Scrolling paused{newer ? ` · ${newer} new events` : ''}</span>}
         </h2>
-        <div className="chips" role="tablist" aria-label="筛选事件">
+        <div className="chips" role="tablist" aria-label="Filter events">
           {FILTERS.map(([k, l]) => (
             <button key={k} role="tab" aria-selected={filter === k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>
               {l}
@@ -58,7 +58,7 @@ export function FeedPanel() {
         {items.map((it) => (
           <FeedRow key={it.id} item={it} />
         ))}
-        {!items.length && <li className="empty">等待新的事件…</li>}
+        {!items.length && <li className="empty">Waiting for events…</li>}
       </ol>
     </section>
   );
@@ -72,7 +72,7 @@ const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
       <time className="mono">{fmtClock(item.ts)}</time>
       <i className="dot" aria-hidden="true" />
       {clickable ? (
-        <button className="feed-text link" onClick={() => select(item.agentId!)} title="查看工蜂详情">
+        <button className="feed-text link" onClick={() => select(item.agentId!)} title="Inspect agent">
           {item.text}
         </button>
       ) : (

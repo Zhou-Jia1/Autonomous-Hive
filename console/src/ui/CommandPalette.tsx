@@ -1,3 +1,4 @@
+import { countLabel } from '../i18n/en';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { Caste } from '../protocol/schema';
 import { useHub } from '../state/hub';
@@ -12,10 +13,10 @@ import { addFiles, MissionFiles, type UploadProgress } from '../api/missionFiles
 const fileSize = (bytes: number) => bytes>=1_000_000 ? `${(bytes/1_000_000).toFixed(1)} MB` : `${Math.max(0.1,bytes/1000).toFixed(1)} KB`;
 
 const EXAMPLES = [
-  "调查周二部署后结算服务延迟翻倍的原因",
-  "汇总影响现有服务的未解决安全通告",
-  "制定新搜索排序模型的上线方案",
-  "比较日志存储供应商的报价并给出建议",
+  "Investigate why checkout latency doubled after Tuesday’s deploy",
+  "Summarize open security advisories that affect our services",
+  "Draft a rollout plan for the new search ranking model",
+  "Compare vendor quotes for log storage and recommend one",
 ];
 
 interface Item {
@@ -68,7 +69,7 @@ export function CommandPalette() {
   const chooseFiles = (incoming: File[]) => {
     if (busyRef.current || submission.current) return;
     try { setFiles(addFiles(files,incoming)); setError(''); }
-    catch (err) { setError(err instanceof Error ? err.message : '无法添加附件。'); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not attach files.'); }
   };
 
   const submit = async () => {
@@ -78,18 +79,22 @@ export function CommandPalette() {
     setError('');
     try {
       if (files.length) {
-        if (info?.api===undefined) throw new Error('请连接真实蜂巢后端后上传附件。');
+        if (info?.api===undefined) throw new Error('Connect to a running Hive server to upload files.');
         submission.current ??= new MissionFiles(api,objective,[...files]);
         await submission.current.run(setProgress);
-        ui.toast(`目标与 ${files.length} 个附件已提交给蜂巢`,'ok');
+        ui.toast(`Objective and ${countLabel(files.length, 'attachment')} submitted`,'ok');
         busyRef.current=false;
         close();
       } else {
-        const res = await hub.command({ type: 'objective.submit', text: objective, priority: 'high' }, '目标已提交给蜂巢');
-        if (res.ok) { busyRef.current=false; close(); }
+        const res = await hub.command({ type: 'objective.submit', text: objective, priority: 'high' }, info?.kind === 'mock' ? 'Simulation started' : 'Objective sent to the orchestrator');
+        if (res.ok) {
+          if (simPaused && info?.kind === 'mock') ui.setSimPaused(false);
+          busyRef.current = false;
+          close();
+        }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : '目标提交失败，请重试。');
+      setError(err instanceof Error ? err.message : 'Could not submit the objective. Try again.');
       if (submission.current && !submission.current.taskId) submission.current=null;
     } finally { busyRef.current=false; setBusy(false); }
   };
@@ -100,7 +105,7 @@ export function CommandPalette() {
     try {
       await submission.current?.cancel();
       submission.current=null; setProgress(null); setError('');
-    } catch (err) { setError(err instanceof Error ? err.message : '无法取消暂存任务。'); }
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not cancel the staged task.'); }
     finally { busyRef.current=false; setBusy(false); }
   };
 
@@ -108,37 +113,37 @@ export function CommandPalette() {
     const spawn = (['scout', 'forager', 'builder', 'guard', 'keeper'] as Caste[]).map<Item>((c) => ({
       id: `spawn-${c}`,
       icon: 'plus',
-      label: `孵化 ${CASTE_META[c].one.toLowerCase()}`,
+      label: `Spawn ${CASTE_META[c].one.toLowerCase()}`,
       hint: CASTE_META[c].role,
-      run: () => void hub.command({ type: 'agent.spawn', caste: c }, `已孵化${CASTE_META[c].one}`).then(close),
+      run: () => void hub.command({ type: 'agent.spawn', caste: c }, `Spawned ${CASTE_META[c].one}`).then(close),
     }));
     const list: Item[] = [
       ...spawn,
-      { id: 'fit', icon: 'fit', label: "显示完整蜂群", hint: '0', run: () => (stage.renderer?.fit(), close()) },
+      { id: 'fit', icon: 'fit', label: "Fit colony in view", hint: '0', run: () => (stage.renderer?.fit(), close()) },
       {
         id: 'director',
         icon: 'director',
-        label: settings.director ? "关闭自动运镜" : "开启自动运镜",
+        label: settings.director ? "Turn auto director off" : "Turn auto director on",
         hint: 'D',
         run: () => (ui.setSetting('director', !settings.director), close()),
       },
-      { id: 'studio', icon: 'sliders', label: "打开视觉设置", hint: 'T', run: () => ui.open('studio') },
+      { id: 'studio', icon: 'sliders', label: "Open studio", hint: 'T', run: () => ui.open('studio') },
       {
         id: 'theme',
         icon: 'layers',
-        label: settings.theme === 'night' ? "切换到日间主题" : "切换到夜间主题",
+        label: settings.theme === 'night' ? "Switch to day theme" : "Switch to night theme",
         run: () => (ui.setSetting('theme', settings.theme === 'night' ? 'day' : 'night'), close()),
       },
-      { id: 'sound', icon: settings.sound ? 'soundOff' : 'soundOn', label: settings.sound ? "关闭提示音" : "开启提示音", hint: 'M', run: () => (void toggleSound(), close()) },
-      { id: 'chrome', icon: 'eyeOff', label: "隐藏界面，进入纯净视图", hint: 'H', run: () => (ui.setChrome(false), close()) },
-      { id: 'fullscreen', icon: 'expand', label: "切换全屏", hint: 'F', run: () => (toggleFullscreen(), close()) },
-      { id: 'help', icon: 'help', label: "键盘快捷键", hint: '?', run: () => ui.open('help') },
+      { id: 'sound', icon: settings.sound ? 'soundOff' : 'soundOn', label: settings.sound ? "Mute sonification" : "Enable sonification", hint: 'M', run: () => (void toggleSound(), close()) },
+      { id: 'chrome', icon: 'eyeOff', label: "Hide interface (clean view)", hint: 'H', run: () => (ui.setChrome(false), close()) },
+      { id: 'fullscreen', icon: 'expand', label: "Toggle full screen", hint: 'F', run: () => (toggleFullscreen(), close()) },
+      { id: 'help', icon: 'help', label: "Keyboard shortcuts", hint: '?', run: () => ui.open('help') },
     ];
     if (info?.canPause) {
       list.splice(5, 0, {
         id: 'pause',
         icon: simPaused ? 'play' : 'pause',
-        label: simPaused ? "继续模拟" : "暂停模拟",
+        label: simPaused ? "Resume simulation" : "Pause simulation",
         hint: 'Space',
         run: () => (ui.setSimPaused(!simPaused), close()),
       });
@@ -152,13 +157,13 @@ export function CommandPalette() {
     ? commands.filter((c) => c.label.toLowerCase().includes(term))
     : [
         ...(objective
-          ? [{ id: 'submit', icon: 'spark' as IconName, label: `提交目标：“${objective}”`, hint: 'Enter', run: submit }]
+          ? [{ id: 'submit', icon: 'spark' as IconName, label: `Send objective: “${objective}”`, hint: 'Enter', run: submit }]
           : []),
         ...EXAMPLES.filter((e) => !term || e.toLowerCase().includes(term)).map<Item>((e, i) => ({
           id: `ex-${i}`,
           icon: 'bolt',
           label: e,
-          hint: "使用",
+          hint: "Use",
           run: () => {
             setQ(e);
             inputRef.current?.focus();
@@ -192,10 +197,11 @@ export function CommandPalette() {
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className={`palette ${files.length ? 'has-attachments' : ''} ${dragging ? 'drop-active' : ''}`} role="dialog" aria-modal="true" aria-label="目标与命令" aria-busy={busy}
+      <div className={`palette ${files.length ? 'has-attachments' : ''} ${dragging ? 'drop-active' : ''}`} role="dialog" aria-modal="true" aria-label="Command palette" aria-busy={busy}
         onDragOver={e=>{ if(info?.api!==undefined && !isCmd && !busy && !pending && e.dataTransfer.types.includes('Files')) {e.preventDefault();e.dataTransfer.dropEffect='copy';setDragging(true);} }}
         onDragLeave={e=>{ if(!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); }}
         onDrop={e=>{e.preventDefault();setDragging(false);if(info?.api!==undefined && !isCmd) chooseFiles(Array.from(e.dataTransfer.files));}}>
+        {info?.kind === 'mock' && <div className="palette-note">Local simulation · Use sample text. No model or external tools will run.</div>}
         <div className="palette-input">
           <Icon name={isCmd ? 'command' : 'spark'} />
           <input
@@ -203,40 +209,40 @@ export function CommandPalette() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKey}
-            placeholder="描述希望蜂巢完成的目标，或输入 > 查找命令"
-            aria-label="目标或命令"
+            placeholder="Describe an objective for the colony… or type &gt; for commands"
+            aria-label="Objective or command"
             aria-controls="palette-list"
             aria-activedescendant={items[idx] ? `pi-${items[idx].id}` : undefined}
-            maxLength={240}
+            maxLength={info?.kind === 'mock' ? 200 : 240}
             disabled={busy || pending}
           />
-          {busy && <span className="spinner" aria-label="正在提交" />}
+          {busy && <span className="spinner" aria-label="Sending" />}
         </div>
         {info?.api!==undefined && !isCmd && <div className="palette-attachments">
           <div className="attachment-head">
-            <button className="btn ghost" type="button" onClick={()=>fileRef.current?.click()} disabled={busy || pending}><Icon name="upload" size={15}/>添加附件</button>
-            <span className="dim small">{files.length ? `${files.length} 个文件 · ${fileSize(files.reduce((n,f)=>n+f.size,0))}` : '也可将文件拖到这里'}</span>
-            <input ref={fileRef} type="file" multiple hidden aria-label="选择任务附件" disabled={busy || pending} onChange={e=>{chooseFiles(Array.from(e.target.files ?? []));e.target.value='';}}/>
+            <button className="btn ghost" type="button" onClick={()=>fileRef.current?.click()} disabled={busy || pending}><Icon name="upload" size={15}/>Attach files</button>
+            <span className="dim small">{files.length ? `${countLabel(files.length, 'file')} · ${fileSize(files.reduce((n,f)=>n+f.size,0))}` : 'or drop files here'}</span>
+            <input ref={fileRef} type="file" multiple hidden aria-label="Choose task attachments" disabled={busy || pending} onChange={e=>{chooseFiles(Array.from(e.target.files ?? []));e.target.value='';}}/>
           </div>
-          <p className="dim small attachment-hint">可上传文档、表格、图片等文件；单个不超过 100 MB，最多 20 个、合计 200 MB。</p>
-          {files.length>0 && <ul className="attachment-files" aria-label="待提交附件">{files.map((file,index)=><li key={`${file.name}-${file.size}-${file.lastModified}`}>
+          <p className="dim small attachment-hint">Documents, spreadsheets, images and more. Up to 20 files, 100 MB each and 200 MB total.</p>
+          {files.length>0 && <ul className="attachment-files" aria-label="Pending attachments">{files.map((file,index)=><li key={`${file.name}-${file.size}-${file.lastModified}`}>
             <span className="attachment-name" title={file.name}>{file.name}</span><span className="dim small">{fileSize(file.size)}</span>
-            <button className="mini-btn" type="button" aria-label={`移除附件：${file.name}`} disabled={busy || pending} onClick={()=>setFiles(current=>current.filter((_,i)=>i!==index))}><Icon name="close" size={13}/></button>
+            <button className="mini-btn" type="button" aria-label={`Remove attachment: ${file.name}`} disabled={busy || pending} onClick={()=>setFiles(current=>current.filter((_,i)=>i!==index))}><Icon name="close" size={13}/></button>
           </li>)}</ul>}
-          {dragging && <p className="attachment-drop-note">松开鼠标添加文件</p>}
+          {dragging && <p className="attachment-drop-note">Drop to attach files</p>}
         </div>}
         {error && <div className="palette-note attachment-error" role="alert">{error}</div>}
         {progress && busy && <div className="palette-note attachment-progress" role="status" aria-live="polite">
-          {progress.phase==='preparing' ? '正在准备任务…' : progress.phase==='starting' ? '附件已就绪，正在启动任务…' : progress.phase==='done' ? '任务已提交' : `正在上传：${progress.name}（已完成 ${progress.completed}/${progress.total}）`}
+          {progress.phase==='preparing' ? 'Preparing task…' : progress.phase==='starting' ? 'Files ready. Starting task…' : progress.phase==='done' ? 'Task submitted' : `Uploading: ${progress.name} (completed ${progress.completed}/${progress.total})`}
         </div>}
         {pending && !busy && <div className="palette-note attachment-staging">
-          <span>{submission.current?.phase==='starting' ? '附件已上传，任务启动状态尚未确认。可重试确认状态。' : '上传未完成，暂存任务尚未启动。重试会保留已上传文件。'}</span>
-          <a href={`/legacy/?task=${encodeURIComponent(submission.current!.taskId!)}`} target="_blank" rel="noopener">查看暂存任务 ↗</a>
-          <button className="mini-btn text" onClick={()=>void discardStaging()}>取消暂存任务并重新编辑</button>
+          <span>{submission.current?.phase==='starting' ? 'Files uploaded. The task start is unconfirmed. Retry to check its status.' : 'Upload incomplete. The staged task has not started. Retry to keep the uploaded files.'}</span>
+          <a href={`/legacy/?task=${encodeURIComponent(submission.current!.taskId!)}`} target="_blank" rel="noopener">View staged task ↗</a>
+          <button className="mini-btn text" onClick={()=>void discardStaging()}>Cancel staging and edit</button>
         </div>}
-        {!connected && !isCmd && <div className="palette-note warn">尚未连接，暂时无法提交目标。</div>}
+        {!connected && !isCmd && <div className="palette-note warn">Not connected — objectives cannot be sent right now.</div>}
         <ul className="palette-list" id="palette-list" role="listbox" ref={listRef}>
-          {!isCmd && !term && <li className="palette-group">试试这些目标</li>}
+          {!isCmd && !term && <li className="palette-group">Try one of these</li>}
           {items.map((it, i) => (
             <li
               key={it.id}
@@ -253,24 +259,24 @@ export function CommandPalette() {
               {it.hint && <kbd>{it.hint}</kbd>}
             </li>
           ))}
-          {isCmd && !items.length && <li className="empty">没有匹配的命令</li>}
+          {isCmd && !items.length && <li className="empty">No matching commands</li>}
         </ul>
         {!isCmd && <div className="palette-submit"><button className="btn primary" type="button" disabled={busy || !connected || !objective} onClick={()=>void submit()}>
-          <Icon name={busy ? 'upload' : 'spark'} size={15}/>{busy ? '正在提交…' : pending ? '重试提交' : files.length ? '上传附件并开始' : '开始执行'}
+          <Icon name={busy ? 'upload' : 'spark'} size={15}/>{busy ? 'Submitting…' : pending ? 'Retry submission' : files.length ? 'Upload and start' : info?.kind === 'mock' ? (simPaused ? 'Resume and simulate' : 'Simulate') : 'Run'}
         </button></div>}
         <div className="palette-foot dim small">
           <span>
             <kbd>↑</kbd>
-            <kbd>↓</kbd>  选择
+            <kbd>↓</kbd> Select
           </span>
           <span>
-            <kbd>Enter</kbd>  执行
+            <kbd>Enter</kbd> Run
           </span>
           <span>
-            <kbd>&gt;</kbd>  命令
+            <kbd>&gt;</kbd> Commands
           </span>
           <span>
-            <kbd>Esc</kbd>  关闭
+            <kbd>Esc</kbd> Close
           </span>
         </div>
       </div>

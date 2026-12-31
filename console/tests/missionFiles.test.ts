@@ -15,7 +15,7 @@ function setup() {
     controlMission:vi.fn(async(_id:string,action:string)=>{status=action==='resume' ? 'queued' : 'cancelled';return {id:'mission',status};}),
   };
   const file = (name:string,text='test')=>new File([text],name,{lastModified:123});
-  const make = (files:File[],text='分析这些附件')=>new MissionFiles(api as unknown as HiveApi,text,files);
+  const make = (files:File[],text='Analyze these attachments')=>new MissionFiles(api as unknown as HiveApi,text,files);
   return {api,materials,make,file,setStatus:(value:string)=>{status=value;}};
 }
 
@@ -24,9 +24,9 @@ afterEach(()=>vi.unstubAllGlobals());
 describe('mission attachment staging',()=>{
   it('creates a paused mission and resumes only after all uploads succeed',async()=>{
     const {api,make,file}=setup();
-    const flow=make([file('a.csv'),file('b.txt')],'天气');
+    const flow=make([file('a.csv'),file('b.txt')],'Weather');
     await flow.run(()=>{});
-    expect(api.createMission).toHaveBeenCalledWith(expect.objectContaining({start_paused:true,mode:'colony',grant_id:'active',goal:'天气',title:'天气'}));
+    expect(api.createMission).toHaveBeenCalledWith(expect.objectContaining({start_paused:true,mode:'colony',grant_id:'active',goal:'Weather',title:'Weather'}));
     expect(api.uploadMaterial).toHaveBeenCalledTimes(2);
     expect(api.controlMission).toHaveBeenCalledWith('mission','resume');
     expect(api.controlMission.mock.invocationCallOrder[0]).toBeGreaterThan(api.uploadMaterial.mock.invocationCallOrder[1]);
@@ -70,7 +70,7 @@ describe('mission attachment staging',()=>{
   it('rejects a revoked authorization before creating any task',async()=>{
     const {api,make,file}=setup();
     api.grants.mockResolvedValueOnce([{id:'revoked',created_at:'2026-11-09',expires_at:null,revoked:true,tools:['*']}]);
-    await expect(make([file('a.txt')]).run(()=>{})).rejects.toThrow('有效执行授权');
+    await expect(make([file('a.txt')]).run(()=>{})).rejects.toThrow('valid execution grant');
     expect(api.createMission).not.toHaveBeenCalled();
   });
 
@@ -80,7 +80,7 @@ describe('mission attachment staging',()=>{
       {id:'older',created_at:'2026-11-08',expires_at:null,revoked:false,tools:['*']},
       {id:'newer',created_at:'2026-11-09',expires_at:null,revoked:false,tools:['files.read']},
     ]);
-    await expect(make([file('a.txt')]).run(()=>{})).rejects.toThrow('未开放附件读取');
+    await expect(make([file('a.txt')]).run(()=>{})).rejects.toThrow('cannot read attachments');
     expect(api.createMission).not.toHaveBeenCalled();
   });
 

@@ -1,106 +1,169 @@
 # From a goal to a report
 
-[Autonomous Hive](../README.en.md) · [简体中文](tour.md) · [Feature and code index](features.en.md) · [Offline demo](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip) · [Offline guide](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-visual-guide.zip)
+[Project](../README.md) · [简体中文](tour.zh-CN.md) · [Feature index](features.md) · [Run the rehearsal](rehearsal.md) · [Download the offline guide](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.0/Hive-visual-guide.zip)
 
-These 15 screenshots come from local rehearsals in the original Chinese interface. Select an image to inspect it at full size. A script supplies model answers while the Python backend runs the tasks. Screens 2–5 cover one continuous trip-planning run. Other screens come from separate exercises. Timing and token figures apply only to those runs.
+Explore 24 screenshots. The first two show a browser simulation. The others show the local application with synthetic data and scripted model responses. Timings and usage are illustrative. Select any image to enlarge it.
 
-**New interactive example**　[Follow seven workers through a print decision](replay.en.md) · [Download the player](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.2.0/Hive-replay.zip)
+[Explore offline](#explore-offline) · [Connect a model](#connect-a-model) · [Follow a proposal](#follow-a-proposal) · [Replay a decision](#replay-a-decision) · [Manage work](#manage-work) · [Reports](#reports) · [Mobile views](#mobile-views) · [Parallel coding](#parallel-coding)
 
-[Connect a model](#connect-a-model) · [Follow a proposal](#follow-a-proposal) · [Manage work](#manage-work) · [Reports](#reports) · [Mobile views](#mobile-views) · [Parallel coding](#parallel-coding)
+## Explore offline
+
+### 01 · Start without an account
+
+Open Hive-demo.html and choose Try the demo. The introduction explains the six worker roles. Select the language button to read the introduction in Chinese.
+
+<a href="images/en/landing.jpg"><img src="images/en/landing.jpg" width="100%" alt="Start without an account"></a>
+
+### 02 · Watch a simulated colony
+
+Follow one objective on the right and pick a cell to see its assignment. The Simulated data badge identifies the browser-only example. The controls and charts are interactive.
+
+<a href="images/en/demo.jpg"><img src="images/en/demo.jpg" width="100%" alt="Watch a simulated colony"></a>
 
 ## Connect a model
 
-### 01　Confirm the model can respond
+### 03 · Verify structured output
 
-In Alveary, press <kbd>S</kbd> for **系统设置** and open **模型**. Enter the endpoint, use **获取可用模型** to list available models and **测试模型连接** to test the selected model. Configure tool access separately under **授权**.
+Press S in the live console. Use List models, pick a model ID and test the connection before saving it. The example uses a local scripted model and a placeholder key.
 
-To rehearse without a paid service, see the [English setup instructions](../README.en.md#quick-start). The standalone [offline demo](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.1.0/Hive-offline-demo.zip) skips setup and simulates work in the browser.
-
-<a href="images/connection.png"><img src="images/connection.png" width="100%" alt="Model endpoint, discovery and connection test"></a>
+<a href="images/en/connection.jpg"><img src="images/en/connection.jpg" width="100%" alt="Verify structured output"></a>
 
 ## Follow a proposal
 
-### 02　Where does the investigation start?
+### 04 · Describe the outcome
 
-Press <kbd>K</kbd> and give the colony a goal. The example asks for travel arrangements and a backup plan for a community trip. The roster on the left corresponds to the cells in the center. The right side shows events and task cards.
+Press K to enter a goal. Here the organizer wants two routes and a backup plan for a community trip. Check the preview, then click Run.
 
-<a href="images/alveary.png"><img src="images/alveary.png" width="100%" alt="The live colony investigates transport options for a community trip"></a>
+<a href="images/en/new-objective.jpg"><img src="images/en/new-objective.jpg" width="100%" alt="Describe the outcome"></a>
 
-### 03　Why did the first proposal fail?
+### 05 · Find the active reviewer
 
-Look for **蜂巢动态** in the top right. Reviewers object because the draft does not weigh risks raised during the investigation. The proposal fails review. The goal in the lower right remains in progress, leaving the colony free to revise the proposal.
+The Live badge indicates a connection to the local backend. The first draft has reached review. The Guard row on the left shows who is checking it.
 
-<a href="images/vote.png"><img src="images/vote.png" width="100%" alt="Votes on the right show why reviewers rejected the first draft"></a>
+<a href="images/en/live-return.jpg"><img src="images/en/live-return.jpg" width="100%" alt="Find the active reviewer"></a>
 
-### 04　Who raised the objection?
+### 06 · Read the objection
 
-Select a scout in the roster or click its cell. **近期活动** shows the vote and the reason it gave. The scout is now idle, but its recent activity remains visible. Double-click a worker to focus it and press <kbd>0</kbd> to return to the full view.
+A Guard points out that the answer ignores a known risk. The proposal is rejected. The objective stays open while a Builder works on a replacement.
 
-<a href="images/worker.png"><img src="images/worker.png" width="100%" alt="A scout’s recent activity records the reason for its dissent"></a>
+<a href="images/en/live-revision.jpg"><img src="images/en/live-revision.jpg" width="100%" alt="Read the objection"></a>
 
-### 05　What changed in the revision?
+### 07 · Inspect the worker
 
-The upper-right feed shows that version two added a risk assessment and reached consensus. The task card now offers **查看报告**. For quorum rules and the treatment of votes that arrive after publication, see the [runtime guide](runtime.md) and [publication tests](../tests/test_swarm_publication.py).
+Select a vote in Activity. Recent activity shows the same Guard objecting to the first proposal and supporting the next. This is a record of actions and review comments.
 
-<a href="images/revised.png"><img src="images/revised.png" width="100%" alt="The second proposal reaches consensus and the trip task completes"></a>
+<a href="images/en/inspector.jpg"><img src="images/en/inspector.jpg" width="100%" alt="Inspect the worker"></a>
+
+### 08 · Open the delivery
+
+After approval, the objective card links to the report, replay and task details. The report remains available after you leave the console.
+
+<a href="images/en/live-delivered.jpg"><img src="images/en/live-delivered.jpg" width="100%" alt="Open the delivery"></a>
+
+## Replay a decision
+
+### 09 · Step 9 · The cheaper bid is late
+
+For a different mission, the book fair needs 600 guides within 48 hours. The cheaper printer needs 72. Read both objections in the review record.
+
+<a href="images/en/returned.jpg"><img src="images/en/returned.jpg" width="100%" alt="Step 9 · The cheaper bid is late"></a>
+
+### 10 · Step 10 · Votes start over
+
+Choose View revision. The second proposal meets both the budget and the deadline. Its vote totals start at zero.
+
+<a href="images/en/revision.jpg"><img src="images/en/revision.jpg" width="100%" alt="Step 10 · Votes start over"></a>
+
+### 11 · Step 13 · Check the verdict
+
+Both reviewers now support the proposal. Approval appears when the decision is recorded. Use Save PNG to keep a local copy of this step.
+
+<a href="images/en/approved.jpg"><img src="images/en/approved.jpg" width="100%" alt="Step 13 · Check the verdict"></a>
 
 ## Manage work
 
-### 06　Which tasks are still open?
+### 12 · Return to recent tasks
 
-Use **工作空间** for a list of goals, modes, states and last updates. **全部任务** opens task history. **蜂巢观测** shows nodes and dependencies. The sidebar links to recurring goals, workflows, memory, knowledge, tools and team settings.
+The workspace combines recent tasks, usage, shortcuts to reports and navigation for models, grants, tools and knowledge.
 
-<a href="images/workspace.png"><img src="images/workspace.png" width="100%" alt="Workspace with task modes, live events and tool settings"></a>
+<a href="images/en/workspace-wide.jpg"><img src="images/en/workspace-wide.jpg" width="100%" alt="Return to recent tasks"></a>
 
-### 07　What needs attention?
+### 13 · Trace a tool receipt
 
-Open **工作大屏** to compare main tasks, active execution nodes, items requiring attention and saved deliverables. All six goals shown here finished, so no node held an active execution lease at the time. The view respects the signed-in account’s access.
+Enable Tool calls in Hive monitor. The graph links a local file write and the completed trip objective to the verified artifact.
 
-<a href="images/overview.png"><img src="images/overview.png" width="100%" alt="Work screen with six local rehearsals, task nodes and reports"></a>
+<a href="images/en/monitor.jpg"><img src="images/en/monitor.jpg" width="100%" alt="Trace a tool receipt"></a>
+
+### 14 · Review available tools
+
+Browse capabilities and inspect their requirements before assigning tools to a task. Installation and authorization are separate steps.
+
+<a href="images/en/tools.jpg"><img src="images/en/tools.jpg" width="100%" alt="Review available tools"></a>
+
+### 15 · Connect an MCP server
+
+Configure a trusted server in MCP settings. Use Test and discover to retrieve its tool list, then select the tools the task can use.
+
+<a href="images/en/mcp.jpg"><img src="images/en/mcp.jpg" width="100%" alt="Connect an MCP server"></a>
+
+### 16 · Check the workload
+
+The work screen groups visible goals, active nodes and outcomes. Open a task to investigate a change in status.
+
+<a href="images/en/overview.jpg"><img src="images/en/overview.jpg" width="100%" alt="Check the workload"></a>
 
 ## Reports
 
-### 08　Where does a finished report go?
+### 17 · Find a previous result
 
-Search **报告中心** by title or summary. For repeated runs of the same goal, compare completion times and summaries to pick the right delivery. Check its status before relying on the result.
+Search by title or summary. A completed colony mission offers separate actions to read the report and inspect its replay.
 
-<a href="images/reports.png"><img src="images/reports.png" width="100%" alt="Searchable archive of completed reports"></a>
+<a href="images/en/reports.jpg"><img src="images/en/reports.jpg" width="100%" alt="Find a previous result"></a>
 
-### 09　Inspect and export the result
+### 18 · Verify the numbers
 
-The stargazing example shows the added risk assessment and keeps its rehearsal label. Switch to **原始数据** to inspect the structured result. Download Markdown, HTML or raw JSON, or use the browser print dialog to save a PDF.
+The printer comparison explains the decision. B costs ¥1,770 and delivers 12 hours early. Inspect the raw data, download Markdown or HTML, or print to PDF.
 
-<a href="images/report.png"><img src="images/report.png" width="100%" alt="The stargazing report shows the added risk section and export actions"></a>
+<a href="images/en/report.jpg"><img src="images/en/report.jpg" width="100%" alt="Verify the numbers"></a>
 
 ## Mobile views
 
-### 10–12　Submit, follow concurrent tasks and open a delivery
+### 19 · Enter a goal
 
-The gold button opens the goal and attachment form. **任务目标** shows work in progress. A finished task links directly to **查看报告**. These captures use a 390 × 844 browser viewport.
+Tap the gold button to describe a goal or attach a file. Confirm the objective shown above Run.
 
-<p align="center">
-  <a href="images/phone-new.png"><img src="images/phone-new.png" width="30%" alt="Narrow view of the goal form and attachments"></a>
-  <a href="images/phone-queue.png"><img src="images/phone-queue.png" width="30%" alt="Two active goals in the mobile queue"></a>
-  <a href="images/phone-done.png"><img src="images/phone-done.png" width="30%" alt="Completed goal with a link to the report on mobile"></a>
-</p>
+<a href="images/en/phone-new.jpg"><img src="images/en/phone-new.jpg" width="310" alt="Enter a goal"></a>
 
-### 13–14　Check workload and search reports
+### 20 · Check delivery
 
-The work screen on the left and the report center on the right share the desktop account and task permissions.
+Open Objectives, then choose View report or Replay on a completed mission.
 
-<p align="center">
-  <a href="images/phone-board.png"><img src="images/phone-board.png" width="34%" alt="Mobile overview of workload and deliveries"></a>
-  <a href="images/phone-reports.png"><img src="images/phone-reports.png" width="34%" alt="Report search and reading on mobile"></a>
-</p>
+<a href="images/en/phone-objectives.jpg"><img src="images/en/phone-objectives.jpg" width="310" alt="Check delivery"></a>
+
+### 21 · Check recent activity
+
+The workspace overview keeps task counts and recent reports together on a narrow screen.
+
+<a href="images/en/phone-workspace.jpg"><img src="images/en/phone-workspace.jpg" width="310" alt="Check recent activity"></a>
+
+### 22 · Review workload
+
+Use the search field or the work filters to narrow the overview.
+
+<a href="images/en/phone-board.jpg"><img src="images/en/phone-board.jpg" width="310" alt="Review workload"></a>
+
+### 23 · Search the archive
+
+Look up a delivery from your phone and reopen its review history.
+
+<a href="images/en/phone-reports.jpg"><img src="images/en/phone-reports.jpg" width="310" alt="Search the archive"></a>
 
 ## Parallel coding
 
-### 15　Work on a separate source snapshot
+### 24 · Check runner readiness
 
-Select a model and a tool grant, upload a ZIP, save a source snapshot and define the goal and acceptance criteria. The screenshot shows the setup form with the execution environment still pending. Running a job requires a separate Docker executor and permissions. See the [Swarm integration guide](swarm-integration.md) for setup and reviewing the candidate archive and patch.
+The coding view uses a separate source snapshot. This screenshot shows a local installation without a ready container runner. Configure Docker and the runner image before submitting work.
 
-<a href="images/coding.png"><img src="images/coding.png" width="100%" alt="Optional coding workspace with grant, model, source snapshot and goal fields"></a>
+<a href="images/en/coding.jpg"><img src="images/en/coding.jpg" width="100%" alt="Check runner readiness"></a>
 
----
-
-[Back to the project](../README.en.md) · [Feature index](features.en.md) · [Run the exercise](../README.en.md#quick-start) · [Full release](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.2.0)
+[Configure the coding runner](swarm-integration.md) · [Runtime](runtime.md) · [Mission replay](replay.md)

@@ -7,8 +7,8 @@ import { hexKey, ring, toPixel } from './hex';
  * caste owns one or two wedge-shaped "districts" so roles read at a glance.
  *
  *   wedge 3 (top) ........ scouts
- *   wedge 2 (upper-right)  builders
- *   wedges 1, 0 (lower-right, bottom)  foragers
+ *   wedge 2 (upper-right) builders
+ *   wedges 1, 0 (lower-right, bottom) foragers
  *   wedge 5 (lower-left) . keepers
  *   wedge 4 (upper-left) . guards
  */

@@ -2,29 +2,29 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type {
   HiveApi, Provider, ProviderProfile, RoutingPreview, RoutingSettings, RoutingStrategy, RoutingUsage,
 } from '../api/hiveApi';
-import { systemText } from '../i18n/zh';
+import { countLabel, systemText } from '../i18n/en';
 import '../styles/model-routing.css';
 import { ModelBilling } from './ModelBilling';
 
 const strategies: Record<RoutingStrategy, string> = {
-  priority: '按连接优先级', economy: '预估费用最低', latency: '近期响应最快',
+  priority: 'Connection priority', economy: 'Lowest estimated cost', latency: 'Fastest recent response',
 };
 const reason: Record<string, string> = {
   ...strategies,
-  priority_missing_or_mixed_rates: '单价缺失或币种不一致，按优先级选择',
-  priority_no_samples: '暂无近期耗时，按优先级选择',
+  priority_missing_or_mixed_rates: 'Missing prices or mixed currencies. Using priority.',
+  priority_no_samples: 'No recent timing data. Using priority.',
 };
-const errorText = (error: unknown) => systemText(error instanceof Error ? error.message : '未能读取模型设置');
+const errorText = (error: unknown) => systemText(error instanceof Error ? error.message : 'Could not load model settings');
 const value = (data: FormData, field: string) => String(data.get(field) ?? '').trim();
 const optionalNumber = (data: FormData, field: string) => value(data, field) ? Number(value(data, field)) : null;
 const amount = (price?: string | null, currency?: string | null) =>
-  price != null && currency ? price + ' ' + currency : '费用未知';
+  price != null && currency ? price + ' ' + currency : 'Unknown cost';
 
 function StrategyField({ review, selected }: { review?: boolean; selected: RoutingStrategy | null }) {
   return <label className="field">
-    <span>{review ? '独立复核' : '任务执行'}</span>
+    <span>{review ? 'Independent review' : 'Execution'}</span>
     <select name={review ? 'review_strategy' : 'strategy'} defaultValue={selected ?? ''}>
-      {review && <option value="">沿用任务执行策略</option>}
+      {review && <option value="">Use execution policy</option>}
       {Object.entries(strategies).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
     </select>
   </label>;
@@ -44,7 +44,7 @@ function Profile({ provider, api, refresh, invalidate }: {
     const output = value(data, 'output');
     const currency = value(data, 'currency').toUpperCase();
     if ((input || output || currency) && !(input && output && currency)) {
-      setError('请同时填写币种、输入单价和输出单价，或将三项全部留空。');
+      setError('Set the currency and both prices, or leave all three blank.');
       return;
     }
     setBusy(true);
@@ -69,39 +69,39 @@ function Profile({ provider, api, refresh, invalidate }: {
   };
   return <form className="setup-form" onSubmit={submit}>
     <div className="field-row">
-      <label className="field"><span>接口协议</span>
+      <label className="field"><span>API protocol</span>
         <select value={format} onChange={e => setFormat(e.target.value as ProviderProfile['api_format'])}>
           <option value="openai">Chat Completions</option>
           <option value="openai-responses">Responses</option>
           <option value="anthropic">Anthropic Messages</option>
         </select>
       </label>
-      <label className="field"><span>推理强度</span>
+      <label className="field"><span>Reasoning effort</span>
         <select key={format} name="effort" defaultValue={format === provider.routing?.api_format ? provider.routing.reasoning_effort ?? '' : ''}>
-          <option value="">模型默认</option>
-          {format !== 'anthropic' && <option value="minimal">最低</option>}
-          <option value="low">低</option><option value="medium">中</option><option value="high">高</option>
-          {format !== 'anthropic' && <option value="xhigh">最高</option>}
+          <option value="">Model default</option>
+          {format !== 'anthropic' && <option value="minimal">Minimal</option>}
+          <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+          {format !== 'anthropic' && <option value="xhigh">Maximum</option>}
         </select>
       </label>
-      <label className="field"><span>优先级（越大越优先）</span>
+      <label className="field"><span>Priority (higher first)</span>
         <input name="priority" type="number" required min="-10" max="10" defaultValue={provider.priority ?? 0} />
       </label>
     </div>
     <div className="field-row">
-      <label className="field"><span>单价币种</span>
-        <input name="currency" pattern="[A-Za-z]{3}" maxLength={3} placeholder="如 CNY 或 USD" defaultValue={rates?.currency} />
+      <label className="field"><span>Currency</span>
+        <input name="currency" pattern="[A-Za-z]{3}" maxLength={3} placeholder="e.g. USD or CNY" defaultValue={rates?.currency} />
       </label>
-      <label className="field"><span>每百万输入 Token 单价</span>
-        <input name="input" type="number" min="0" step="any" placeholder="未知" defaultValue={rates?.input_per_million} />
+      <label className="field"><span>Input price per 1M tokens</span>
+        <input name="input" type="number" min="0" step="any" placeholder="Unknown" defaultValue={rates?.input_per_million} />
       </label>
-      <label className="field"><span>每百万输出 Token 单价</span>
-        <input name="output" type="number" min="0" step="any" placeholder="未知" defaultValue={rates?.output_per_million} />
+      <label className="field"><span>Output price per 1M tokens</span>
+        <input name="output" type="number" min="0" step="any" placeholder="Unknown" defaultValue={rates?.output_per_million} />
       </label>
     </div>
     {error && <p className="setup-result err" role="alert">{error}</p>}
     <div className="setup-actions">
-      <button type="submit" className="btn" disabled={busy}>{busy ? '正在保存…' : '保存连接参数'}</button>
+      <button type="submit" className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save connection settings'}</button>
     </div>
   </form>;
 }
@@ -149,7 +149,7 @@ export function ModelRouting({ api, providers, refresh }: {
     const currency = value(data, 'currency').toUpperCase() || null;
     const maxCost = value(data, 'max_estimated_cost') || null;
     if (maxCost && !currency) {
-      setError('请为单次费用上限指定币种。');
+      setError('Choose a currency for the per-call cost limit.');
       return;
     }
     setBusy(true);
@@ -168,7 +168,7 @@ export function ModelRouting({ api, providers, refresh }: {
       } });
       setSettings(updated);
       setDirty(false);
-      setNotice('选模策略已保存，从下一次模型调用生效。');
+      setNotice('Saved. Routing changes take effect on the next call.');
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -186,7 +186,7 @@ export function ModelRouting({ api, providers, refresh }: {
       const result = await api.routePreview(Number(value(data, 'input')), value(data, 'stage') === 'review',
         value(data, 'mode') === 'colony' ? 'colony' : 'hive');
       if (result.policy_version !== settings?.version) {
-        setPreviewError('策略已在其他页面更新，请刷新后预览。');
+        setPreviewError('The policy changed elsewhere. Refresh before previewing.');
       } else {
         setPreview(result);
       }
@@ -201,33 +201,33 @@ export function ModelRouting({ api, providers, refresh }: {
   return <div className="model-routing">
     <section className="setup-section">
       <div className="setup-section-head">
-        <h3>自动选模</h3>
-        <button className="mini-btn text" disabled={busy} onClick={() => { void refresh(); void load(); }}>刷新设置与用量</button>
+        <h3>Model routing</h3>
+        <button className="mini-btn text" disabled={busy} onClick={() => { void refresh(); void load(); }}>Refresh settings and usage</button>
       </div>
-      <p className="small dim">适用于本账号的大屏目标和普通任务。指定模型的任务不会改用其他连接。工作台专用助手沿用原配置。</p>
-      {busy && !policy && <p className="small dim" role="status">正在读取选模策略…</p>}
+      <p className="small dim">Applies to your console objectives and workspace tasks. Pinned models keep their connection. Dedicated assistants keep their own settings.</p>
+      {busy && !policy && <p className="small dim" role="status">Loading routing policy…</p>}
       {settings && policy && <form className="setup-form" key={settings.version + ':' + loaded} onSubmit={savePolicy}
         onChange={() => { setDirty(true); setNotice(''); setError(''); setPreview(undefined); }}>
         <div className="field-row">
           <StrategyField selected={policy.strategy} />
           <StrategyField review selected={policy.review_strategy} />
         </div>
-        <p className="small dim">费用策略优先比较同币种且已填单价的连接。响应策略参考本节点近一小时同阶段的成功耗时。缺少可比数据时按优先级选择。</p>
+        <p className="small dim">Cost routing compares connections with rates in the same currency. Speed uses successful calls for this phase on this node in the past hour. Priority breaks ties when data is missing.</p>
         <details className="route-budgets">
-          <summary>费用、响应和输出预算{policy.max_estimated_cost != null ? ' · 已设置费用上限' : '（可选）'}</summary>
+          <summary>Cost, latency and output budgets{policy.max_estimated_cost != null ? ' · Cost limit set' : ' (optional)'}</summary>
           <div className="field-row">
-            <label className="field"><span>比较币种</span><input name="currency" pattern="[A-Za-z]{3}" maxLength={3} defaultValue={policy.currency ?? ''} placeholder="如 CNY 或 USD" /></label>
-            <label className="field"><span>单次预估费用上限</span><input name="max_estimated_cost" type="number" min="0" step="any" defaultValue={policy.max_estimated_cost ?? ''} placeholder="不限制" /></label>
-            <label className="field"><span>响应目标（毫秒）</span><input name="latency_target_ms" type="number" min="1" defaultValue={policy.latency_target_ms ?? ''} placeholder="尽量满足" /></label>
+            <label className="field"><span>Comparison currency</span><input name="currency" pattern="[A-Za-z]{3}" maxLength={3} defaultValue={policy.currency ?? ''} placeholder="e.g. USD or CNY" /></label>
+            <label className="field"><span>Estimated cost limit per call</span><input name="max_estimated_cost" type="number" min="0" step="any" defaultValue={policy.max_estimated_cost ?? ''} placeholder="No limit" /></label>
+            <label className="field"><span>Latency target (ms)</span><input name="latency_target_ms" type="number" min="1" defaultValue={policy.latency_target_ms ?? ''} placeholder="Best effort" /></label>
           </div>
           <div className="field-row">
-            <label className="field"><span>执行输出上限（Token）</span><input name="max_output_tokens" type="number" min="256" max="65536" defaultValue={policy.max_output_tokens ?? ''} placeholder="沿用连接上限" /></label>
-            <label className="field"><span>复核输出上限（Token）</span><input name="review_max_output_tokens" type="number" min="256" max="65536" defaultValue={policy.review_max_output_tokens ?? ''} placeholder="沿用执行上限" /></label>
+            <label className="field"><span>Execution token limit</span><input name="max_output_tokens" type="number" min="256" max="65536" defaultValue={policy.max_output_tokens ?? ''} placeholder="Use connection limit" /></label>
+            <label className="field"><span>Review token limit</span><input name="review_max_output_tokens" type="number" min="256" max="65536" defaultValue={policy.review_max_output_tokens ?? ''} placeholder="Use execution limit" /></label>
           </div>
-          <p className="small dim">设置费用上限后，缺少单价、币种不符或预估超额都会暂停调用。预估按输入预留量和最大输出计算，实际费用以服务商账单为准。</p>
+          <p className="small dim">A cost limit blocks calls with missing prices, a currency mismatch or an estimate above the limit. Estimates use the input reservation and output limit. Check your provider’s statement for actual charges.</p>
         </details>
         <div className="setup-actions">
-          <button type="submit" className="btn primary" disabled={busy || !dirty}>保存选模策略</button>
+          <button type="submit" className="btn primary" disabled={busy || !dirty}>Save policy</button>
         </div>
       </form>}
       {error && <p className="setup-result err" role="alert">{error}</p>}
@@ -235,49 +235,49 @@ export function ModelRouting({ api, providers, refresh }: {
     </section>
 
     <section className="setup-section">
-      <div className="setup-section-head"><h3>模型协议与单价</h3></div>
+      <div className="setup-section-head"><h3>Protocols and rates</h3></div>
       {provider ? <>
-        <label className="field"><span>模型连接</span>
+        <label className="field"><span>Model connections</span>
           <select value={provider.id} onChange={e => { setSelected(e.target.value); setProfileNotice(''); }}>
-            {providers?.map(p => <option value={p.id} key={p.id}>{p.name} · {p.model}{p.enabled ? '' : '（已停用）'}</option>)}
+            {providers?.map(p => <option value={p.id} key={p.id}>{p.name} · {p.model}{p.enabled ? '' : '(disabled)'}</option>)}
           </select>
         </label>
         {/* An unrelated policy/usage response may arrive while prices are being typed. */}
         <Profile key={[provider.id, provider.version].join(':')} provider={provider} api={api} refresh={refresh}
-          invalidate={() => { setPreview(undefined); setPreviewError(''); setProfileNotice('连接参数已保存。'); }} />
+          invalidate={() => { setPreview(undefined); setPreviewError(''); setProfileNotice('Connection settings saved.'); }} />
         {profileNotice && <p role="status" className="setup-result ok">{profileNotice}</p>}
-      </> : <p className="small dim">请先在“模型”中保存连接。</p>}
+      </> : <p className="small dim">Save a connection under Models first.</p>}
     </section>
 
     <section className="setup-section">
-      <div className="setup-section-head"><h3>选模预览</h3></div>
-      <p className="small dim">仅按已保存的参数估算，不会调用模型或扣费。{dirty ? '请先保存策略。' : ''}</p>
+      <div className="setup-section-head"><h3>Preview routing</h3></div>
+      <p className="small dim">Estimates use saved settings. No model call or charge.{dirty ? 'Save the policy first.' : ''}</p>
       <form className="setup-form" onSubmit={predict} onChange={() => { setPreview(undefined); setPreviewError(''); }}>
         <div className="field-row">
-          <label className="field"><span>任务类型</span><select name="mode"><option value="colony">大屏目标</option><option value="hive">普通任务</option></select></label>
-          <label className="field"><span>执行阶段</span><select name="stage"><option value="work">任务执行</option><option value="review">独立复核</option></select></label>
-          <label className="field"><span>预估输入 Token</span><input name="input" type="number" min="0" required defaultValue="4000" /></label>
+          <label className="field"><span>Task type</span><select name="mode"><option value="colony">Console objective</option><option value="hive">Workspace task</option></select></label>
+          <label className="field"><span>Phase</span><select name="stage"><option value="work">Execution</option><option value="review">Independent review</option></select></label>
+          <label className="field"><span>Estimated input tokens</span><input name="input" type="number" min="0" required defaultValue="4000" /></label>
         </div>
-        <div className="setup-actions"><button type="submit" className="btn" disabled={busy || !settings || dirty || !provider}>预览选择结果</button></div>
+        <div className="setup-actions"><button type="submit" className="btn" disabled={busy || !settings || dirty || !provider}>Preview selection</button></div>
       </form>
       {previewError && <p className="setup-result err" role="alert">{previewError}</p>}
       {preview && <div className="route-preview" role="status">
         <strong>{preview.model} · {amount(preview.estimated_cost, preview.currency)}</strong>
-        <span>{reason[preview.selected_by] ?? preview.selected_by} · {preview.eligible_count} 个候选 · 最多输出 {preview.max_output_tokens} Token</span>
-        <span>{preview.median_latency_ms == null ? '暂无近期耗时' : '耗时中位数 ' + preview.median_latency_ms + ' 毫秒'}
-          {preview.latency_target_met === false && ' · 未达到响应目标'}</span>
+        <span>{reason[preview.selected_by] ?? preview.selected_by} · {countLabel(preview.eligible_count, 'candidate')} · Max output {preview.max_output_tokens} Token</span>
+        <span>{preview.median_latency_ms == null ? 'No recent latency data' : 'Median latency ' + preview.median_latency_ms + '  ms'}
+          {preview.latency_target_met === false && ' · Latency above target'}</span>
       </div>}
     </section>
 
     <section className="setup-section">
-      <div className="setup-section-head"><h3>最近模型调用</h3></div>
-      <p className="small dim">仅列出最近 5 次已记录的决策和工蜂贡献。费用按服务商返回的输入、输出用量与当时单价折算，未计阶梯、缓存优惠或附加费。</p>
-      {usage?.length === 0 && <p className="small dim">尚无调用记录。</p>}
+      <div className="setup-section-head"><h3>Recent model calls</h3></div>
+      <p className="small dim">The five latest recorded decisions and worker contributions. Estimates use reported usage and rates at the time of each call. They exclude tiered pricing, cache discounts and surcharges.</p>
+      {usage?.length === 0 && <p className="small dim">No calls recorded.</p>}
       <ul className="setup-list">
         {usage?.map(row => <li key={row.record_id}>
           <div className="grow">
-            <b>{row.model}</b> · {row.routing.stage === 'review' ? '复核' : '执行'}
-            <div className="small dim">{new Date(row.created_at).toLocaleString('zh-CN')} · {row.routing.latency_ms} 毫秒 · {row.tokens} Token</div>
+            <b>{row.model}</b> · {row.routing.stage === 'review' ? 'Review' : 'Run'}
+            <div className="small dim">{new Date(row.created_at).toLocaleString('en-US')} · {row.routing.latency_ms} ms · {row.tokens} Token</div>
           </div>
           <span className="mono small">{amount(row.routing.usage_cost_at_configured_rates, row.routing.currency)}</span>
         </li>)}

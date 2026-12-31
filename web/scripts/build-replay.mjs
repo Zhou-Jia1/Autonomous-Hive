@@ -30,12 +30,12 @@ for (const name of ['react','react-dom','scheduler','lucide-react']) {
 }
 const licenses = notices.join('\n\n').replaceAll('&','&amp;').replaceAll('<','&lt;');
 const html = [
-  '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
+  '<!doctype html><html lang="en"><head><meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width, initial-scale=1">',
   '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'">',
   '<meta name="referrer" content="no-referrer"><title>Hive · Mission replay</title>',
   '<style>'+css.source+'</style></head><body><div id="root"></div>',
-  '<noscript>此离线演练需要 JavaScript。 Enable JavaScript to play the offline example.</noscript>',
+  '<noscript>Enable JavaScript to play the offline example.</noscript>',
   '<template id="third-party-notices">'+licenses+'</template>',
   '<script>'+js.code.replaceAll(/<\/script/gi,'<\\/script')+'</script></body></html>\n',
 ].join('\n');

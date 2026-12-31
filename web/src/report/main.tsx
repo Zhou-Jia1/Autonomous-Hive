@@ -15,21 +15,21 @@ function ReportReader({taskId}: {taskId: string}) {
     setTask(null); setError('');
     fetch(`/api/tasks/${encodeURIComponent(taskId)}`,{ credentials:'same-origin', signal:abort.signal })
       .then(async res=>{
-        if (!res.ok) throw new Error(res.status===401 ? '登录已失效，请先返回工作空间登录，再刷新报告。' : res.status===404 || res.status===403 ? '该任务不存在，或当前账户无权阅读此报告。' : `读取报告失败（HTTP ${res.status}）`);
+        if (!res.ok) throw new Error(res.status===401 ? 'Your session expired. Sign in to the workspace, then refresh this report.' : res.status===404 || res.status===403 ? 'This task is unavailable or you do not have access to its report.' : `Could not load report (HTTP ${res.status})`);
         return res.json() as Promise<ReportTask>;
-      }).then(t=>{ if (!abort.signal.aborted) { setTask(t); document.title=`${t.title} · 任务报告`; } })
-      .catch(e=>{ if (!abort.signal.aborted) setError(e instanceof Error ? e.message : '无法读取报告。'); });
+      }).then(t=>{ if (!abort.signal.aborted) { setTask(t); document.title=`${t.title} · Task report`; } })
+      .catch(e=>{ if (!abort.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load report.'); });
     return ()=>abort.abort();
   },[taskId,reload]);
   return <main className="report-app">
-    <nav className="report-navigation" aria-label="报告导航"><a href="/console/">← 返回蜂巢</a>
-      <a href="report.html">全部报告</a>
-      {task?.mode === 'colony' && <a href={replayUrl(task.id)}>任务复盘</a>}
-      {taskId && <a href={`/legacy/?task=${encodeURIComponent(taskId)}`}>任务详情 ↗</a>}
-      <button className="report-button" onClick={()=>setReload(n=>n+1)}>刷新报告</button></nav>
-    {error ? <div className="report-empty" role="alert"><h1>报告暂时无法打开</h1><p>{error}</p></div>
+    <nav className="report-navigation" aria-label="Report navigation"><a href="/console/">← Back to Hive</a>
+      <a href="report.html">All reports</a>
+      {task?.mode === 'colony' && <a href={replayUrl(task.id)}>Mission replay</a>}
+      {taskId && <a href={`/legacy/?task=${encodeURIComponent(taskId)}`}>Task details ↗</a>}
+      <button className="report-button" onClick={()=>setReload(n=>n+1)}>Refresh report</button></nav>
+    {error ? <div className="report-empty" role="alert"><h1>Report unavailable</h1><p>{error}</p></div>
       : task ? <TaskReport key={task.id} task={task} fullPage/>
-      : <p className="report-empty" role="status">正在读取报告…</p>}
+      : <p className="report-empty" role="status">Loading report…</p>}
   </main>;
 }
 
@@ -42,26 +42,26 @@ function ReportLibrary() {
   useEffect(()=>{
     const abort = new AbortController();
     fetch('/api/tasks',{credentials:'same-origin',signal:abort.signal}).then(async response=>{
-      if (!response.ok) throw new Error(response.status===401 ? '请先返回工作空间登录，再刷新报告中心。' : `无法读取报告列表（HTTP ${response.status}）`);
+      if (!response.ok) throw new Error(response.status===401 ? 'Sign in to the workspace, then refresh the report center.' : `Could not load reports (HTTP ${response.status})`);
       return response.json() as Promise<CompletedTask[]>;
     }).then(data=>{ if (!abort.signal.aborted) setTasks(data.filter(t=>!t.parent_id && t.status==='completed').sort((a,b)=>(b.updated_at ?? '').localeCompare(a.updated_at ?? ''))); })
-      .catch(e=>{ if (!abort.signal.aborted) setError(e instanceof Error ? e.message : '读取报告列表失败。'); });
+      .catch(e=>{ if (!abort.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load reports.'); });
     return ()=>abort.abort();
   },[]);
   const filtered = tasks?.filter(t=>`${t.title} ${t.last_summary ?? ''}`.toLowerCase().includes(query.toLowerCase()));
-  return <main className="report-app report-library"><nav className="report-navigation"><a href="/console/">← 返回蜂巢</a><a href="/legacy/">任务管理</a>
-    <a href="report.html?demo=replay">查看复盘示例</a></nav>
-    <header><p className="report-kicker">HIVE · 交付归档</p><h1>报告中心</h1><p>集中阅读已完成任务的报告，查看参考来源，并导出交付文件。</p></header>
-    <label className="report-search">搜索报告<input type="search" placeholder="输入任务标题或摘要" value={query} onChange={e=>setQuery(e.target.value)}/></label>
-    {error ? <p className="report-empty" role="alert">{error}</p> : !filtered ? <p role="status">正在读取报告列表…</p> : <>
-      <p className="report-library-count">共 {filtered.length} 份已完成任务报告</p>
+  return <main className="report-app report-library"><nav className="report-navigation"><a href="/console/">← Back to Hive</a><a href="/legacy/">Tasks</a>
+    <a href="report.html?demo=replay">Explore a sample replay</a></nav>
+    <header><p className="report-kicker">HIVE · REPORT ARCHIVE</p><h1>Reports</h1><p>Read completed reports, check sources and export deliverables.</p></header>
+    <label className="report-search">Search reports<input type="search" placeholder="Search by title or summary" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+    {error ? <p className="report-empty" role="alert">{error}</p> : !filtered ? <p role="status">Loading reports…</p> : <>
+      <p className="report-library-count">{filtered.length} completed {filtered.length === 1 ? 'report' : 'reports'}</p>
       {filtered.map(task=><article className="report-library-card" key={task.id}><div><h2><a href={`report.html?task=${encodeURIComponent(task.id)}`}>{task.title}</a></h2>
-        <p>{task.last_summary}</p><small>{task.updated_at ? new Date(task.updated_at).toLocaleString('zh-CN') : ''}</small></div>
+        <p>{task.last_summary}</p><small>{task.updated_at ? new Date(task.updated_at).toLocaleString('en-US') : ''}</small></div>
         <div className="report-actions">
-          {task.mode === 'colony' && <a className="report-button" href={replayUrl(task.id)}>任务复盘</a>}
-          <a className="report-button report-primary" href={`report.html?task=${encodeURIComponent(task.id)}`}>查看报告 →</a>
+          {task.mode === 'colony' && <a className="report-button" href={replayUrl(task.id)}>Mission replay</a>}
+          <a className="report-button report-primary" href={`report.html?task=${encodeURIComponent(task.id)}`}>Read report →</a>
         </div></article>)}
-      {!filtered.length && <p className="report-empty">{query ? '没有匹配的报告。' : '尚无已完成任务。任务完成后将在此归档。'}</p>}
+      {!filtered.length && <p className="report-empty">{query ? 'No matching reports.' : 'No completed tasks yet. Their reports will appear here.'}</p>}
     </>}
   </main>;
 }
@@ -70,7 +70,7 @@ function ReportPage() {
   const params = new URLSearchParams(location.search);
   const taskId = params.get('task');
   if (params.get('replay') || params.get('demo') === 'replay') {
-    return <Suspense fallback={<p className="report-empty" role="status">正在打开复盘…</p>}>
+    return <Suspense fallback={<p className="report-empty" role="status">Opening replay…</p>}>
       <ReplayRoute params={params}/>
     </Suspense>;
   }

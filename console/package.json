@@ -1,13 +1,14 @@
 {
   "name": "alveary-console",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Original Alveary 3D console for Autonomous Hive.",
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {
     "dev": "vite",
     "build": "npm run build:hive",
+    "build:demo": "node scripts/build-demo.mjs",
     "build:hive": "npm run typecheck && vite build --mode hive --base=/console/ --outDir dist-hive",
     "dev:hive": "vite --mode hive",
     "preview": "vite preview",

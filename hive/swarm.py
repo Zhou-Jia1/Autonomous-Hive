@@ -432,7 +432,7 @@ class ColonyEngine:
         agent = self.store._document(row) if row else {}
         if (not turn_id or agent.get("turn_id") != turn_id or agent.get("mission_id") != mission["id"]
                 or agent.get("lease_until", 0) <= time.time() or agent.get("paused") or agent.get("retired")):
-            raise ConflictError("原工蜂回合已停止或被新的实际回合替换。")
+            raise ConflictError("The original worker turn stopped or was superseded.")
 
     def block(self, principal, mission, reason: str, message: str, help_request: dict | None = None, *, execution=None) -> None:
         try:
@@ -614,7 +614,7 @@ class ColonyEngine:
                 if record:
                     original = self.store._get(connection, "contributions", record["id"], principal, write=True)
                     if original["task_id"] != current["id"]:
-                        raise AccessError("旧故障不属于当前蜂群任务。")
+                        raise AccessError("The earlier failure belongs to another swarm task.")
                     self.store._update(connection, original, principal,
                         {"status": "rejected", "error": str(error)[:1500]}, original["version"])
                 if attempt >= MAX_CONSECUTIVE_FAULTS:

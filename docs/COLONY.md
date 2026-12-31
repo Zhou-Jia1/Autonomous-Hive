@@ -1,6 +1,6 @@
-# Colony mode: how the hive actually works
+# How colony mode works
 
-Implementation notes for the original Hive runtime. See README.md for current deployment instructions.
+Implementation notes for the original Hive runtime. See the [quick start](../README.md#quick-start) for deployment instructions.
 Code: `hive/colony.py`, `hive/comb.py`, `hive/swarm.py`, `hive/colony_api.py`, `hive/protocol.py`.
 
 ## 1. Why the old design was not a hive

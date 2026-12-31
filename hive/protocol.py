@@ -47,9 +47,9 @@ CELL_CASTE = {QUESTION: "scout", FINDING: "forager", CANDIDATE: "builder", CRITI
 CELL_PHASE = {QUESTION: 0, FINDING: 1, CANDIDATE: 2, CRITIQUE: 3}
 TREE_PHASE = {"scout": 0, "forager": 1, "builder": 2, "guard": 3, "keeper": 4, "orchestrator": 0}
 TASK_LOGS = {
-    "worker.fault": {"level": "warn", "text": "工作节点报告执行故障，请在工作空间查看摘要。"},
-    "task.help_requested": {"level": "warn", "text": "工作节点请求协助，请在工作空间查看待处理事项。"},
-    "task.control": {"level": "info", "text": "操作员已更新任务控制状态。"},
+    "worker.fault": {"level": "warn", "text": "A worker reported an execution error. See the workspace summary."},
+    "task.help_requested": {"level": "warn", "text": "A worker requested help. Check pending items in the workspace."},
+    "task.control": {"level": "info", "text": "An operator updated the task controls."},
 }
 
 
@@ -164,7 +164,7 @@ class HiveSession:
 
     def _empty_snapshot(self):
         self._reset()
-        return self.event("cluster.snapshot", {"cluster":{"id":"unavailable","name":"访问已结束","mode":"live",
+        return self.event("cluster.snapshot", {"cluster":{"id":"unavailable","name":"Access ended","mode":"live",
             "startedAt":int(self.started_at*1000)}, "agents":[],"tasks":[],"metrics":self.metrics(time.time())})
 
     def _reproject_queued(self, frames, roots, tasks=()):
@@ -191,7 +191,7 @@ class HiveSession:
                             data = frame.get("data") or {}
                             clean = {key:data[key] for key in ("requestId","ok","ref") if key in data}
                             if "error" in data:
-                                clean["error"] = "业务访问状态已变化，请刷新后查看控制结果。"
+                                clean["error"] = "Access changed. Refresh to see the result of your action."
                             acknowledgements.append({"v":VERSION,"type":"command.result","data":clean})
                         elif frame.get("type") == "pong":
                             acknowledgements.append(frame)
@@ -199,7 +199,7 @@ class HiveSession:
             return frames, True
         except AccessError:
             return [self._empty_snapshot(), {"v":VERSION,"type":"error",
-                    "data":{"code":"unauthorized","message":"访问授权已结束，请重新登录。"}}], False
+                    "data":{"code":"unauthorized","message":"Access expired. Sign in again."}}], False
 
     async def error(self, code, message):
         await self.send([{"v": VERSION, "type": "error", "data": {"code": code, "message": clip(message)}}])
@@ -617,7 +617,7 @@ class HiveSession:
             if after["status"] == "failed":
                 error, retryable = "Refuted by the colony", False
                 if after.get("sourceKind") == "native_task":
-                    error = "工作节点执行失败，请在工作空间查看摘要。"
+                    error = "A worker failed. Check the workspace summary."
                     retryable = self.native_tasks.get(after["id"], {}).get("status") == "blocked"
                 elif not after["parentId"]:
                     mission = self.missions.get(after["id"]) or {}
@@ -826,7 +826,7 @@ class HiveSession:
             for cell in list(self.cells.get(task_id, {}).values()):
                 frames += self.diff_task(self.tasks.get(cell["id"]), self.project_cell(cell))
         if is_root and task.get("mode") != "colony" and previous_status != task["status"] and task["status"] == "blocked":
-            frames.append(self.event("log", {"level": "warn", "text": "工作节点需要处理，请在工作空间查看阻塞事项。"},
+            frames.append(self.event("log", {"level": "warn", "text": "A worker needs attention. Check blocked items in the workspace."},
                                      task_ids=(task_id,)))
         return frames
 
@@ -1004,7 +1004,7 @@ class HiveSession:
                 raw_text = data.get("text")
                 text = " ".join(raw_text.split()) if isinstance(raw_text, str) else ""
                 if not text:
-                    return {"ok": False, "error": "请输入任务目标。"}
+                    return {"ok": False, "error": "Enter a task objective."}
                 providers = [item for item in self.store.query("providers", principal, limit=100) if item.get("enabled", True)]
                 if not providers:
                     return {"ok": False, "error": "Connect a model first (Setup → Model)"}
@@ -1031,7 +1031,7 @@ class HiveSession:
             if kind == "task.cancel":
                 task_id = str(data.get("taskId", ""))
                 if task_id in self.native_tasks:
-                    return {"ok": False, "error": "原生任务请在对应工作空间管理。"}
+                    return {"ok": False, "error": "Manage native tasks in their own workspace."}
                 if task_id not in self.missions:
                     return {"ok": False, "error": "Only whole objectives can be cancelled from the console"}
                 self.runtime.control(principal, task_id, "cancel")
@@ -1041,7 +1041,7 @@ class HiveSession:
                     return {"ok": False, "error": "Only team administrators can change the colony"}
                 tenant = principal.tenant_id
                 if kind != "agent.spawn" and str(data.get("agentId", "")).startswith("native-"):
-                    return {"ok": False, "error": "原生工作节点请在对应工作空间管理。"}
+                    return {"ok": False, "error": "Manage native workers in their own workspace."}
                 if self.colony is None:
                     return {"ok": False, "error": "This team has no colony yet"}
                 if kind == "agent.spawn":

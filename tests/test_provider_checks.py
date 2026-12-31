@@ -147,7 +147,7 @@ def test_probe_requires_model_and_verifies_structured_output(signed_client, comp
     assert not state["calls"]
     state["valid"] = False
     response = signed_client.post("/api/providers/test", json={"base_url": base + "/v1", "model": "alpha"})
-    assert response.status_code == 502 and "结构化输出" in response.json()["detail"]
+    assert response.status_code == 502 and "structured output" in response.json()["detail"]
 
 
 def test_probe_requires_authentication(tmp_path):

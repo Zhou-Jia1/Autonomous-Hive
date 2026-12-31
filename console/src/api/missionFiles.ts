@@ -6,10 +6,10 @@ export const MAX_FILE_BYTES = 100_000_000;
 export const MAX_TOTAL_BYTES = 200_000_000;
 
 export function validateFiles(files: readonly File[]) {
-  if (files.length > MAX_FILES) throw new Error('每次最多上传 20 个附件。');
+  if (files.length > MAX_FILES) throw new Error('Attach up to 20 files at a time.');
   const large = files.find(file=>file.size>MAX_FILE_BYTES);
-  if (large) throw new Error(`“${large.name}”超过单个文件 100 MB 的限制。`);
-  if (files.reduce((n,file)=>n+file.size,0)>MAX_TOTAL_BYTES) throw new Error('附件总大小不能超过 200 MB。');
+  if (large) throw new Error(`“${large.name}” exceeds the 100 MB file limit.`);
+  if (files.reduce((n,file)=>n+file.size,0)>MAX_TOTAL_BYTES) throw new Error('Attachments must total 200 MB or less.');
 }
 
 export function addFiles(current: readonly File[], incoming: readonly File[]): File[] {
@@ -42,7 +42,7 @@ export class MissionFiles {
   constructor(private api: UploadApi, readonly text: string, readonly files: readonly File[]) {}
 
   async run(progress: (state: UploadProgress)=>void): Promise<Mission> {
-    if (this.running) throw new Error('附件正在提交，请等待当前上传完成。');
+    if (this.running) throw new Error('Files are uploading. Wait for the current upload to finish.');
     this.running = true;
     const report = (phase: UploadProgress['phase'],name?: string) => {
       this.phase = phase;
@@ -50,27 +50,27 @@ export class MissionFiles {
     };
     try {
       validateFiles(this.files);
-      if (!this.files.length) throw new Error('请先选择附件。');
+      if (!this.files.length) throw new Error('Choose a file first.');
       if (!this.taskId) {
         report('preparing');
         const [providers,grants] = await Promise.all([this.api.providers(),this.api.grants()]);
-        if (!providers.some(p=>p.enabled)) throw new Error('请先在“系统设置 → 模型”中启用一个模型连接。');
+        if (!providers.some(p=>p.enabled)) throw new Error('Enable a model connection under Settings → Models.');
         const grant = grants.filter(g=>!g.revoked && (g.expires_at===null || g.expires_at*1000>Date.now()))
           .sort((a,b)=>(b.created_at ?? '').localeCompare(a.created_at ?? '') || b.id.localeCompare(a.id))[0];
-        if (!grant) throw new Error('请先在“系统设置 → 授权”中创建有效执行授权。');
+        if (!grant) throw new Error('Create a valid execution grant in Settings → Authorization.');
         if (!['materials.list','materials.copy'].every(name=>grant.tools.some(t=>t==='*' || t===name || (t.endsWith('.*') && name.startsWith(t.slice(0,-1)))))) {
-          throw new Error('当前执行授权未开放附件读取，请在“系统设置 → 授权”中允许查看和复制任务附件。');
+          throw new Error('This grant cannot read attachments. Enable viewing and copying task attachments in Settings → Authorization.');
         }
         const goal = this.text.trim().replace(/\s+/g,' ');
-        if (!goal) throw new Error('请输入任务目标。');
+        if (!goal) throw new Error('Enter an objective.');
         const task = await this.api.createMission({title:goal.slice(0,120),goal,mode:'colony',priority:5,grant_id:grant.id,max_steps:160,start_paused:true});
         this.taskId = task.id;
       }
       const task = await this.api.mission(this.taskId);
-      if (['cancelled','failed'].includes(task.status)) throw new Error('暂存任务已取消或失败，请查看任务详情。');
+      if (['cancelled','failed'].includes(task.status)) throw new Error('The staged task was cancelled or failed. Check its details.');
       if (task.status!=='paused') {
         if (this.resumeRequested && this.uploaded.size===this.files.length) { report('done'); return task; }
-        throw new Error('任务状态已被其他操作更改，请在任务详情中核对附件，避免重复提交。');
+        throw new Error('The task changed. Check its attachments before resubmitting to avoid duplicates.');
       }
       if (this.uncertain!==null) {
         // A lost response may still have committed an immutable file on the server.
@@ -101,7 +101,7 @@ export class MissionFiles {
   }
 
   async cancel() {
-    if (this.running) throw new Error('请等待当前上传完成。');
+    if (this.running) throw new Error('Wait for the upload to finish.');
     if (this.taskId) await this.api.controlMission(this.taskId,'cancel');
   }
 }

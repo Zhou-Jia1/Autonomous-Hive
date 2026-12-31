@@ -89,7 +89,7 @@ def test_suspension_keeps_identity_authority_and_private_data_but_revokes_ticket
     for old_token in (token, second_token):
         with pytest.raises(AccessError):
             auth.authenticate(old_token)
-    with pytest.raises(AccessError, match="停用"):
+    with pytest.raises(AccessError, match="disable"):
         auth.login(member.email, "identity password long")
     with pytest.raises(AccessError):
         auth.register("late@identity.test", "identity password long", "迟到邀请", invite_token=invitation)
@@ -125,7 +125,7 @@ def test_current_active_admin_only_no_self_suspension_and_scoped_target(identiti
         change(auth, member, admin)
     with pytest.raises(AccessError):
         change(auth, Principal(member.user_id, member.tenant_id, "", "", "admin"), admin)
-    with pytest.raises(AccessError, match="自己"):
+    with pytest.raises(AccessError, match="own accounts"):
         change(auth, admin, admin)
     with pytest.raises(NotFoundError):
         change(auth, admin, other)
@@ -133,7 +133,7 @@ def test_current_active_admin_only_no_self_suspension_and_scoped_target(identiti
     change(auth, admin, second)
     for operation in (lambda: change(auth, second, member), lambda: auth.invite(second),
                       lambda: auth.remove_member(second, member.user_id)):
-        with pytest.raises(AccessError, match="停用"):
+        with pytest.raises(AccessError, match="disable"):
             operation()
     with store._transaction() as connection:
         connection.execute("UPDATE users SET role='member' WHERE id=?", (admin.user_id,))
@@ -156,7 +156,7 @@ def test_stale_state_versions_and_simultaneous_admin_requests_have_one_winner(id
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(update, (admin, second)))
     assert sum(result is not None for result in results) == 1
-    with pytest.raises(ConflictError, match="版本"):
+    with pytest.raises(ConflictError, match="version changed"):
         change(auth, admin, member, enabled=True, version=0)
     assert change(auth, admin, member, enabled=True, version=1)["version"] == 2
 
@@ -202,9 +202,9 @@ def test_even_legacy_reinserted_session_or_invite_cannot_bypass_disabled_state(i
     with store._transaction() as connection:
         connection.execute("INSERT INTO sessions(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)", tuple(old_session.values()))
         connection.execute("INSERT INTO invitations(token_hash,tenant_id,creator_id,created_at,expires_at,used_at) VALUES(?,?,?,?,?,?)", tuple(old_invite.values()))
-    with pytest.raises(AccessError, match="停用"):
+    with pytest.raises(AccessError, match="disable"):
         auth.authenticate(token)
-    with pytest.raises(AccessError, match="停用"):
+    with pytest.raises(AccessError, match="disable"):
         auth.register("restored-invite@identity.test", "identity password long", "不能加入", invite_token=invitation)
 
 
@@ -227,9 +227,9 @@ def test_reenable_does_not_restore_pre_suspension_cached_identity_or_expose_inte
     assert cached.identity_version == 0
     change(auth, admin, member)
     change(auth, admin, member, enabled=True, version=1)
-    with pytest.raises(AccessError, match="代际"):
+    with pytest.raises(AccessError, match="generation changed"):
         store.create("examples", {"late_request": True}, cached)
-    with store._transaction() as connection, pytest.raises(AccessError, match="代际"):
+    with store._transaction() as connection, pytest.raises(AccessError, match="generation changed"):
         active_principal(store, connection, cached)
     with pytest.raises(AccessError):
         auth.authenticate(token)

@@ -56,7 +56,7 @@ def _method(artifact):
     lessons = artifact.get("lessons") or []
     solution = "\n".join(item["solution"] for item in lessons) if lessons else artifact.get("summary", "")
     if not isinstance(solution, str) or not solution.strip():
-        raise ValueError("经验来源缺少可复用的验证结论。")
+        raise ValueError("The experience source lacks a reusable verified conclusion.")
     return solution.strip(), lessons
 
 
@@ -64,7 +64,7 @@ def _proof(task, artifact):
     for raw in artifact.get("lessons") or []:
         lesson = Lesson.model_validate(raw)
         if not lesson.problem.strip() or not lesson.solution.strip():
-            raise ValueError("验证经验中的问题与解法不能为空。")
+            raise ValueError("A verified experience needs both a problem and a solution.")
     if (artifact.get("task_id") != task["id"] or artifact.get("status") != "verified"
             or task.get("is_verifier") or task.get("status") in {"cancelled", "failed"}
             or ((task.get("verified_artifact") or task.get("status") == "completed")
@@ -72,7 +72,7 @@ def _proof(task, artifact):
             or any(artifact.get(k, task.get(k, 1)) != task.get(k, 1) for k in ("goal_version", "policy_version"))
             or artifact.get("schema", task.get("output_schema")) != task.get("output_schema")
             or artifact.get("acceptance", task.get("acceptance", [])) != task.get("acceptance", [])):
-        raise ValueError("经验仅接受当前任务版本的已验证产物。")
+        raise ValueError("Experience requires an artifact verified for the current task version.")
     return {
         "task_id": task["id"], "root_id": task.get("root_id") or task["id"],
         "input_digest": _digest([task["goal"], task.get("parent_id"), task.get("tool_scope"), task.get("grant_id")]),
@@ -84,7 +84,7 @@ def _proof(task, artifact):
 
 def _require_grant(grant):
     if grant.get("revoked") or (grant.get("expires_at") and grant["expires_at"] <= time.time()):
-        raise AccessError("经验来源授权已撤销或到期。")
+        raise AccessError("The source grant was revoked or expired.")
 
 
 def _source(store, c, user, artifact_id, task_id=None):
@@ -93,7 +93,7 @@ def _source(store, c, user, artifact_id, task_id=None):
     task = store._get(c, "tasks", task_id or artifact["task_id"], user)
     require_task_read(store, c, user, task["id"])
     if artifact["owner_id"] != user.user_id or task["owner_id"] != user.user_id:
-        raise AccessError("普通经验仅允许同一账号、同一工作空间内的验证结果。")
+        raise AccessError("Experience requires a verified result from the same account and workspace.")
     if task.get("grant_id"):
         _require_grant(store._get(c, "grants", task["grant_id"], user))
     if "publication" in artifact:
@@ -132,10 +132,10 @@ def _source_pairs(store, c, card, facts):
         )
         for row in rows:
             if row["owner_id"] != owner and (kind != "grants" or row["scope"] != "team"):
-                raise AccessError("经验来源已经失效。")
+                raise AccessError("Experience source no longer valid.")
             result[row["id"]] = store._document(row)
         if len(result) != len(ids):
-            raise AccessError("经验依据已经缺失。")
+            raise AccessError("Experience evidence missing.")
         return result
 
     for offset in range(0, len(facts), 128):
@@ -274,12 +274,12 @@ def distill(store, user, task_id, artifact_id):
             return store._create(c, "memories", payload, user, "private", None, identifier)
         card = store._get(c, "memories", identifier, user, write=True)
         if card["owner_id"] != user.user_id or card.get("success_protocol") != PROTOCOL:
-            raise AccessError("经验分区不匹配。")
+            raise AccessError("Experience partition mismatch.")
         # Sharing a card is not consent to publish future private evidence.
         if card["status"] == "revoked" or card["scope"] != "private":
             return card
         if not _valid(store, c, card):
-            raise ConflictError("原经验依据已变更，不能继续自动强化。")
+            raise ConflictError("The supporting evidence changed. Automatic reinforcement stopped.")
         if any(old["root_id"] == proof["root_id"] for old in _facts(card)):
             return card
         successes = card["successes"] + 1
@@ -293,30 +293,30 @@ def distill(store, user, task_id, artifact_id):
 def evaluate(store, user, card_id, passed, evidence, note):
     if (type(passed) is not bool or not isinstance(evidence, list) or not evidence
             or any(not isinstance(item, str) or not item for item in evidence) or not isinstance(note, str)):
-        raise ValueError("反馈需要布尔结论和独立的产物编号列表。")
+        raise ValueError("Feedback requires a boolean verdict and a list of independent artifact IDs.")
     with store._transaction() as c:
         authority_admission_guard(store, c, user.tenant_id)
         user = active_principal(store, c, user)
         lock_key(store, c, card_id)
         card = store._get(c, "memories", card_id, user, write=True)
         if card["owner_id"] != user.user_id or card.get("success_protocol") != PROTOCOL:
-            raise AccessError("仅经验所有者可记录反馈。")
+            raise AccessError("Only the experience owner can record feedback.")
         if card["status"] == "revoked":
             raise ValueError("This experience has been revoked")
         if not _valid(store, c, card):
-            raise ConflictError("经验依据已变更，请重新验证。")
+            raise ConflictError("The supporting evidence changed. Verify it again.")
         used = {proof["root_id"] for proof in _facts(card)}
         support = []
         for identifier in evidence:
             task, artifact, proof = _source(store, c, user, identifier)
             if proof["root_id"] in used:
-                raise ValueError("该根任务已贡献过证据，不可重复计票。")
+                raise ValueError("This root task already contributed evidence. It cannot vote twice.")
             if card["scope"] == "team" and (task["scope"] != "team" or artifact["scope"] != "team"):
-                raise AccessError("不能将私有反馈写入团队经验。")
+                raise AccessError("Private feedback cannot be added to team experience.")
             if proof["contract"] != card["contract"] or (passed and _method(artifact) != (
                 card["solution"], card["lessons"]
             )):
-                raise ValueError("反馈与经验的任务契约或验证方法不一致。")
+                raise ValueError("The task contract or verification method does not match this experience.")
             used.add(proof["root_id"])
             support.append(proof)
         entry = {"passed": passed, "evidence": evidence, "note": note, "support": support}

@@ -7,7 +7,7 @@ import { watchPrivateViewReset } from '../state/viewBoundary';
 import { useHive, useUi } from '../state/stores';
 import { BrandMark } from './CasteGlyph';
 import { fmtMs } from './format';
-import { agentName, MODE_LABEL, systemText } from '../i18n/zh';
+import { countLabel, agentName, MODE_LABEL, systemText } from '../i18n/en';
 
 /** Title card shown when a colony first comes online. */
 export function IntroCard() {
@@ -33,7 +33,7 @@ export function IntroCard() {
       <div className="intro-word">{BRAND.wordmark}</div>
       <div className="intro-line" />
       <div className="intro-meta mono">
-        {cluster.name} · {count} 只工蜂 · 6 类分工 · {MODE_LABEL[cluster.mode] ?? cluster.mode}
+        {cluster.name} · {countLabel(count, 'agent')} · 6 roles · {MODE_LABEL[cluster.mode] ?? cluster.mode}
       </div>
     </div>
   );
@@ -77,33 +77,33 @@ export function watchCaptions(hub: Pick<HiveHub, 'subscribe'>, publish: (caption
     const off = hub.subscribe((e: HiveEvent) => {
       if (useHive.getState().connection.info?.api !== undefined && useAccount.getState().status !== 'signed-in') return;
       const hive = useHive.getState().hive;
-      const name = (id?: string | null) => agentName((id && hive.agents[id]?.name) || '工蜂');
+      const name = (id?: string | null) => agentName((id && hive.agents[id]?.name) || 'Agent');
       switch (e.type) {
         case 'task.created':
-          if (!e.data.task.parentId) push({ kicker: "新建目标", text: e.data.task.title, tone: 'info', caste: 'orchestrator' });
+          if (!e.data.task.parentId) push({ kicker: "New objective", text: e.data.task.title, tone: 'info', caste: 'orchestrator' });
           break;
         case 'consensus.opened':
-          push({ kicker: "评审", text: `${e.data.participants.length ? `${e.data.participants.length} 只验证蜂正在评审` : '已开启评审'} · ${e.data.topic.replace(/^Accept result: /, '')}`, tone: 'vote', caste: 'guard' });
+          push({ kicker: "Review", text: `${e.data.participants.length ? `${countLabel(e.data.participants.length, 'reviewer')} active` : 'Review open'} · ${e.data.topic.replace(/^Accept result: /, '')}`, tone: 'vote', caste: 'guard' });
           break;
         case 'consensus.closed':
           push(
             e.data.outcome === 'approved'
-              ? { kicker: "评审", text: "评审通过，蜂群已接受成果", tone: 'ok', caste: 'guard' }
-              : { kicker: "评审", text: "评审未通过，构建蜂正在修订", tone: 'warn', caste: 'guard' },
+              ? { kicker: "Review", text: "Approved — the colony accepts the result", tone: 'ok', caste: 'guard' }
+              : { kicker: "Review", text: "Rejected — builders are revising the draft", tone: 'warn', caste: 'guard' },
           );
           break;
         case 'task.completed': {
           const t = hive.tasks[e.data.id];
-          if (t && !t.parentId) push({ kicker: "目标已完成", text: `${t.title} · ${fmtMs(e.data.durationMs)}`, tone: 'ok', caste: 'orchestrator' });
+          if (t && !t.parentId) push({ kicker: "Objective complete", text: `${t.title} · ${fmtMs(e.data.durationMs)}`, tone: 'ok', caste: 'orchestrator' });
           break;
         }
         case 'task.failed': {
           const t = hive.tasks[e.data.id];
-          if (t?.parentId) push({ kicker: "异常", text: `${name(t.assignee)}：${systemText(e.data.error)}${e.data.retryable ? " — 正在重试" : ''}`, tone: 'error', caste: t.caste });
+          if (t?.parentId) push({ kicker: "Incident", text: `${name(t.assignee)}: ${systemText(e.data.error)}${e.data.retryable ? " — retrying" : ''}`, tone: 'error', caste: t.caste });
           break;
         }
         case 'agent.joined':
-          if (!e.data.agent.projection_restricted) push({ kicker: "蜂群", text: `${agentName(e.data.agent.name)}加入蜂巢`, tone: 'info', caste: e.data.agent.caste });
+          if (!e.data.agent.projection_restricted) push({ kicker: "Colony", text: `${agentName(e.data.agent.name)} joined the hive`, tone: 'info', caste: e.data.agent.caste });
           break;
         default:
           break;

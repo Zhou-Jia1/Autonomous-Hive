@@ -78,44 +78,44 @@ def _money(value):
 def parse_bill(provider_id, content):
     """One full, non-negative net inference charge per request, decimal major currency units."""
     if len(content) > MAX_FILE_BYTES:
-        raise BillFormatError("账单超过 4 MiB，请按调用拆分文件。")
+        raise BillFormatError("The billing file exceeds 4 MiB. Split it by call.")
     try:
         reader = csv.reader(io.StringIO(content.decode("utf-8-sig"), newline=""), strict=True)
         columns = next(reader, [])
         if sorted(columns) != sorted(CSV_HEADER.split(",")):
-            raise BillFormatError("表头不匹配。请下载模板，按调用汇总后导入 UTF-8 CSV。")
+            raise BillFormatError("Unexpected header. Download the template and import a UTF-8 CSV with one row per call.")
         indexed = {}
         for values in reader:
             if not values:
                 continue
             number = reader.line_num
             if len(values) != len(columns):
-                raise BillFormatError(f"第 {number} 行列数不匹配。")
+                raise BillFormatError(f"Row {number} has the wrong number of columns.")
             row = dict(zip(columns, (s.strip() for s in values), strict=True))
             if not re.fullmatch(r"[!-~]{1,512}", row["request_id"]):
-                raise BillFormatError(f"第 {number} 行缺少有效的调用编号。")
+                raise BillFormatError(f"Row {number} needs a valid call ID.")
             if not re.fullmatch(r"[^\x00-\x1f\x7f]{1,256}", row["model"]):
-                raise BillFormatError(f"第 {number} 行模型名称无效。")
+                raise BillFormatError(f"Row {number} has an invalid model name.")
             if not re.fullmatch("[A-Z]{3}", row["currency"]):
-                raise BillFormatError(f"第 {number} 行币种须为三位大写字母。")
+                raise BillFormatError(f"Row {number} needs a three-letter uppercase currency code.")
             if not re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,15})?", row["amount"]):
-                raise BillFormatError(f"第 {number} 行金额应为非负十进制数，最多 15 位小数。")
+                raise BillFormatError(f"Row {number} needs a nonnegative amount with at most 15 decimal places.")
             whole, _, fraction = row["amount"].partition(".")
             row["amount"] = (str(int(whole)) + "." + fraction.rstrip("0")).rstrip(".")
             for key in ("input_tokens", "output_tokens"):
                 if not re.fullmatch("[0-9]{1,15}", row[key]):
-                    raise BillFormatError(f"第 {number} 行输入和输出用量必须是非负整数。")
+                    raise BillFormatError(f"Row {number} needs nonnegative integers for input and output usage.")
                 row[key] = int(row[key])
             ref = _ref(provider_id, row.pop("request_id"))
             if ref in indexed:
-                raise BillFormatError(f"第 {number} 行调用编号重复。每次调用只保留一条合计费用。")
+                raise BillFormatError(f"Row {number} has a duplicate call ID. Keep one total per call.")
             indexed[ref] = {"ref": ref, "line": number, **row}
             if len(indexed) > MAX_LINES:
-                raise BillFormatError("单次最多导入 20,000 条，请拆分文件。")
+                raise BillFormatError("Split the file into batches of up to 20,000 rows.")
     except (csv.Error, UnicodeError) as exc:
-        raise BillFormatError("账单须为合法的 UTF-8 CSV 文件。") from exc
+        raise BillFormatError("Use a valid UTF-8 CSV file.") from exc
     if not indexed:
-        raise BillFormatError("账单只有表头，请先填写逐次调用的实际费用。")
+        raise BillFormatError("This CSV only has a header. Add the actual cost of each call.")
     return list(indexed.values())
 
 
@@ -206,9 +206,9 @@ class BillingService:
             try:
                 provider = self.store._get(c, "providers", provider_id, actor)
                 if provider["owner_id"] != actor.user_id:
-                    raise NotFoundError("模型配置不可用。")
+                    raise NotFoundError("Model configuration unavailable.")
             except (AccessError, NotFoundError):
-                raise NotFoundError("模型配置不可用。") from None
+                raise NotFoundError("Model configuration unavailable.") from None
             existing = {}
             for batch in self._batches(c, actor):
                 if batch["provider_id"] == provider_id:
@@ -220,7 +220,7 @@ class BillingService:
                 if not prior:
                     fresh.append(row)
                 elif _facts(prior[1]) != _facts(row):
-                    raise ConflictError(f"第 {row['line']} 行与已导入记录冲突。请核实原批次，本次未写入。")
+                    raise ConflictError(f"Row {row['line']} conflicts with an imported record. Check the original batch. No changes were made.")
             if fresh:
                 batch = self.store._create(c, BATCH, {"provider_id": provider_id, "rows": fresh},
                                            actor, "private", None)
@@ -236,9 +236,9 @@ class BillingService:
             try:
                 batch = self.store._get(c, BATCH, batch_id, actor, write=True)
                 if batch["owner_id"] != actor.user_id:
-                    raise NotFoundError("账单批次不可用。")
+                    raise NotFoundError("Billing batch unavailable.")
             except (AccessError, NotFoundError):
-                raise NotFoundError("账单批次不可用。") from None
+                raise NotFoundError("Billing batch unavailable.") from None
             if not batch.get("void"):
                 self.store._update(c, batch, actor, {"void": True}, batch["version"])
             return {"batch_id": batch_id, "void": True}
@@ -248,7 +248,7 @@ class BillingService:
             actor = self.store._read_actor(c, principal)
             batches = list(self._batches(c, actor))
             if batch_id and not any(b["id"] == batch_id for b in batches):
-                raise NotFoundError("账单批次不可用。")
+                raise NotFoundError("Billing batch unavailable.")
             calls = list(self._calls(c, actor))
             roots = self._roots(c, actor, calls) if not batch_id else {}
         with localcontext() as ctx:

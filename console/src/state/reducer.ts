@@ -3,7 +3,7 @@
  * No DOM, no timers — unit-tested in tests/reducer.test.ts.
  */
 import type { Agent, ClusterInfo, HiveEvent, Metrics, Task, ViewWindow } from '../protocol/schema';
-import { agentName, systemText, VOTE_LABEL } from '../i18n/zh';
+import { countLabel, agentName, systemText, VOTE_LABEL } from '../i18n/en';
 
 export type FeedKind = 'work' | 'message' | 'consensus' | 'colony' | 'log';
 export type FeedLevel = 'info' | 'ok' | 'warn' | 'error';
@@ -81,7 +81,7 @@ export const initialHiveState = (): HiveState => ({
   totals: { messages: 0, completed: 0, failed: 0 },
 });
 
-const nameOf = (s: HiveState, id: string | undefined | null) => agentName((id && s.agents[id]?.name) || id || '未知工蜂');
+const nameOf = (s: HiveState, id: string | undefined | null) => agentName((id && s.agents[id]?.name) || id || 'Unknown worker');
 
 function updateViewWindow(s: HiveState): HiveState {
   if (!s.view) return s;
@@ -113,7 +113,7 @@ function readableFeed(s: HiveState, agents: Record<string, AgentView>, tasks: Re
 }
 
 function agentProjection(agent: AgentView): AgentView {
-  return agent.projection_restricted ? { ...agent, name: '工蜂', state: 'offline', model: undefined,
+  return agent.projection_restricted ? { ...agent, name: 'Agent', state: 'offline', model: undefined,
     taskId: null, detail: undefined, sourceTaskId: undefined, sourceRootTaskId: undefined,
     sourceParentTaskId: undefined, sourceEngine: undefined, sourceStatus: undefined,
     load: 0, stats: { done: 0, failed: 0, tokens: 0 } } : agent;
@@ -132,10 +132,10 @@ function patchTask(s: HiveState, id: string, patch: Partial<Task>): Record<strin
 }
 
 function fmtMs(ms: number) {
-  if (ms < 1000) return `${Math.round(ms)}毫秒`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}秒`;
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
   const m = Math.floor(ms / 60_000);
-  return `${m}分${Math.round((ms % 60_000) / 1000)}秒`;
+  return `${m}m ${Math.round((ms % 60_000) / 1000)}s`;
 }
 
 /** Drop the oldest finished objectives (and their subtasks) beyond the limit. */
@@ -200,7 +200,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
         ts: e.ts,
         kind: 'colony',
         level: 'info',
-        text: `已同步：${cluster.name} · ${agents.length} 只工蜂`,
+        text: `Synced with ${cluster.name} · ${countLabel(agents.length, 'agent')}`,
       });
       return next;
     }
@@ -214,7 +214,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
         agents: { ...s.agents, [a.id]: agentProjection({ ...a, since }) },
         agentOrder: exists ? s.agentOrder : [...s.agentOrder, a.id],
       };
-      if (!exists) next.feed = pushFeed(next, { id: e.seq, ts: e.ts, kind: 'colony', level: 'info', text: `${agentName(a.name)}加入蜂群`, agentId: a.id });
+      if (!exists) next.feed = pushFeed(next, { id: e.seq, ts: e.ts, kind: 'colony', level: 'info', text: `${agentName(a.name)} joined the colony`, agentId: a.id });
       return updateViewWindow(next);
     }
 
@@ -234,7 +234,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
           ts: e.ts,
           kind: 'colony',
           level: 'info',
-          text: state === 'paused' ? `${agentName(cur.name)}已暂停` : `${agentName(cur.name)}已恢复`,
+          text: state === 'paused' ? `${agentName(cur.name)} paused` : `${agentName(cur.name)} resumed`,
           agentId: id,
         });
       }
@@ -253,7 +253,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
         ts: e.ts,
         kind: 'colony',
         level: 'info',
-        text: `${agentName(cur.name)}已离开${reason ? ` · ${systemText(reason)}` : ''}`,
+        text: `${agentName(cur.name)} left${reason ? ` · ${systemText(reason)}` : ''}`,
       });
       return updateViewWindow(next);
     }
@@ -278,7 +278,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
           ts: e.ts,
           kind: 'work',
           level: 'info',
-          text: `新建目标： ${t.title}`,
+          text: `New objective: ${t.title}`,
           taskId: t.id,
         });
         next = pruneObjectives(next);
@@ -324,7 +324,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
               ts: e.ts,
               kind: 'work',
               level: 'ok',
-              text: `${nameOf(s, cur.assignee)} 完成“${cur.title}”，用时 ${fmtMs(durationMs)}`,
+              text: `${nameOf(s, cur.assignee)} finished “${cur.title}”${durationMs > 0 ? ` in ${fmtMs(durationMs)}` : ''}`,
               agentId: cur.assignee ?? undefined,
               taskId: id,
             }
@@ -333,7 +333,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
               ts: e.ts,
               kind: 'work',
               level: 'ok',
-              text: `目标已完成： ${cur.title} · ${fmtMs(durationMs)}`,
+              text: `Objective complete: ${cur.title}${durationMs > 0 ? ` · ${fmtMs(durationMs)}` : ''}`,
               taskId: id,
             });
       }
@@ -357,7 +357,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
         ts: e.ts,
         kind: 'work',
         level: 'error',
-        text: cur ? `${cur.parentId ? nameOf(s, cur.assignee) + '执行失败' : '目标失败'} “${cur.title}” · ${systemText(error)}` : `任务失败 · ${systemText(error)}`,
+        text: cur ? `${cur.parentId ? nameOf(s, cur.assignee) + ' failed' : 'Objective failed'} “${cur.title}” · ${systemText(error)}` : `Task failed · ${systemText(error)}`,
         agentId: cur?.parentId ? cur.assignee ?? undefined : undefined,
         taskId: id,
       });
@@ -374,7 +374,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
           ts: e.ts,
           kind: 'work',
           level: 'warn',
-          text: `目标已取消： ${cur.title}${reason ? ` · ${reason}` : ''}`,
+          text: `Objective cancelled: ${cur.title}${reason ? ` · ${reason}` : ''}`,
           taskId: id,
         });
       }
@@ -385,8 +385,8 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
       const { from, to, kind, summary, taskId } = e.data;
       const next: HiveState = { ...base, totals: { ...s.totals, messages: s.totals.messages + 1 } };
       if (kind === 'delegate' || kind === 'query' || kind === 'broadcast') {
-        const target = to === '*' ? "全部工蜂" : nameOf(s, to);
-        const verb = kind === 'delegate' ? '委派给' : kind === 'query' ? '向其查询：' : '向其公告：';
+        const target = to === '*' ? "all agents" : nameOf(s, to);
+        const verb = kind === 'delegate' ? 'delegated to' : kind === 'query' ? 'asked' : 'announced to';
         next.feed = pushFeed(next, {
           id: e.seq,
           ts: e.ts,
@@ -412,7 +412,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
         ts: e.ts,
         kind: 'consensus',
         level: 'info',
-        text: `开始共识评审 · ${systemText(d.topic)} · 最低支持数 ${d.quorum}${d.participants.length ? ` · 参与者 ${d.participants.length}` : ''}`,
+        text: `Consensus opened · ${systemText(d.topic)} · quorum ${d.quorum}${d.participants.length ? ` · ${d.participants.length} ${d.participants.length === 1 ? 'participant' : 'participants'}` : ''}`,
         taskId: d.taskId,
       });
       return next;
@@ -429,7 +429,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
         ts: e.ts,
         kind: 'consensus',
         level: vote === 'reject' ? 'warn' : 'info',
-        text: `${nameOf(s, agentId)}投票：${VOTE_LABEL[vote]}${reason ? ` · ${systemText(reason)}` : ''}`,
+        text: `${nameOf(s, agentId)} ${vote === 'abstain' ? 'abstained' : `voted to ${vote}`}${reason ? ` · ${systemText(reason)}` : ''}`,
         agentId,
         taskId: round?.taskId,
       });
@@ -445,7 +445,7 @@ export function reduce(s: HiveState, e: HiveEvent): HiveState {
         ts: e.ts,
         kind: 'consensus',
         level: outcome === 'approved' ? 'ok' : 'warn',
-        text: `共识${VOTE_LABEL[outcome]}${round ? ` · ${systemText(round.topic)}` : ''}`,
+        text: `Consensus · ${VOTE_LABEL[outcome]}${round ? ` · ${systemText(round.topic)}` : ''}`,
         taskId: round?.taskId,
       });
       return next;
