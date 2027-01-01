@@ -34,6 +34,16 @@ class Contract(BaseModel):
         return schema
 
 
+class RunCostBudget(Contract):
+    """Estimated spend at configured rates for a whole task tree, in one currency."""
+
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    amount: str = Field(
+        pattern=r"^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,15})?$",
+        description="Non-negative decimal string. No FX conversion. Unknown prices block dispatch.",
+    )
+
+
 class TaskCreate(Contract):
     title: str = Field(min_length=1, max_length=200)
     goal: str = Field(min_length=1, max_length=30000)
@@ -50,6 +60,7 @@ class TaskCreate(Contract):
     output_schema: dict[str, Any] = Field(default_factory=lambda: {"type": "object"})
     token_budget: int | None = Field(default=None, ge=100, le=100000000)
     max_steps: int = Field(default=60, ge=1, le=100000)
+    cost_budget: RunCostBudget | None = None
     quorum: int | None = Field(
         default=None,
         ge=1,
@@ -292,9 +303,24 @@ class ProgressCheckpoint(Contract):
         return self
 
 
+class SpecialistHandoff(Contract):
+    """Delegate the next turn on the same goal without changing authority."""
+    specialty: str = Field(min_length=1, max_length=96)
+    next_step: str = Field(min_length=1, max_length=1000)
+    tools: list[str] = Field(max_length=64, description="Exact subset to keep. [] means reasoning only.")
+
+    @field_validator("specialty", "next_step")
+    @classmethod
+    def meaningful(cls, value):
+        if not value.strip():
+            raise ValueError("A specialist and concrete next step are required")
+        return value.strip()
+
+
 class Decision(Contract):
     _record_id: str | None = PrivateAttr(default=None)
-    action: Literal["tool", "spawn", "complete", "wait", "plan", "help", "revise"]
+    action: Literal["tool", "spawn", "complete", "wait", "plan", "help", "revise", "handoff"]
+    handoff: SpecialistHandoff | None = None
     summary: str = Field(min_length=1, max_length=2000)
     explanation: str = Field(
         default="",
@@ -322,6 +348,13 @@ class Decision(Contract):
     def required_fields(self):
         if self.action == "tool" and not self.tool:
             raise ValueError("tool action requires tool")
+        if (self.action == "handoff") != (self.handoff is not None):
+            raise ValueError("A handoff packet belongs to exactly one handoff action")
+        if self.action == "handoff" and (
+            self.tool or self.children or self.steps or self.arguments or self.output is not None
+            or self.revised_goal or self.child_task_id or len(self.evidence) > 20
+        ):
+            raise ValueError("Hand off one bounded continuation without other actions")
         if self.action == "spawn" and not self.children:
             raise ValueError("spawn action requires children")
         if self.action == "complete" and self.output is None:

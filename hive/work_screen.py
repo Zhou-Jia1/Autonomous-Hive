@@ -183,7 +183,7 @@ class WorkScreen:
 
     def _current_tasks(self, c, actor):
         tasks = {row["id"]: row for row in self._scan(c, actor, "tasks")
-                 if row.get("execution_engine") != "assistant_workspace"}
+                 if row.get("execution_engine") != "assistant_workspace" and row.get("chat_phase") != "dialog"}
         accepted, rejected = set(), set()
         for identifier in tasks:
             current, chain, seen = identifier, [], set()

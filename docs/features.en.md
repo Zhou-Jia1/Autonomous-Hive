@@ -1,10 +1,23 @@
 # Feature and code index
 
-[Home](../README.md) · [Screenshots](tour.md) · [简体中文](features.zh-CN.md) · [Offline guide](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-visual-guide.zip)
+[Home](../README.md) · [Screenshots](tour.md) · [简体中文](features.zh-CN.md) · [Offline guide](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-visual-guide.zip)
 
-Follow 42 tasks and mechanisms to their UI, implementation or tests. Each reference opens a file in this repository. External models, search engines and Docker executors need separate configuration.
+Follow 50 tasks and mechanisms to their UI, implementation or tests. Each reference opens a file in this repository. External models, search engines and Docker executors need separate configuration.
 
-[Mission replay](#mission-replay) · [Observation and review](#observation-and-review) · [Sources and evidence](#sources-and-evidence) · [Memory and reuse](#memory-and-reuse) · [Models and billing](#models-and-billing) · [Tools and permissions](#tools-and-permissions) · [Execution and recovery](#execution-and-recovery)
+[Chat](#chat-handoffs-and-evaluation) · [Mission replay](#mission-replay) · [Observation and review](#observation-and-review) · [Sources and evidence](#sources-and-evidence) · [Memory and reuse](#memory-and-reuse) · [Models and billing](#models-and-billing) · [Tools and permissions](#tools-and-permissions) · [Execution and recovery](#execution-and-recovery)
+
+## Chat, handoffs and evaluation
+
+| Feature | Usage and source |
+| --- | --- |
+| **Hive Chat** | Ask a question on the 3D console, open a private thread, or delegate with the same turn ID.<br>[HiveConversation.tsx](../console/src/ui/chat/HiveConversation.tsx) · [runner.py](../hive/dialogue/runner.py) |
+| **Preferences** | Save, edit and forget work preferences. Recurring requests can suggest a habit for approval.<br>[preferences.py](../hive/dialogue/preferences.py) · [MemoryPanel.tsx](../console/src/ui/chat/MemoryPanel.tsx) |
+| **Live recovery** | Stream a response, recover from a durable cursor and resume after a provider error.<br>[transport.py](../hive/dialogue/transport.py) · [test_dialogue_transport.py](../tests/test_dialogue_transport.py) |
+| **Specialist handoffs** | Pass a compact packet to the next lease without expanding tools or forking another objective.<br>[specialist.py](../hive/specialist.py) · [test_specialist.py](../tests/test_specialist.py) |
+| **Run budgets** | Reserve tokens and estimated spend across children and reviews. Choose a lower-cost eligible route when the preferred one no longer fits.<br>[run_budget.py](../hive/run_budget.py) · [test_run_budget.py](../tests/test_run_budget.py) |
+| **Replay evaluation** | Check delivery, expected fields and regressions against a recorded baseline. No model calls.<br>[replay_eval.py](../hive/replay_eval.py) · [Evaluation.tsx](../web/src/replay/Evaluation.tsx) |
+| **Batch evaluation** | Use a failing exit code to stop a release if a saved run fails its checks.<br>[evaluate_runs.py](../scripts/evaluate_runs.py) · [test_eval_batch.py](../tests/test_eval_batch.py) |
+| **Optional business adapter** | Connect a standalone MCP service for read-only shipment facts. Verify discovery and removal.<br>[server.py](../integrations/fulfillment/server.py) · [test_runtime_boundary.py](../tests/test_runtime_boundary.py) |
 
 ## Mission replay
 

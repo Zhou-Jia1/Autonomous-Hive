@@ -1,10 +1,23 @@
 # 功能与源码索引
 
-[回到首页](../README.zh-CN.md) · [界面导览](tour.zh-CN.md) · [English](features.md) · [下载 v0.3.1 图解（42 项）](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-visual-guide.zip)
+[回到首页](../README.zh-CN.md) · [界面导览](tour.zh-CN.md) · [English](features.md) · [下载 v0.4.0 图解（50 项）](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-visual-guide.zip)
 
-从 42 个常用操作和机制找到对应界面、实现或测试。每一项都附有仓库内的参考链接。外部模型、检索服务和容器按需配置。
+从 50 个常用操作和机制找到对应界面、实现或测试。每一项都附有仓库内的参考链接。外部模型、检索服务和容器按需配置。
 
-[任务复盘](#任务复盘) · [观察和评审](#观察和评审) · [资料和证据](#资料和证据) · [经验与复用](#经验与复用) · [模型与账单](#模型与账单) · [工具与权限](#工具与权限) · [执行与恢复](#执行与恢复)
+[会话与交接](#会话交接和复评) · [任务复盘](#任务复盘) · [观察和评审](#观察和评审) · [资料和证据](#资料和证据) · [经验与复用](#经验与复用) · [模型与账单](#模型与账单) · [工具与权限](#工具与权限) · [执行与恢复](#执行与恢复)
+
+## 会话、交接和复评
+
+| 功能 | 使用方法与参考文件 |
+| --- | --- |
+| **蜂巢对话** | 在三维大屏直接提问、恢复私有会话或把同一轮工作交给蜂群。<br>[HiveConversation.tsx](../console/src/ui/chat/HiveConversation.tsx) · [runner.py](../hive/dialogue/runner.py) |
+| **个人偏好** | 保存、修改或忘记工作偏好，重复要求可形成待确认建议。<br>[preferences.py](../hive/dialogue/preferences.py) · [MemoryPanel.tsx](../console/src/ui/chat/MemoryPanel.tsx) |
+| **断线恢复** | 接收流式回复，断线后从已有游标恢复，处理模型连接错误后继续。<br>[transport.py](../hive/dialogue/transport.py) · [test_dialogue_transport.py](../tests/test_dialogue_transport.py) |
+| **专业交接** | 把摘要、证据和下一步交给接任工蜂，沿用原目标，工具权限只能收窄。<br>[specialist.py](../hive/specialist.py) · [test_specialist.py](../tests/test_specialist.py) |
+| **整次运行预算** | 子任务和复核共享 Token 与费用预留。优先连接超出余额时，按策略选择符合条件的模型。<br>[run_budget.py](../hive/run_budget.py) · [test_run_budget.py](../tests/test_run_budget.py) |
+| **历史复评** | 核对交付和预期字段，并与历史基线比较，不重新调用模型。<br>[replay_eval.py](../hive/replay_eval.py) · [Evaluation.tsx](../web/src/replay/Evaluation.tsx) |
+| **批量验收** | 当已保存的工作未通过复评时，使用失败返回码阻止发布。<br>[evaluate_runs.py](../scripts/evaluate_runs.py) · [test_eval_batch.py](../tests/test_eval_batch.py) |
+| **可选业务适配器** | 独立接入只读履约 MCP 服务，核实工具发现、调用和停用。<br>[server.py](../integrations/fulfillment/server.py) · [test_runtime_boundary.py](../tests/test_runtime_boundary.py) |
 
 ## 任务复盘
 

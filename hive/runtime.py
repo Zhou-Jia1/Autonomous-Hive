@@ -509,6 +509,10 @@ class Runtime:
                     task["step"],
                     [operation["id"] for operation in unresolved],
                 )
+            if task.get("chat_phase") == "dialog":
+                from hive.dialogue.runner import run
+                await run(self, principal, task)
+                return
             if await asyncio.to_thread(self.prepare_workflow, principal, task):
                 return
             if task.get("step", 0) >= task.get("max_steps", 60):
@@ -552,7 +556,7 @@ class Runtime:
 
     def context(self, principal, task):
         from hive.progress import compact_findings, history
-
+        from hive.specialist import current_handoff
         progress_history = history(self.store, principal, task)
         artifacts = self.store.list("artifacts", principal, task_id=task["id"])
         artifacts = [item for item in artifacts if item.get("goal_version", 1) == task.get("goal_version", 1)]
@@ -585,9 +589,15 @@ class Runtime:
                 )
             return projected
 
+        chat_background = {}
+        if task.get("chat_session") and task.get("chat_phase") == "work":
+            from hive.dialogue.view import context as chat_context
+            chat_background["conversation_background"] = chat_context(self.store, principal, task)
         return {
+            **chat_background,
             "goal": task["goal"],
             "progress": task.get("progress"),
+            **({"specialist_handoff": current_handoff(task)} if current_handoff(task) else {}),
             "progress_history": {
                 "task_id": task["id"],
                 "goal_version": task.get("goal_version", 1),
@@ -807,8 +817,8 @@ class Runtime:
             return decision
         # Host provenance describes this invocation, never whatever a later
         # finalizer happens to read. Cached legacy decisions are not backfilled.
-        from hive.artifact_proofs import INPUT_PROTOCOL, task_input_digest
         from hive.access import stable_id
+        from hive.artifact_proofs import INPUT_PROTOCOL, task_input_digest
 
         caller_task, task = task, deepcopy(task)
         input_contract = {
@@ -861,6 +871,8 @@ class Runtime:
         )
         estimate = input_estimate + provider.get("max_output_tokens", 4096)
         root_id = task.get("root_id", task["id"])
+        from hive.run_budget import quote_fields
+        cost_usage = {}
         reservation_id = uuid.uuid4().hex
         await asyncio.to_thread(
             self.store.reserve_budget,
@@ -870,6 +882,7 @@ class Runtime:
             reservation_id,
             estimate,
             time.time() + provider.get("timeout_seconds", 120) + 120,
+            **quote_fields(route),
         )
         actual = 0
         try:
@@ -890,6 +903,8 @@ class Runtime:
                 provider, self.vault.open(provider["api_key"]), system, context
             )
             actual = result.tokens
+            if route:
+                cost_usage = route.cost_usage(result)
             self.latency = time.monotonic() - started
             latency_ms = round(self.latency * 1000, 2)
             self.provider_latencies[provider["id"]] = self.latency
@@ -995,7 +1010,7 @@ class Runtime:
                     )
             raise
         finally:
-            await asyncio.to_thread(self.store.settle_budget, principal, reservation_id, actual)
+            await asyncio.to_thread(self.store.settle_budget, principal, reservation_id, actual, **cost_usage)
 
     def _retain_model_receipt(self, task, provider, reservation_id, input_receipt, receipt, status, tokens):
         """Keep an already received RPC result after its execution authority was fenced.
@@ -1130,7 +1145,10 @@ class Runtime:
                 if finding.evidence:
                     self.completion_evidence(principal, task, finding.evidence)
             update["progress"] = decision.progress.model_dump()
-        if decision.action == "tool":
+        if decision.action == "handoff":
+            from hive.specialist import handoff_changes
+            update.update(handoff_changes(self, principal, task, decision))
+        elif decision.action == "tool":
             key = hashlib.sha256(f"{task['id']}:{decision._record_id or task['step']}".encode()).hexdigest()
             await self.tools.execute(
                 principal, task, decision.tool, decision.arguments, key, decision_id=decision._record_id

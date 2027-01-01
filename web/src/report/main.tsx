@@ -24,7 +24,8 @@ function ReportReader({taskId}: {taskId: string}) {
   return <main className="report-app">
     <nav className="report-navigation" aria-label="Report navigation"><a href="/console/">← Back to Hive</a>
       <a href="report.html">All reports</a>
-      {task?.mode === 'colony' && <a href={replayUrl(task.id)}>Mission replay</a>}
+      {task && !task.parent_id && !task.execution_engine && task.chat_phase !== 'dialog' &&
+        <a href={replayUrl(task.id)}>{task.mode === 'colony' ? 'Mission replay' : 'Evaluate run'}</a>}
       {taskId && <a href={`/legacy/?task=${encodeURIComponent(taskId)}`}>Task details ↗</a>}
       <button className="report-button" onClick={()=>setReload(n=>n+1)}>Refresh report</button></nav>
     {error ? <div className="report-empty" role="alert"><h1>Report unavailable</h1><p>{error}</p></div>
@@ -44,7 +45,7 @@ function ReportLibrary() {
     fetch('/api/tasks',{credentials:'same-origin',signal:abort.signal}).then(async response=>{
       if (!response.ok) throw new Error(response.status===401 ? 'Sign in to the workspace, then refresh the report center.' : `Could not load reports (HTTP ${response.status})`);
       return response.json() as Promise<CompletedTask[]>;
-    }).then(data=>{ if (!abort.signal.aborted) setTasks(data.filter(t=>!t.parent_id && t.status==='completed').sort((a,b)=>(b.updated_at ?? '').localeCompare(a.updated_at ?? ''))); })
+    }).then(data=>{ if (!abort.signal.aborted) setTasks(data.filter(t=>!t.parent_id && t.status==='completed' && t.chat_phase!=='dialog').sort((a,b)=>(b.updated_at ?? '').localeCompare(a.updated_at ?? ''))); })
       .catch(e=>{ if (!abort.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load reports.'); });
     return ()=>abort.abort();
   },[]);
@@ -58,7 +59,7 @@ function ReportLibrary() {
       {filtered.map(task=><article className="report-library-card" key={task.id}><div><h2><a href={`report.html?task=${encodeURIComponent(task.id)}`}>{task.title}</a></h2>
         <p>{task.last_summary}</p><small>{task.updated_at ? new Date(task.updated_at).toLocaleString('en-US') : ''}</small></div>
         <div className="report-actions">
-          {task.mode === 'colony' && <a className="report-button" href={replayUrl(task.id)}>Mission replay</a>}
+          {!task.execution_engine && <a className="report-button" href={replayUrl(task.id)}>{task.mode === 'colony' ? 'Mission replay' : 'Evaluate run'}</a>}
           <a className="report-button report-primary" href={`report.html?task=${encodeURIComponent(task.id)}`}>Read report →</a>
         </div></article>)}
       {!filtered.length && <p className="report-empty">{query ? 'No matching reports.' : 'No completed tasks yet. Their reports will appear here.'}</p>}

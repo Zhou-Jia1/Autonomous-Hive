@@ -3,37 +3,16 @@
 A Hive-only deployment cannot interpret access grants from other products.
 Never project, adopt or execute such records as ordinary hive tasks.
 """
-import hashlib
-import json
 import math
+
+from hive import transaction_primitives
 from hive.store import AccessError, ConflictError, NotFoundError
+from hive.transaction_primitives import COLUMNS
 
-COLUMNS = "kind,id,tenant_id,owner_id,scope,task_id,data,version,created_at,updated_at"
-
-class ReadProjection:
-    """Keep trusted ACL/material readers from taking incidental business row locks.
-
-    The PostgreSQL adapter translates SELECT * on documents to FOR UPDATE. Summary
-    and visibility checks must instead read the same transaction without acquiring
-    historical payer or sibling locks after the sorted write-lock set.
-    """
-    def __init__(self, connection):
-        self.connection = connection
-
-    def execute(self, query, parameters=()):
-        query = query.strip()
-        if query.startswith("SELECT * FROM documents WHERE"):
-            query = query.replace("SELECT *", "SELECT " + COLUMNS, 1)
-        return self.connection.execute(query, parameters)
-
-def stable_id(*parts):
-    return hashlib.sha256(
-        json.dumps(parts, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()
-    ).hexdigest()
-
-def lock_key(store, connection, key):
-    if hasattr(store, "pool"):
-        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", (key,))
+# Compatibility exports for task proofs, decomposition and older extensions.
+ReadProjection = transaction_primitives.ReadProjection
+lock_key = transaction_primitives.lock_key
+stable_id = transaction_primitives.stable_id
 
 ROOT_FIELD = "enterprise_root_task_id"
 POINTER = "enterprise_delegation_id"

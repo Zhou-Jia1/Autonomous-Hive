@@ -11,6 +11,7 @@ import { HiveStage, Legend, StageControls } from './ui/HiveStage';
 import { Icon, type IconName } from './ui/Icon';
 import { Inspector } from './ui/Inspector';
 import { Captions, IntroCard } from './ui/Narration';
+import { HiveConversation } from './ui/chat/HiveConversation';
 import { ObjectivesPanel } from './ui/ObjectivesPanel';
 import { Deck } from './ui/Deck';
 import { Setup } from './ui/Setup';
@@ -46,6 +47,8 @@ export function App({ warning }: { warning?: string }) {
   const deckOpen = useUi((s) => s.deckOpen);
   const narrow = useMedia('(max-width: 900px)');
   const api = useHive((s) => s.connection.info?.api);
+  const revision = useAccount((s) => s.revision);
+  const signedIn = useAccount((s) => s.status === 'signed-in');
   useHotkeys();
 
   useEffect(() => {
@@ -110,6 +113,8 @@ export function App({ warning }: { warning?: string }) {
       )}
       {import.meta.env.MODE !== 'offline' && <IntroCard />}
       <Captions />
+      {(import.meta.env.MODE === 'offline' || (api !== undefined && signedIn)) &&
+        <HiveConversation key={revision} base={api ?? ''} hidden={!chrome} />}
       {selected && <Inspector />}
       {overlay === 'studio' && <Studio />}
       {overlay === 'command' && <CommandPalette />}

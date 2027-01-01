@@ -36,6 +36,7 @@ from hive.observability import install_observability_routes
 from hive.postgres import open_store
 from hive.protocol import install_protocol_routes
 from hive.provider import ModelProvider, ProviderError, api_bases
+from hive.replay_eval import ReplayCheck, evaluate
 from hive.runtime import Runtime
 from hive.store import AccessError, ConflictError, NotFoundError
 from hive.tools import BUILTINS, ToolError
@@ -163,6 +164,8 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
     install_coding_routes(app, runtime, principal)
     from hive.work_screen import install_work_screen
     install_work_screen(app, runtime, principal)
+    from hive.dialogue.api import install_chat_routes
+    install_chat_routes(app, runtime, principal)
 
     @app.get("/api/health")
     def health():
@@ -295,6 +298,21 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
             for node in store.worker_snapshots() if (node.get("node_id"), node.get("node_generation")) in live]
         return status
 
+    @app.post("/api/tasks/{task_id}/evaluate")
+    def historical_eval(task_id: str, body: ReplayCheck, user=Depends(principal)):
+        """Check recorded delivery and replay evidence. Never rerun historical operations."""
+        from hive.artifact_proofs import read_verified_artifact
+        return evaluate(store, user, task_id, body, read_verified_artifact)
+
+    @app.get("/api/tasks/{task_id}/budget")
+    def run_budget(task_id: str, user=Depends(principal)):
+        """Current hold, debit and remaining allowance for the entire root."""
+        from hive.run_budget import summary
+        with store._read_snapshot() as c:
+            task = store._get(c, "tasks", task_id, user)
+            root = store._get(c, "tasks", task["root_id"], user) if task.get("root_id") else task
+            return summary(root)
+
     @app.post("/api/tasks/{task_id}/handoff")
     def handoff(task_id: str, body: dict, user=Depends(principal)):
         from hive.placement import request_handoff
@@ -334,8 +352,8 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
 
     @app.patch("/api/tasks/{task_id}")
     def task_settings(task_id: str, body: dict, user=Depends(principal)):
-        if set(body) - {"title", "priority", "token_budget", "max_steps"}:
-            raise ValueError("Task settings support title, priority, token_budget and max_steps")
+        if set(body) - {"title", "priority", "token_budget", "cost_budget", "max_steps"}:
+            raise ValueError("Task settings support title, priority, token_budget, cost_budget and max_steps")
 
         def apply_settings(task):
             values = {key: task[key] for key in TaskCreate.model_fields if key in task}
@@ -346,7 +364,19 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
                 raise ValueError("Budget must cover consumed and reserved tokens")
             if validated.max_steps < max(task.get("step", 0), task.get("total_steps_used", 0)):
                 raise ValueError("Step budget must cover completed execution steps")
-            return {key: getattr(validated, key) for key in body}
+            if "cost_budget" in body:
+                from hive.run_budget import remaining
+                old = task.get("cost_budget")
+                new = validated.cost_budget
+                if task.get("parent_id") or task.get("execution_engine") or task["owner_id"] != user.user_id:
+                    raise AccessError("Only the native run owner may adjust its cost budget")
+                if old is None and task.get("total_steps_used", 0):
+                    raise ValueError("Prior calls have no cost meter. Start a new run to set this budget")
+                if old and (new is None or old["currency"] != new.currency):
+                    raise ValueError("An active cost ledger cannot be removed or converted")
+                if new and remaining({**task, "cost_budget": new.model_dump()}) < 0:
+                    raise ValueError("Budget must cover consumed and reserved cost")
+            return {key: value for key, value in validated.model_dump().items() if key in body}
 
         return store.mutate("tasks", task_id, user, apply_settings)
 
@@ -373,6 +403,7 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
                     grant_id=task.get("grant_id"),
                     provider_id=task.get("provider_id"),
                     token_budget=task["token_budget"],
+                    cost_budget=task.get("cost_budget"),
                 ),
                 previous_task_id=task_id,
             )

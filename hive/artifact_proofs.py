@@ -12,8 +12,7 @@ from jsonschema import validate
 from jsonschema.exceptions import SchemaError, ValidationError
 from referencing.exceptions import Unresolvable
 
-from hive.access import stable_id
-from hive.access import ReadProjection
+from hive.access import ReadProjection, stable_id
 from hive.identity import active_principal
 from hive.models import Contract
 from hive.store import AccessError, ConflictError, NotFoundError, utc_now
@@ -51,6 +50,10 @@ def task_input_digest(task):
     return stable_id({"id": task["id"], "root_id": task.get("root_id"), "parent_id": task.get("parent_id"),
         "goal_version": task.get("goal_version", 1), "policy_version": task.get("policy_version", 1),
         "parent_goal_version": task.get("parent_goal_version"), "mode": task["mode"],
+        # Preserve prior receipts byte-for-byte when no specialist took over.
+        **({"handoff": task.get("specialist_handoff"), "trail": task.get("handoff_fingerprints"),
+            "tool_scope": task.get("tool_scope")}
+           if task.get("specialist_handoff") or task.get("handoff_fingerprints") else {}),
         "is_verifier": bool(task.get("is_verifier")), "verifies_artifact": task.get("verifies_artifact"),
         "parent_goal": task.get("parent_goal"), "grant_id": task.get("grant_id"),
         "provider_id": task.get("provider_id"), "goal": task["goal"],

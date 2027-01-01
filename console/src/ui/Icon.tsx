@@ -1,5 +1,11 @@
 /* Hand-drawn 24px stroke icons (no third-party icon set). */
 const PATHS = {
+  arrowUp: 'M12 20V4M5 11l7-7 7 7',
+  history: 'M3 4v6h6M3 10a9 9 0 1 1 1.5 7M12 7v5l3.5 2',
+  clip: 'M20 11l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l9-9a3.8 3.8 0 0 1 5.4 5.4l-9.2 9.2a2 2 0 1 1-2.8-2.8L14 6.6',
+  memory: 'M12 2 4 6.5v10L12 21l8-4.5v-10L12 2ZM8 9.5l4-2.3 4 2.3v4.6l-4 2.3-4-2.3zM4 6.5l4 3M20 6.5l-4 3M12 21v-4.6',
+  stop: 'M6 6h12v12H6z',
+  talk: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 9h8M8 13h5',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',

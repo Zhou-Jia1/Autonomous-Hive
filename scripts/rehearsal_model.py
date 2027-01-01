@@ -8,8 +8,8 @@ weigh risks, and a first draft never does, so the colony has to repair it before
     uv run python scripts/rehearsal_model.py --port 8010
 
 Then, in the console's Setup -> Model: base URL http://127.0.0.1:8010/v1, any API key,
-model "rehearsal-scripted". It only answers colony turns and the connection test; any
-other request gets HTTP 400 so it can never silently stand in for a real model.
+model "rehearsal-scripted". By default it only answers colony turns and the connection test.
+Add --chat to also rehearse the exact phrase "Count 20 and 22 parcels." in Hive Chat.
 """
 
 import argparse
@@ -19,10 +19,49 @@ import random
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import StreamingResponse
 
 MODEL = "rehearsal-scripted"
 app = FastAPI(title="Hive rehearsal model (scripted)")
 DELAY = (0.6, 2.2)
+CHAT = False
+PARCELS = "Count 20 and 22 parcels."
+ANSWER = "Rehearsal result: 42 parcels (20 + 22)."
+
+
+def rehearsal_step(context):
+    verify = context.get("verification_input") or {}
+    if verify.get("goal") == PARCELS:
+        actual = verify["candidate"].get("output")
+        ok = actual == {"answer": ANSWER}
+        return {"action":"complete", "summary":"Checked the scripted parcel sum.",
+                "output":{"passed":ok,"issues":[] if ok else ["Unexpected sum"]}}
+    if context.get("goal") != PARCELS:
+        raise HTTPException(400, "Use the exact rehearsal phrase.")
+    if context.get("specialist_handoff"):
+        return {"action":"complete","summary":"Both parcel counts included.","output":{"answer":ANSWER}}
+    return {"action":"handoff","summary":"Two parcel counts are ready.",
+            "handoff":{"specialty":"Parcel totals","next_step":"Add the two counts.","tools":[]}}
+
+
+def chat_stream(body):
+    last = body["messages"][-1]["content"].split("\nCurrent request:\n")[-1]
+    if last != PARCELS:
+        raise HTTPException(400, "This scripted model only recognizes the parcel rehearsal.")
+    async def events():
+        if body.get("tools"):
+            call = {"index":0,"type":"function","id":"demo-call","function":{"name":"ask_hive","arguments":"{}"}}
+            parts, finish = [{"tool_calls":[call]}], "tool_calls"
+        else:
+            parts, finish = [{"content":text} for text in ("Rehearsal result: ", "42 parcels ", "(20 + 22).")], "stop"
+        for part in [*parts,{}]:
+            event = {"model":MODEL, "choices":[{"index":0,"delta":part,"finish_reason":None if part else finish}]}
+            yield "data: " + json.dumps(event) + "\n\n"
+            if DELAY[1]:
+                await asyncio.sleep(.23)
+        yield 'data: {"choices":[],"usage":{"prompt_tokens":80,"completion_tokens":12,"total_tokens":92}}\n\n'
+        yield "data: [DONE]\n\n"
+    return StreamingResponse(events(),media_type="text/event-stream")
 
 
 def short(text, size=90):
@@ -123,15 +162,21 @@ def models():
 async def completions(request: Request):
     body = await request.json()
     messages = body.get("messages") or []
+    if CHAT and body.get("stream") and messages:
+        return chat_stream(body)
     try:
         context = json.loads(messages[-1]["content"])
     except (IndexError, KeyError, TypeError, ValueError) as exc:
         raise HTTPException(400, "The rehearsal model expects a JSON context message") from exc
+    if not isinstance(context,dict):
+        raise HTTPException(400, "The rehearsal model expects a JSON object")
     if context.get("test") == "hive_connection":
         reply = {"action": "complete", "summary": "Connection test passed", "output": {"ok": True}}
     elif isinstance(context.get("you"), dict) and "work" in context["you"]:
         await asyncio.sleep(random.uniform(*DELAY))
         reply = move(context)
+    elif CHAT:
+        reply = rehearsal_step(context)
     else:
         raise HTTPException(400, "The rehearsal model only answers colony turns and the connection test")
     content = json.dumps(reply, ensure_ascii=False)
@@ -150,9 +195,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8010)
+    parser.add_argument("--chat", action="store_true", help="Allow the scripted parcel handoff exercise")
     parser.add_argument("--fast", action="store_true", help="Reply without the simulated thinking delay")
     args = parser.parse_args()
-    global DELAY
+    global DELAY, CHAT
+    CHAT = args.chat
     if args.fast:
         DELAY = (0.0, 0.0)
     uvicorn.run(app, host=args.host, port=args.port)

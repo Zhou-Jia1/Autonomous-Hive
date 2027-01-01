@@ -1,7 +1,7 @@
 {
   "name": "alveary-console",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Original Alveary 3D console for Autonomous Hive.",
   "type": "module",
   "license": "Apache-2.0",

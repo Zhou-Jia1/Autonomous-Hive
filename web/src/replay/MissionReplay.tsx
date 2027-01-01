@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { mergePage } from './model';
 import type { Lang, Page } from './model';
 import { ReplayShell } from './ReplayShell';
+import { Evaluation } from './Evaluation';
 
 function errorText(status: number, zh: boolean) {
   if (status === 401) return zh ? '请登录蜂巢后重新打开任务复盘。' : 'Sign in to Hive and reopen the replay.';
@@ -74,6 +75,7 @@ export function MissionReplay({ taskId, initial, language = 'zh' }: {
     {pending && !page && <div className="hr-empty" role="status">{zh ? '正在读取黑板记录…' : 'Reading the blackboard…'}</div>}
     {error !== undefined && <div role="alert" className="hr-empty">{errorText(error,zh)} <button onClick={() => void read()}>{zh ? '重试' : 'Retry'}</button></div>}
     {page && <>
+      <Evaluation key={page.snapshot} id={page.task.id} zh={zh} version={page.snapshot}/>
       {(page.skipped > 0 || page.earlier > 0 || page.next_after !== null) &&
         <div className="hr-notice" role="status">
           {!!page.earlier && <span>{zh ? '已排除旧目标或旧规则的记录' : 'Prior goal or policy excluded'} · {page.earlier}</span>}

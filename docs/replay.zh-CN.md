@@ -1,6 +1,6 @@
 # 一份提案如何被退回，又如何通过
 
-[项目首页](../README.zh-CN.md) · [English](replay.md) · [下载离线演练](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-replay.zip)
+[项目首页](../README.zh-CN.md) · [English](replay.md) · [下载离线演练](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-replay.zip)
 
 一场书展需要 600 份导览册，预算 2,000 元，48 小时内送达。第一版选了报价更低的甲。两位评审发现，甲要 72 小时才能交付。第二版改选乙，多花 180 元，换来 12 小时的余量。
 
@@ -45,7 +45,7 @@
 | --- | --- |
 | 登录后看不到任务 | 确认是任务所属账户或可读取该团队任务的成员。 |
 | 有任务，时间轴为空 | 核对任务模式、目标版本和是否已产生带凭据的黑板记录。 |
-| 旧链接跳回工作空间 | 确认前端和后端都更新到 v0.3.1，或使用 `/legacy/report.html?demo=replay&lang=zh`。 |
+| 旧链接跳回工作空间 | 确认前端和后端都更新到 v0.4.0，或使用 `/legacy/report.html?demo=replay&lang=zh`。 |
 | 运行期间没有新增步骤 | 点击「刷新复盘」开启新快照。 |
 
 使用已有开发环境可运行以下检查。生成离线文件时请选择新目录，避免覆盖已有演练。

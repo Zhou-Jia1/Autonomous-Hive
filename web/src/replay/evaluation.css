@@ -1,0 +1,12 @@
+.hr-eval { margin: 1rem 0; padding: 14px 18px; color: var(--secondary); border-radius: 10px; background: #151b21; border: 1px solid var(--hairline); }
+.hr-eval summary { cursor: pointer; color: var(--amber); font-weight: 600; }
+.hr-eval p { max-width: 82ch; margin: 12px 0; line-height: 1.5; }
+.hr-eval form,.hr-checks { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 15px 0; }
+.hr-eval label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.hr-eval input[type=text],.hr-eval button { max-width: 100%; font: inherit; padding: 8px 10px; border: 1px solid #4e5c66; border-radius: 6px; background: #0f1418; color: var(--ink); }
+.hr-eval button { background: var(--amber); border-color: transparent; color: #201300; font-weight: 650; cursor: pointer; }
+.hr-eval [data-pass=true] { color: var(--mint); }
+.hr-eval [data-pass=false],.hr-eval [role=alert] { color: var(--coral); }
+.hr-metrics { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(138px,100%),1fr)); gap: 10px; margin-top: 10px; }
+.hr-metrics b { display: block; font: 600 18px var(--mono); color: var(--ink); overflow-wrap: anywhere; margin-top: 4px; }
+.hr-metrics small { color: var(--ice); font-size: 12px; }

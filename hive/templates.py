@@ -68,6 +68,7 @@ class Templates:
             "provider_id",
             "knowledge_source_ids",
             "token_budget",
+            "cost_budget",
             "max_steps",
             "scope",
             "start_paused",

@@ -14,7 +14,14 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from hive.models import Contract, Contribution, Decision, ProviderPricing, ProviderRoutingProfile
+from hive.models import (
+    Contract,
+    Contribution,
+    Decision,
+    ProviderPricing,
+    ProviderRoutingProfile,
+    RunCostBudget,
+)
 from hive.provider import ProviderError
 from hive.store import ConflictError
 
@@ -47,6 +54,8 @@ class RoutingUpdate(Contract):
 
 
 class RoutePreview(Contract):
+    token_budget: int | None = Field(default=None, ge=100, le=100_000_000, strict=True)
+    cost_budget: RunCostBudget | None = None
     provider_id: str | None = Field(default=None, min_length=1)
     is_verifier: bool = False
     mode: Literal["hive", "colony"] = "hive"
@@ -110,6 +119,12 @@ class Route:
     latency_ms: float | None
     met_target: bool | None
     candidates: tuple = ()
+    run_budgeted: bool = False
+
+    def cost_usage(self, result):
+        if not self.run_budgeted:
+            return {}
+        return {"cost_split": _split(result.raw, result.tokens, self.provider)}
 
     def preview(self):
         return {
@@ -183,7 +198,7 @@ class ModelRouter:
                     break
                 page += limit
 
-        records = merge(stream("decisions"), stream("contributions"),
+        records = merge(stream("decisions"), stream("contributions"), stream("chat_calls"),
                         key=lambda row: (row["created_at"], row["id"]), reverse=True)
         return [{
             "record_id": row["id"], "mode": "colony" if "contribution" in row else "hive",
@@ -256,7 +271,12 @@ class ModelRouter:
         stage = "review" if review else "work"
         strategy = (review and policy.review_strategy) or policy.strategy
         cap = (review and policy.review_max_output_tokens) or policy.max_output_tokens
-        options = []
+        from hive.run_budget import affordable_output
+        # Child and verifier envelopes never own a separate spend allowance.
+        root = self.store.get("tasks", task["root_id"], principal) if task.get("root_id") else task
+        budgeted = bool(root.get("cost_budget"))
+        options, shortened = [], []
+        excluded = False
         for provider in self._available(principal, pinned):
             config = ordinary_configuration(provider)
             maximum = config.get("max_output_tokens", 4096)
@@ -267,15 +287,28 @@ class ModelRouter:
                 incoming += _schema_bytes(task.get("mode") == "colony")
             rates = (config.get("routing") or {}).get("pricing")
             price = ProviderPricing.model_validate(rates) if rates else None
-            cost = _amount(price, incoming, maximum)
+            affordable = affordable_output(root, price, incoming, maximum)
+            if affordable < 256 and (budgeted or root.get("token_budget") is not None):
+                excluded = True
+                continue
+            if affordable < maximum:
+                config = {**config, "max_output_tokens": affordable}
+                excluded = True
+            cost = _amount(price, incoming, affordable)
             if policy.max_estimated_cost is not None and (
                 price is None or price.currency != policy.currency or cost > policy.max_estimated_cost
             ):
                 continue
             ms = self._latency(principal, config, stage)
             met = None if policy.latency_target_ms is None or ms is None else ms <= policy.latency_target_ms
-            options.append(Route(config, settings["version"], strategy, "", stage, 0, incoming, price, cost, ms, met))
+            target = shortened if affordable < maximum else options
+            target.append(Route(config, settings["version"], strategy, "", stage, 0, incoming, price, cost, ms,
+                                met, run_budgeted=budgeted))
+        truncated = not options and bool(shortened)
+        options = options or shortened
         if not options:
+            if excluded and not budgeted:
+                raise ProviderError("Run token budget cannot cover input and a usable reply.", code="model_token_budget")
             raise ProviderError("Estimated model cost budget cannot be verified or would be exceeded.",
                                 code="model_cost_budget")
         if any(option.met_target for option in options):
@@ -303,6 +336,10 @@ class ModelRouter:
         candidates = tuple(sorted(
             (o.provider["id"], o.provider["version"], o.provider["max_output_tokens"]) for o in options
         ))
+        if truncated:
+            reason = "budget_output_cap"
+        elif excluded and not pinned:
+            reason = "remaining_budget"
         return replace(winner, selected_by=reason, eligible=len(options), candidates=candidates)
 
     def recheck(self, principal, route):

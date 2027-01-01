@@ -213,11 +213,20 @@ const billingPath = '/api/providers/routing/billing';
 export class HiveApi {
   constructor(private readonly base: string) {}
 
-  private async call<T>(path: string, method = 'GET', body?: unknown, options: { signal?: AbortSignal; cache?: RequestCache } = {}): Promise<T> {
+  chat<T>(path: string, method: string, body?: unknown, requestKey?: string, signal?: AbortSignal) {
+    if (this.base && (typeof location === 'undefined' || new URL(this.base, location.href).origin !== location.origin)) {
+      throw new ApiError(0, 'Hive Chat requires a same-origin connection.');
+    }
+    return this.call<T>('/api/chat' + path, method, body, {signal, requestKey});
+  }
+
+  private async call<T>(path: string, method = 'GET', body?: unknown, options: { signal?: AbortSignal; cache?: RequestCache; requestKey?: string } = {}): Promise<T> {
     const account = useAccount.getState();
     const local = !this.base || (typeof location !== 'undefined' && new URL(this.base, location.href).origin === location.origin);
     const viewer = local && !path.startsWith('/api/auth/') ? account.user?.user_id : undefined;
     const headers: Record<string, string> = {};
+    const {requestKey, ...fetchOptions} = options;
+    if (requestKey) headers['Idempotency-Key'] = requestKey;
     if (viewer) headers['X-Expected-User-Id'] = viewer;
     if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
     let res: Response;
@@ -228,7 +237,8 @@ export class HiveApi {
         headers: Object.keys(headers).length ? headers : undefined,
         cache: 'no-store',
         body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
-        ...options,
+        ...fetchOptions,
+        ...(path.startsWith('/api/chat') ? {redirect: 'error' as const} : {}),
       });
     } catch (error) {
       if (options.signal?.aborted || (error instanceof Error && error.name === 'AbortError')) throw error;
@@ -243,7 +253,8 @@ export class HiveApi {
     if (viewer) {
       if (useAccount.getState().revision !== account.revision) throw new DOMException('Workspace changed', 'AbortError');
       const code = (data as { error?: { code?: unknown } } | null)?.error?.code;
-      if (res.status === 401 || (res.status === 409 && (code === 'SESSION_CHANGED' || detail(data) === 'Your account changed. Reload the workspace.'))) {
+      if (res.status === 401 || (res.status === 409 && (code === 'SESSION_CHANGED' || detail(data) === 'Your account changed. Reload the workspace.' ||
+          detail(data) === 'The signed-in account has changed. Refresh the workspace.'))) {
         useAccount.getState().setUser(null);
       }
     }

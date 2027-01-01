@@ -7,9 +7,9 @@ export const BRAND = {
   name: 'Alveary',
   wordmark: 'ALVEARY',
   tagline: "Hive console for multi-agent clusters",
-  version: '0.3.1',
+  version: '0.4.0',
 } as const;
 
 export const OFFLINE = import.meta.env.MODE === 'offline';
-export const PROJECT = 'https://github.com/Zhou-Jia1/Autonomous-Hive';
+export const PROJECT = 'https://github.com/sionmodis/Autonomous-Hive';
 export const RELEASE = PROJECT + '/releases/tag/v' + BRAND.version;

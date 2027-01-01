@@ -491,7 +491,7 @@ class Store(DocumentQueries):
             raise ValueError("Task documents must use the parent_id field instead of task_id metadata")
         self._scope(scope)
         fields = self._fields(data)
-        billing = fields.pop("_billing_receipt", None) if kind in {"decisions", "contributions"} else None
+        billing = fields.pop("_billing_receipt", None) if kind in {"decisions", "contributions", "chat_calls"} else None
         from hive.access import admit_record
         admit_record(kind, fields)
         if task_id:
@@ -1234,7 +1234,7 @@ class Store(DocumentQueries):
         if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
             raise ValueError("Token counts must be nonnegative integers")
 
-    def reserve_budget(self, principal, root_id, grant_id, reservation_id, amount, lease_until) -> dict:
+    def reserve_budget(self, principal, root_id, grant_id, reservation_id, amount, lease_until, *, cost_quote=None) -> dict:
         """Reserve task and grant allowance together, or leave both unchanged."""
         self._tokens(amount)
         if not reservation_id or not isinstance(reservation_id, str):
@@ -1254,6 +1254,8 @@ class Store(DocumentQueries):
                     amount,
                 ):
                     raise ConflictError("Reservation id already has a different allocation")
+                if document.get("cost_quote") != cost_quote:
+                    raise ConflictError("Reservation id already has a different price quote")
                 return document
             root = self._get(connection, "tasks", root_id, principal, write=True)
             if root.get("status") in {"paused", "cancelled", "failed", "completed"}:
@@ -1263,6 +1265,8 @@ class Store(DocumentQueries):
                 "token_budget", 0
             ):
                 raise ConflictError("Task token budget exceeded")
+            from hive.run_budget import reserve
+            cost_hold, quoted = reserve(root, cost_quote, amount)
             steps_used = root.get("total_steps_used", 0)
             if root.get("max_steps") is not None and steps_used >= root["max_steps"]:
                 raise ConflictError("Task execution step budget exceeded")
@@ -1289,7 +1293,7 @@ class Store(DocumentQueries):
                 connection,
                 root,
                 principal,
-                {"tokens_reserved": reserved + amount, "total_steps_used": steps_used + 1},
+                {"tokens_reserved": reserved + amount, "total_steps_used": steps_used + 1, **cost_hold},
             )
             return self._create(
                 connection,
@@ -1301,6 +1305,7 @@ class Store(DocumentQueries):
                     "grant_id": grant_id,
                     "lease_until": lease_until,
                     "budget_day": day,
+                    **quoted,
                 },
                 principal,
                 "private",
@@ -1308,7 +1313,7 @@ class Store(DocumentQueries):
                 document_id=reservation_id,
             )
 
-    def settle_budget(self, principal, reservation_id, actual_tokens, *, receipt=None) -> dict:
+    def settle_budget(self, principal, reservation_id, actual_tokens, *, receipt=None, cost_split=None) -> dict:
         """Idempotent reconciliation; expired reservations are charged their full estimate."""
         self._tokens(actual_tokens)
         metadata = dict(receipt or {})
@@ -1348,15 +1353,18 @@ class Store(DocumentQueries):
             if reservation["status"] != "reserved":
                 raise ConflictError("Reservation cannot be settled in its current state")
             amount = reservation["amount"]
-            if reservation["lease_until"] <= time.time():
+            expired = reservation["lease_until"] <= time.time()
+            if expired:
                 actual_tokens = max(actual_tokens, amount)
             # Accounting must still reconcile after a task/grant has been deleted.
             root_row = connection.execute(
                 "SELECT * FROM documents WHERE kind='tasks' AND id=? AND tenant_id=?",
                 (reservation["root_id"], principal.tenant_id),
             ).fetchone()
-            if root_row:
-                root = self._document(root_row)
+            from hive.run_budget import settle
+            root = self._document(root_row) if root_row else None
+            cost_changes, cost_receipt = settle(root, reservation, actual_tokens, cost_split, expired)
+            if root is not None:
                 self._update(
                     connection,
                     root,
@@ -1364,6 +1372,7 @@ class Store(DocumentQueries):
                     {
                         "tokens_reserved": max(0, root.get("tokens_reserved", 0) - amount),
                         "tokens_used": root.get("tokens_used", 0) + actual_tokens,
+                        **cost_changes,
                     },
                 )
             if reservation["grant_id"]:
@@ -1387,6 +1396,6 @@ class Store(DocumentQueries):
                 connection,
                 reservation,
                 principal,
-                {**metadata, "status": "settled", "actual_tokens": actual_tokens, "settled_at": utc_now(),
+                {**metadata, **cost_receipt, "status": "settled", "actual_tokens": actual_tokens, "settled_at": utc_now(),
                  **({"charged_tokens": actual_tokens} if metadata or reservation.get("provider_id") else {})},
             )

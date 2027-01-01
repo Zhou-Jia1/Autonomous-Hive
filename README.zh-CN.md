@@ -3,27 +3,40 @@
 <p align="center"><strong>给蜂巢一个目标，看工蜂如何分工、拿出证据、互相质疑，最后交付一份报告。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-replay.zip"><b>下载任务复盘</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/Zhou-Jia1/Autonomous-Hive/releases/tag/v0.3.1"><b>完整版 v0.3.1</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-replay.zip"><b>下载任务复盘</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/sionmodis/Autonomous-Hive/releases/tag/v0.4.0"><b>完整版 v0.4.0</b></a> &nbsp;·&nbsp;
   <a href="README.md"><b>English</b></a><br>
   <a href="docs/tour.zh-CN.md"><b>24 张界面实拍</b></a> &nbsp;·&nbsp;
-  <a href="docs/features.zh-CN.md"><b>42 项功能</b></a> &nbsp;·&nbsp;
+  <a href="docs/features.zh-CN.md"><b>50 项功能</b></a> &nbsp;·&nbsp;
   <a href="#快速启动"><b>快速启动</b></a>
 </p>
 
-**v0.3.1 英文版**　控制台、工作空间、工作大屏和报告默认使用英文。离线演示首页、复盘和图解保留中文切换。输入的中文任务和文件名会保持原样。
+**v0.4.0 英文版**　控制台、工作空间、工作大屏和报告默认使用英文。离线演示首页、复盘和图解保留中文切换。输入的中文任务和文件名会保持原样。
 
 <a href="docs/images/en/live-return.jpg"><img src="docs/images/en/live-return.jpg" width="100%" alt="三维控制台中，工蜂正在评审社区出行提案"></a>
 
 <p align="center"><sub>Alveary 三维控制台 · 画面来自本机演练，脚本提供模型回答，调度、文件操作和评审由蜂巢后端执行。</sub></p>
 
-- **试一试工蜂协作**　[下载离线演示](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-offline-demo.zip)，解压后打开 `Hive-demo.html`，点击 Try the demo 后，选中 Guard 查看分工与投票。浏览器模拟无需安装、登录或密钥。
-- **看大图、查功能**　[下载 v0.3.1 离线图解](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-visual-guide.zip)，解压后打开 `Hive-guide.html`。24 张原图和 42 项功能可离线浏览、搜索，支持中英切换。
+- **试一试工蜂协作**　[下载离线演示](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-offline-demo.zip)，解压后打开 `Hive-demo.html`，点击 Try the demo 后，选中 Guard 查看分工与投票。浏览器模拟无需安装、登录或密钥。
+- **看大图、查功能**　[下载 v0.4.0 离线图解](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-visual-guide.zip)，解压后打开 `Hive-guide.html`。24 张原图和 50 项功能可离线浏览、搜索，支持中英切换。
 - **处理自己的任务**　按 [快速启动](#快速启动) 运行完整版，配置模型和工具。蜂群任务可从任务卡、任务详情或报告中心打开复盘。
+
+## 直接和蜂巢对话
+
+在大屏底部输入问题。**Direct** 直接回答，**Auto** 判断是否交给工蜂，**Swarm** 启动混合任务。通过黑板继续工作，保留原任务和预算。打开 **Memory** 管理跨会话偏好。
+
+| 你可以尝试 | 查看实现 |
+| --- | --- |
+| 在本机发起一次专业交接，观察工蜂接力和独立复核 | [免密钥演练](docs/hive-chat.zh-CN.md) |
+| 为一条消息限制 Token 和预计费用 | [预留、结算和路由](hive/run_budget.py) |
+| 在发布前自动检查证据、答案和 Token 增长 | [批量复评](scripts/evaluate_runs.py) |
+| 只在需要时接入业务查询 | [独立履约 MCP 示例](integrations/fulfillment/README.md) |
+
+离线演示只在浏览器模拟。持续记忆和真实调度需要运行本机后端。费用以配置价格估算，仍须通过供应商账单核对。
 
 ## 一份省下 180 元的提案，为什么被退回？
 
-[下载复盘演练](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-replay.zip)，解压打开 `Hive-replay.html`，点右上角「中文」。在第 9 步查看两个反对理由，点「查看修订版」对比方案，再到第 13 步保存复盘卡。全程无需账号、密钥或网络。[查看 13 步操作指南](docs/replay.zh-CN.md)
+[下载复盘演练](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-replay.zip)，解压打开 `Hive-replay.html`，点右上角「中文」。在第 9 步查看两个反对理由，点「查看修订版」对比方案，再到第 13 步保存复盘卡。全程无需账号、密钥或网络。[查看 13 步操作指南](docs/replay.zh-CN.md)
 
 <a href="docs/replay.zh-CN.md"><img src="docs/images/replay-zh.png" width="100%" alt="书展印刷任务的复盘卡。7 只工蜂参与，第二版解决了第一版遗漏的交期问题。"></a>
 
@@ -112,7 +125,7 @@
 
 ## 快速启动
 
-[下载含界面完整版](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-with-ui.zip) · [下载源码](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-source.zip) · [核对下载文件](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/SHA256SUMS)
+[下载含界面完整版](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-with-ui.zip) · [下载源码](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-source.zip) · [核对下载文件](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/SHA256SUMS)
 
 准备 **Python 3.11+**，推荐 3.12。完整版已包含构建好的界面。从源码或 Git 克隆启动还需要 **Node.js 22.14+** 和 npm。首次安装需要下载依赖，已安装 uv 时启动器按锁文件同步。
 
@@ -144,14 +157,14 @@ flowchart LR
 
 工蜂通过黑板共享结构化成果。控制台按当前身份显示操作、证据和评审意见，不展示工蜂的私有推理过程。经验卡按可见范围和适用条件检索，不更新模型权重。
 
-[运行原理与排查](docs/runtime.zh-CN.md) · [蜂群设计](docs/COLONY.md) · [功能与源码索引](docs/features.zh-CN.md) · [可选检索服务](docs/local-search-stack.zh-CN.md) · [贡献指南](CONTRIBUTING.zh-CN.md) · [反馈问题](https://github.com/Zhou-Jia1/Autonomous-Hive/issues)
+[运行原理与排查](docs/runtime.zh-CN.md) · [蜂群设计](docs/COLONY.md) · [功能与源码索引](docs/features.zh-CN.md) · [可选检索服务](docs/local-search-stack.zh-CN.md) · [贡献指南](CONTRIBUTING.zh-CN.md) · [反馈问题](https://github.com/sionmodis/Autonomous-Hive/issues)
 
 <details>
 <summary><b>源码核验、发行范围与许可证</b></summary>
 
 开源内容包括原版 Python 运行时、Alveary 控制台和工作空间。企业业务套件、独立安全测试与助理产品、内部部署资料、运行数据库和凭据均不随包发布。可选服务需要单独部署。
 
-首次安装前，从 Git 克隆的目录运行 `python scripts/verify_release.py` 和 `git status --short`。从全新解压的原版 ZIP 运行 `python scripts/verify_release.py --strict`。`SOURCE_MAP.json` 记录来源类别，`SHA256SUMS` 记录文件摘要。各压缩包的摘要见 [发布清单](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/SHA256SUMS)。
+首次安装前，从 Git 克隆的目录运行 `python scripts/verify_release.py` 和 `git status --short`。从全新解压的原版 ZIP 运行 `python scripts/verify_release.py --strict`。`SOURCE_MAP.json` 记录来源类别，`SHA256SUMS` 记录文件摘要。各压缩包的摘要见 [发布清单](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/SHA256SUMS)。
 
 原创部分采用 [Apache-2.0](LICENSE)。请同时阅读 [NOTICE](NOTICE)、[第三方声明](THIRD_PARTY.zh-CN.md) 和 [安全说明](SECURITY.zh-CN.md)。Swarm 集成保留其 [MIT 许可证](integrations/swarm/LICENSE)。
 

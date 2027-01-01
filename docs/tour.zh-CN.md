@@ -1,6 +1,6 @@
 # 从一条目标到一份报告
 
-[项目首页](../README.zh-CN.md) · [English](tour.md) · [功能索引](features.zh-CN.md) · [本地演练](rehearsal.zh-CN.md) · [下载离线图解](https://github.com/Zhou-Jia1/Autonomous-Hive/releases/download/v0.3.1/Hive-visual-guide.zip)
+[项目首页](../README.zh-CN.md) · [English](tour.md) · [功能索引](features.zh-CN.md) · [本地演练](rehearsal.zh-CN.md) · [下载离线图解](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-visual-guide.zip)
 
 以下 24 张图片来自英文版。前两张展示浏览器模拟。其余为本机演练环境，使用合成数据和脚本回复。界面上的耗时与用量仅供演示。点击图片可查看原图。
 

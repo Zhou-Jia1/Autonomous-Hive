@@ -41,6 +41,7 @@ from jsonschema import ValidationError
 from jsonschema import validate as validate_schema
 from pydantic import ValidationError as ContractError
 
+from hive import swarm_publication as publication
 from hive.colony import CASTES, Colony, available, specialization, vote_weight
 from hive.comb import (
     CANDIDATE,
@@ -56,7 +57,6 @@ from hive.comb import (
     strength,
     verdict,
 )
-from hive import swarm_publication as publication
 from hive.models import Contribution
 from hive.provider import ProviderError
 from hive.store import AccessError, ConflictError, NotFoundError
@@ -771,6 +771,8 @@ class ColonyEngine:
             len(system.encode()) + len(json.dumps(context, ensure_ascii=False).encode()) + 512
         )
         estimate += provider.get("max_output_tokens", 4096)
+        from hive.run_budget import quote_fields
+        cost_usage = {}
         reservation_id = uuid.uuid4().hex
         await asyncio.to_thread(
             self.store.reserve_budget,
@@ -780,6 +782,7 @@ class ColonyEngine:
             reservation_id,
             estimate,
             time.time() + provider.get("timeout_seconds", 120) + 120,
+            **quote_fields(route),
         )
         actual = 0
         try:
@@ -791,6 +794,8 @@ class ColonyEngine:
                 provider, self.runtime.vault.open(provider["api_key"]), system, context, Contribution
             )
             actual = result.tokens
+            if route:
+                cost_usage = route.cost_usage(result)
             latency = time.monotonic() - started
             self.runtime.latency = latency
             self.runtime.provider_latencies[provider["id"]] = latency
@@ -834,7 +839,7 @@ class ColonyEngine:
                 actual = error.billable_tokens
             raise
         finally:
-            await asyncio.to_thread(self.store.settle_budget, principal, reservation_id, actual)
+            await asyncio.to_thread(self.store.settle_budget, principal, reservation_id, actual, **cost_usage)
 
     # ------------------------------------------------------------------
     # Applying a contribution to the comb

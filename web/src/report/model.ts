@@ -13,6 +13,9 @@ export interface ReportArtifact {
 
 export interface ReportTask {
   id: string;
+  parent_id?: string | null;
+  chat_phase?: string;
+  execution_engine?: string;
   title: string;
   mode?: string;
   status: string;

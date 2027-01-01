@@ -99,6 +99,23 @@ export function TaskList({
   );
 }
 
+function SpendLimit({task}: {task?: Entity}) {
+  const budget = task?.cost_budget;
+  if (task?.parent_id || task?.execution_engine || (!budget && task?.total_steps_used)) return null;
+  return <div className="form-grid">
+    <label>Run spend limit
+      <input name="run_amount" type="text" inputMode="decimal" maxLength={28} required={!!budget}
+        pattern="(?:0|[1-9][0-9]{0,11})(?:[.][0-9]{1,15})?" defaultValue={budget?.amount ?? ''} placeholder="Optional"/>
+      <span className="field-hint">{budget ? 'Used ' + (task?.cost_used ?? '0') + ', held ' + (task?.cost_reserved ?? '0') + '.' :
+        'Covers all workers and reviews at configured prices.'}</span>
+    </label>
+    <label>Currency
+      <input name="run_currency" maxLength={3} pattern="[A-Za-z]{3}" required readOnly={!!budget} defaultValue={budget?.currency ?? 'USD'}/>
+      <span className="field-hint">Unpriced models and other currencies are excluded when a limit is set.</span>
+    </label>
+  </div>;
+}
+
 export function CreateTask({
   close,
   done,
@@ -143,10 +160,11 @@ export function CreateTask({
     event.preventDefault();
     setBusy(true);
     setError("");
-    const form = Object.fromEntries(new FormData(event.currentTarget));
+    const {run_amount, run_currency, ...form} = Object.fromEntries(new FormData(event.currentTarget));
     const body = {
       ...form,
       mode,
+      ...(run_amount ? {cost_budget:{amount:String(run_amount), currency:String(run_currency).toUpperCase()}} : {}),
       token_budget: form.token_budget === "" ? null : Number(form.token_budget),
       max_steps: Number(form.max_steps),
       acceptance: String(form.acceptance).split("\n").filter(Boolean),
@@ -284,6 +302,7 @@ export function CreateTask({
             />
           </label>
         </div>
+        <SpendLimit/>
         <TaskInputs
           files={files}
           setFiles={setFiles}
@@ -493,7 +512,8 @@ export function TaskDetail({
           <p>{task.goal}</p>
         </div>
         <div className="button-group">
-          {task.mode === "colony" && <a className="secondary" href={reportUrl() + "?replay=" + encodeURIComponent(id)} target="_blank" rel="noopener"><Play size={16}/>Mission replay</a>}
+          {!task.parent_id && !task.execution_engine && task.chat_phase !== 'dialog' &&
+            <a className="secondary" href={reportUrl() + "?replay=" + encodeURIComponent(id)} target="_blank" rel="noopener"><Play size={16}/>{task.mode === "colony" ? 'Mission replay' : 'Evaluate run'}</a>}
           {task.artifacts?.length > 0 && <a className="primary" href={reportUrl(id)} target="_blank" rel="noopener"><FileCheck2 size={16}/>View report</a>}
           <button
             className="secondary"
@@ -895,6 +915,8 @@ function TaskSettings({
     const form = Object.fromEntries(new FormData(event.currentTarget));
     const body = {
       priority: Number(form.priority),
+      ...(form.run_amount && String(form.run_amount) !== task.cost_budget?.amount ?
+        {cost_budget:{amount:String(form.run_amount),currency:String(form.run_currency).toUpperCase()}} : {}),
       token_budget: form.token_budget === "" ? null : Number(form.token_budget),
       max_steps: Number(form.max_steps),
     };
@@ -946,6 +968,7 @@ function TaskSettings({
             {minimumTokens.toLocaleString("en-US")}.
           </span>
         </label>
+        <SpendLimit task={task}/>
         <label>
           Model call budget
           <input

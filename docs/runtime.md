@@ -4,6 +4,32 @@
 
 Start a [local rehearsal](rehearsal.md), then open the console, work screen and report center in the same browser. They share a session and task records. The console shows individual decisions, the work screen shows progress across goals, and the report center keeps the results.
 
+## What happens after a message
+
+```mermaid
+flowchart TD
+  U[Message Hive] --> C[Private chat]
+  C -->|Direct or Auto answer| A[Reply in the same thread]
+  C -->|Swarm or Auto handoff| R[Hybrid root task]
+  R --> B[(Shared task state)]
+  B -->|Claim a lease| W[Worker]
+  W -->|Independent subproblems| S[Child tasks]
+  S -->|Verified outputs| B
+  W -->|Change of specialty| H[Scoped handoff]
+  H -->|Release lease| B
+  W -->|Evidence and candidate| V[Independent verification]
+  V -->|Revision| B
+  V -->|Verified result| A
+  W -.->|Optional scoped tool| M[External MCP service]
+  M -.->|Receipt| B
+```
+
+**Choosing a route.** [Chat](hive-chat.md) can answer a question without constructing a task tree. The worker handling a hybrid task can decide to [split work](../hive/decomposition.py) or [hand off the current task](../hive/specialist.py). A split creates independent child records. A handoff keeps the current task ID, publishes a summary, evidence references, the next specialty and a narrower or equal set of tools, then releases its lease. An eligible worker can take over without waiting for a planning round. The store still serializes claims, enforces grants and rejects stale leases. A fixed workflow step retains its declared dependencies.
+
+**Charging a run.** For each model dispatch the [router](../hive/model_routing.py) checks eligible models and the [ledger](../hive/run_budget.py) reserves a share of the root's available allowance. Work, children and reviews draw from the same balance. A paused run needs a valid budget before a new charge. To check an outcome later, [evaluate the stored run](hive-chat.md#limit-spend-and-evaluate-a-release). This reads evidence without executing a tool again.
+
+**Adding a business tool.** The [shipment example](../integrations/fulfillment/README.md) runs in its own process. The default installation needs no business server, finance database or shipment data. The [boundary test](../tests/test_runtime_boundary.py) covers independent startup, discovery, an actual MCP receipt and disabling the connection. External services own their business rules and transaction guarantees.
+
 ## Choose an execution mode
 
 | Entry point and mode | Who chooses what happens next? | Where to look |
@@ -13,14 +39,14 @@ Start a [local rehearsal](rehearsal.md), then open the console, work screen and 
 | Workspace · `orchestrated` | A plan fixes steps and dependencies. Each step runs when ready, within the defined workflow. | Workflow and step status |
 | Workspace · `hybrid` | A dependency plan leaves room for local decisions within steps. | Task tree, plan and artifacts |
 
-`POST /api/tasks` defaults to `hybrid`. Alveary submits text goals as `colony`. When the task state allows it, the other three modes can switch at turn boundaries. A colony maintains its own roster, contributions and consensus history. Switching a conventional task cannot create that history retroactively.
+`POST /api/tasks` defaults to `hybrid`. The Alveary goal command submits text goals as `colony`. Message Hive uses the conversation routes above. When the task state allows it, the other three modes can switch at turn boundaries. A colony maintains its own roster, contributions and consensus history. Switching a conventional task cannot create that history retroactively.
 
 ## Follow a colony mission
 
 1. **Accept the goal.** The [API](../hive/api.py) and [console protocol](../hive/protocol.py) resolve the current team, model and tool grants. A task ID and goal version identify the work in progress. Results from a previous goal version cannot decide the outcome of a revised goal.
 2. **Claim work.** The [engine](../hive/swarm.py) reads the [blackboard](../hive/comb.py) to find work such as decomposition, investigation, proposal, review or revision. The [roster](../hive/colony.py) tracks response thresholds, reputation and availability. An eligible idle worker takes a time-limited lease. The execution resources are released when the turn ends.
 3. **Record evidence.** A worker uses the context it can see and the tools it can access. The [tool layer](../hive/tools.py) records actions, summaries and receipts. Task files stay in the workspace. Use evidence references to check the originals. Keep private workspaces and raw receipts out of the public repository.
-4. **Review a version.** The author cannot count toward approval. Repeated support from the same reviewer counts once. The default is two supporters, or three with acceptance criteria. An explicit `quorum` changes the base threshold. At 80% of the step budget the algorithm reduces thresholds greater than one by one. Objections, coverage and evidence still matter.
+4. **Review a version.** The author cannot count toward approval. Repeated support from the same reviewer counts once. The default is two supporters, or three with acceptance criteria. An explicit `quorum` changes the base threshold. At candidate creation, reaching 80% of the step budget lowers a threshold greater than one by one vote. The recorded threshold for an existing candidate stays fixed as more steps run. Objections, coverage and evidence still matter.
 5. **Close the round.** [Publication](../hive/swarm_publication.py) checks the contribution, task generation and current proposal again. If the round has already closed before inference, the worker is released without calling the model. If it closes during inference, a valid late contribution can become `superseded`. Usage remains on record and the vote is excluded. On a sealed goal, a late call leaves only a `recorded` receipt. Its result cannot change the delivery, votes or learning thresholds. Invalid leases and access violations are rejected. After [artifact verification](../hive/artifact_proofs.py), the result is available in Reports.
 6. **Reuse a method.** [Experience](../hive/experience.py) extracts reusable methods from outcomes with provenance and filters them by visibility, applicability and feedback. For ordinary tasks the [GeneCompiler](../hive/genetics.py) combines the goal, permitted actions and relevant experience. Experience cards do not change model weights or publish another user's private work.
 
