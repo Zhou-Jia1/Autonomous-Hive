@@ -117,14 +117,23 @@ def release(directory, capabilities):
 
 def require_old_refused_new_accepted(store, tmp_path):
     old = release(tmp_path, N7_CAPABILITIES)
-    new = release(tmp_path, N7_CAPABILITIES | {CAPABILITY, gate.PROPOSAL_RUNTIME_CAPABILITY,
-        gate.PROPOSAL_HANDOVER_CAPABILITY, gate.PROPOSAL_MEMORY_CAPABILITY})
+    # Bootstrapping the application also creates work items, work views and
+    # workforce tables. Even empty tables require their format capability.
+    # Compare the shipped declaration with an otherwise identical runtime
+    # that lacks only the bridge, independently of the older N7 baseline.
+    current = json.loads((Path(gate.__file__).parents[1] / "hive/runtime_contract.json").read_bytes())
+    capabilities = set(current["capabilities"])
+    assert CAPABILITY in capabilities
+    missing_bridge = release(tmp_path / "without-bridge", capabilities - {CAPABILITY})
+    new = release(tmp_path, capabilities)
     before = snapshot(store)
     sqlite_file = Path(store.data_dir) / "hive.db"
     sqlite_before = (hashlib.sha256(sqlite_file.read_bytes()).hexdigest()
                      if not getattr(store, "database_url", None) else None)
     with pytest.raises(ValueError, match=CAPABILITY):
         gate.check_compatibility(old, store.data_dir, getattr(store, "database_url", None))
+    with pytest.raises(ValueError, match=CAPABILITY):
+        gate.check_compatibility(missing_bridge, store.data_dir, getattr(store, "database_url", None))
     result = gate.check_compatibility(new, store.data_dir, getattr(store, "database_url", None))
     assert CAPABILITY in result["required_capabilities"] and result["compatible"]
     assert snapshot(store) == before
