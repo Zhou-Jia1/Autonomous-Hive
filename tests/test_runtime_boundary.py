@@ -1,8 +1,7 @@
-"""Verify the public runtime without a domain, then mount an optional real MCP endpoint."""
+"""Verify the integrated runtime, then mount an optional real MCP endpoint."""
 
 import json
 import socket
-import sys
 import threading
 import time
 
@@ -13,26 +12,15 @@ from test_mcp import setup_mcp
 from hive.api import create_app
 
 
-def test_default_app_starts_without_any_domain_service(tmp_path):
+def test_full_app_can_boot_without_out_of_process_business_services(tmp_path):
     app = create_app(tmp_path, run_workers=False)
     routes = app.openapi()["paths"]
-    assert "/api/tasks" in routes and "/api/chat/sessions" in routes
-    assert "/api/tasks/{task_id}/evaluate" in routes
-    assert "/api/tasks/{task_id}/budget" in routes
-    assert not any(p.startswith(("/api/enterprise", "/api/security/", "/api/assistant")) for p in routes)
-    # The three pre-existing read-only console endpoints retain their v1 URLs.
-    readers = {p for p in routes if p.startswith("/api/platform/")}
-    assert readers == {
-        "/api/platform/v1/work-screen" + suffix
-        for suffix in ("", "/tasks/{identifier}", "/artifacts/{identifier}")
-    }
+    assert {"/api/tasks", "/api/chat/sessions", "/api/tasks/{task_id}/evaluate",
+            "/api/tasks/{task_id}/budget", "/api/platform/v1/org", "/api/enterprise/catalog",
+            "/api/platform/v1/security/projects", "/api/platform/v1/ai/workspace"} <= routes.keys()
+    readers = {"/api/platform/v1/work-screen" + suffix
+               for suffix in ("", "/tasks/{identifier}", "/artifacts/{identifier}")}
     assert all(set(routes[p]) == {"get"} for p in readers)
-    assert not any(
-        module.startswith(
-            ("hive.enterprise", "hive.platform_v1", "hive.security_workbench", "hive.assistant")
-        )
-        for module in sys.modules
-    )
 
 
 @pytest.fixture

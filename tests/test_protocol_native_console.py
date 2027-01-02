@@ -11,7 +11,6 @@ import pytest
 from hive.api import create_app
 from hive.models import TaskCreate
 from hive.protocol import HiveSession
-from hive.store import AccessError
 
 
 @pytest.fixture
@@ -52,13 +51,25 @@ def test_empty_snapshot_and_poll_never_create_colony_or_write(case):
     assert app.state.store.system_query("colonies", owner.tenant_id) == []
 
 
-def test_native_coding_and_hive_have_real_assignees_and_stable_short_ids(case):
+def test_three_native_engines_and_hive_have_real_assignees_and_stable_short_ids(case):
+    from hive.platform_v1.identity import IdentityService
     app, actor, session = case
     store, runtime = app.state.store, app.state.runtime
-    grant = store.create("grants", {"name": "Local fixture", "tools": ["coding.run", "files.read"],
+    grant = store.create("grants", {"name": "Local fixture", "tools": ["security.*", "coding.run", "files.read"],
                                      "domains": []}, actor)
     provider = store.create("providers", {"name": "Never called", "model": "fixture",
         "base_url": "http://127.0.0.1:1", "api_key": runtime.vault.seal("fixture-secret")}, actor)
+    security = runtime.security_workbench
+    assignment = IdentityService(store._security_platform_repository).bootstrap(
+        actor, {"company_name": "Native fixture"})["assignment"]
+    project = security.create_project(actor, {"name": "Native", "environment": "lab", "grant_id": grant["id"],
+                                              "assignment_id": assignment["id"]}, "native-project")
+    run = security.create_run(actor, project["id"], {}, "native-run")
+    assistant = runtime.assistant
+    profile = assistant.create_assistant(actor, {"name": "Native", "instructions": "Evidence", "provider_id": provider["id"],
+                                                  "grant_id": grant["id"]})
+    conversation = assistant.create_session(actor, {"assistant_id": profile["id"]})
+    turn = assistant.submit_turn(actor, conversation["id"], {"content": "Native task"}, "native-turn")
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, "w") as z:
         z.writestr("README.md", "Native source")
@@ -66,13 +77,13 @@ def test_native_coding_and_hive_have_real_assignees_and_stable_short_ids(case):
     source = coding.upload(actor, archive.getvalue(), "source.zip", grant["id"])
     coding_run = coding.create(actor, {"repository_id": source["id"], "goal": "Native coding",
                                       "grant_id": grant["id"], "provider_id": provider["id"]}, "native-coding")
-    roots = [store.get("tasks", coding_run["task_id"], actor)]
+    roots = [store.get("tasks", identifier, actor) for identifier in (run["task_id"], turn["task_id"], coding_run["task_id"])]
     roots.append(task(case))
     before = fingerprint(app.state.store)
     snapshot = session.snapshot()
     agents = native_agents(snapshot)
     assert set(agents) == {row["id"] for row in roots}
-    assert {row["sourceEngine"] for row in agents.values()} == {"coding", "hive"}
+    assert {row["sourceEngine"] for row in agents.values()} == {"security", "assistant", "coding", "hive"}
     for projected in snapshot["data"]["tasks"]:
         agent = agents[projected["id"]]
         assert agent["taskId"] == agent["sourceTaskId"] == projected["id"]
@@ -119,18 +130,17 @@ def test_actual_status_and_expired_lease_are_not_invented_activity(case, status,
 
 def test_placeholders_stale_generations_and_descendants_are_absent(case):
     _app, _actor, session = case
-    with pytest.raises(AccessError):
-        task(case, "Attachment", execution_engine="assistant_workspace")
-    root = task(case, goal_version=3)
-    stale = task(case, "Old generation", parent_id=root["id"], root_id=root["id"], parent_goal_version=1)
+    placeholder = task(case, "Attachment", execution_engine="assistant_workspace")
+    root = task(case, security_generation=2, goal_version=3)
+    stale = task(case, "Old generation", parent_id=root["id"], root_id=root["id"], security_generation=1)
     old_child = task(case, "Old goal", parent_id=root["id"], root_id=root["id"],
-                     parent_goal_version=2)
-    descendant = task(case, "Old child descendant", parent_id=old_child["id"], root_id=root["id"])
+                     security_generation=2, parent_goal_version=2)
+    descendant = task(case, "Old child descendant", parent_id=old_child["id"], root_id=root["id"], security_generation=2)
     current = task(case, "Current", parent_id=root["id"], root_id=root["id"],
-                   parent_goal_version=3)
+                   security_generation=2, parent_goal_version=3)
     wire = json.dumps(session.snapshot())
     assert current["id"] in wire
-    assert all(row["id"] not in wire for row in (stale, old_child, descendant))
+    assert all(row["id"] not in wire for row in (placeholder, stale, old_child, descendant))
 
 
 def test_delta_updates_native_status_and_removes_revoked_child_with_readable_root(case):

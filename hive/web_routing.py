@@ -16,7 +16,7 @@ from hive.web import SearchUnavailable, WebResearch, now
 
 def public_url(value):
     if not isinstance(value, str) or len(value) > 2048:
-        raise ValueError("Search results contain no valid public URL.")
+        raise ValueError("检索结果没有有效的公开网址。")
     parsed = urlsplit(value)
     if (
         parsed.scheme not in {"http", "https"}
@@ -26,7 +26,7 @@ def public_url(value):
         or parsed.hostname.lower() == "localhost"
         or parsed.hostname.lower().endswith((".localhost", ".local", ".internal"))
     ):
-        raise ValueError("Search requires a public HTTP(S) URL without credentials.")
+        raise ValueError("检索仅接受不带账号密码的公网 HTTP(S) 地址。")
     _ = parsed.port
     try:
         address = ipaddress.ip_address(parsed.hostname)
@@ -34,7 +34,7 @@ def public_url(value):
         pass
     else:
         if not address.is_global:
-            raise ValueError("Public search cannot read private network addresses.")
+            raise ValueError("公开检索不能读取内网地址。")
     return parsed
 
 
@@ -58,7 +58,7 @@ def canonical_url(value):
 
 def search_result(data, arguments):
     if not isinstance(data, dict) or data.get("ok") is False or not isinstance(data.get("results"), list):
-        raise ValueError("The search provider returned an invalid results list.")
+        raise ValueError("搜索服务未返回符合契约的 results 列表。")
     results, seen = [], set()
     topical_query = re.sub(r"site:\S+", "", arguments["query"], flags=re.IGNORECASE)
     features = set(re.findall(r"[\u4e00-\u9fff]|[a-z0-9]{2,}", topical_query.casefold())) - {
@@ -112,7 +112,7 @@ def search_result(data, arguments):
         if len(results) >= arguments.get("max_results", 5):
             break
     if not results:
-        raise ValueError("The search provider returned no valid results in the domain scope.")
+        raise ValueError("搜索服务没有返回满足域名范围的有效结果。")
     return {
         "query": arguments["query"],
         "engine": str(data.get("engine", "mcp"))[:150],
@@ -139,11 +139,11 @@ def compact_attempts(attempts):
 
 def page_result(data, arguments):
     if not isinstance(data, dict) or data.get("ok") is False:
-        raise ValueError("The reading service returned no structured content.")
+        raise ValueError("阅读服务没有返回结构化正文。")
     public_url(data.get("url"))
     text = data.get("content")
     if not isinstance(text, str) or not text.strip() or len(text) > 200000:
-        raise ValueError("The extracted content is empty or exceeds 200,000 characters.")
+        raise ValueError("阅读服务正文为空或超出 200000 字符。")
     offset, limit = arguments.get("offset", 0), arguments.get("limit", 8000)
     return {
         "url": data["url"],
@@ -192,7 +192,7 @@ class WebRouter:
             not arguments["query"].strip()
             or any(not re.fullmatch(r"[a-zA-Z0-9.-]+", domain) for domain in arguments.get("domains", []))
         ):
-            raise ValueError("Enter a search query and use a bare domain for any domain filter.")
+            raise ValueError("搜索词不能为空；域名筛选须为纯域名。")
         candidates = self.candidates(principal, task, grant, role)
         if role == "read" and candidates:
             parsed = public_url(arguments["url"])

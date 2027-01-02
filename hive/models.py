@@ -102,7 +102,7 @@ class GrantCreate(Contract):
     def domain_syntax(cls, values):
         domains = [value.strip().lower() for value in values if value.strip()]
         if any(value in {"所有", "所有的", "全部", "all"} for value in domains):
-            raise ValueError("Enter a hostname. Use * for any public domain. Words such as \"all\" are not wildcards.")
+            raise ValueError("域名请填写具体主机名；* 表示任意公网域名，‘所有的’不是有效通配符。")
         return domains
 
 
@@ -124,7 +124,7 @@ class ProviderRoutingProfile(Contract):
     @model_validator(mode="after")
     def validate_protocol(self):
         if self.api_format == "anthropic" and self.reasoning_effort in {"minimal", "xhigh"}:
-            raise ValueError("This protocol supports low, medium or high reasoning effort.")
+            raise ValueError("此协议只支持 low、medium 或 high 推理强度。")
         return self
 
 
@@ -162,7 +162,7 @@ class MCPRetrieval(Contract):
     @model_validator(mode="after")
     def mapped_tool(self):
         if not self.search_tool and not self.read_tool:
-            raise ValueError("A search route needs at least one search or reading tool.")
+            raise ValueError("检索路由至少需要一个搜索或阅读工具。")
         return self
 
 
@@ -189,12 +189,12 @@ class MCPServerCreate(Contract):
     @model_validator(mode="after")
     def transport_configuration(self):
         if self.transport == "stdio" and not self.command:
-            raise ValueError("STDIO servers require a startup command.")
+            raise ValueError("STDIO 服务需要填写启动命令。")
         if self.transport != "stdio" and not self.url:
-            raise ValueError("HTTP and SSE servers require a connection URL.")
+            raise ValueError("HTTP / SSE 服务需要填写连接地址。")
         for values in (self.headers or {}, self.env or {}):
             if any("\n" in key + value or "\r" in key + value for key, value in values.items()):
-                raise ValueError("Headers and environment variables cannot contain line breaks.")
+                raise ValueError("请求头及环境变量不能包含换行符。")
         return self
 
 

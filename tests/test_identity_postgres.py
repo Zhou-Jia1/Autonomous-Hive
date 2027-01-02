@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 
 import pytest
-from test_postgres import pg_store  # noqa: F401
+from test_enterprise_postgres import enterprise_pg_url, pg_store  # noqa: F401
 
 from hive.auth import Auth
 from hive.identity import active_principal, member_state, membership_guard
@@ -210,7 +210,7 @@ def test_login_waiting_behind_suspension_cannot_issue_a_new_session(state_pg, mo
         finally:
             release.set()
         disabled.result(timeout=15)
-        with pytest.raises(AccessError, match="disable"):
+        with pytest.raises(AccessError, match="停用"):
             waiting_login.result(timeout=15)
     with pytest.raises(AccessError):
         auth.authenticate(token)
@@ -241,7 +241,7 @@ def test_real_postgres_reenable_does_not_revive_cached_http_identity(state_pg):
     cached = auth.authenticate(token)
     suspend(auth, admin, member)
     auth.set_member_status(admin, member.user_id, {"enabled": True, "version": 1, "reason": "重新启用，须重新登录"})
-    with pytest.raises(AccessError, match="generation changed"):
+    with pytest.raises(AccessError, match="代际"):
         store.create_once("examples", {"late": True}, cached, "old-http-request")
     current, fresh = auth.login(member.email, "identity postgres password")
     assert current.identity_version == 2 and auth.authenticate(fresh) == current

@@ -373,6 +373,10 @@ export class NativeTaskDetailsReader {
 /** Routes and query names are supported by the existing workspaces. */
 export function nativeWorkspaceLink(task: NativeTaskDetail['task'] | undefined, sourceEngine?: string): string {
   const engine = sourceEngine ?? task?.engine;
+  if (task?.assistant_session_id) return `/assistant/?session=${encodeURIComponent(task.assistant_session_id)}`;
+  if (engine === 'assistant' || task?.execution_engine === 'assistant_workspace') return '/assistant/';
+  if (task?.security_project_id) return `/security/?project=${encodeURIComponent(task.security_project_id)}`;
+  if (engine === 'security') return '/security/';
   if (engine === 'coding') return '/legacy/coding.html';
   return '/work-screen/';
 }

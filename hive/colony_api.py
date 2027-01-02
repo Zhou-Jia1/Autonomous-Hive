@@ -27,7 +27,7 @@ def install_colony_routes(app, store, runtime, principal):
 
     def agent_view(agent,user,*,projected=False):
         if not projected:
-            from hive.access import safe_agent_projection
+            from hive.enterprise.tool_read_access import safe_agent_projection
             with store._read_snapshot() as connection:
                 agent = safe_agent_projection(store,connection,user,agent)
         return {
@@ -52,7 +52,7 @@ def install_colony_routes(app, store, runtime, principal):
         with store.actor_scope(user):
             roster = colony.ensure(user.tenant_id, user.user_id)
             settings = colony.settings(user.tenant_id) or {}
-            from hive.access import safe_agent_projection
+            from hive.enterprise.tool_read_access import safe_agent_projection
             with store._read_snapshot() as connection:
                 projected = [safe_agent_projection(store,connection,user,agent) for agent in roster]
             return {

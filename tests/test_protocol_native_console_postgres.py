@@ -5,8 +5,10 @@ this module never provisions or starts another cluster itself.
 """
 
 import json
+import os
 import time
 
+import pytest
 from test_postgres import pg_store as pg_store_fixture
 
 from hive.auth import Auth, SecretVault
@@ -15,6 +17,10 @@ from hive.protocol import HiveSession
 from hive.runtime import Runtime
 
 pg_store = pg_store_fixture
+pytestmark = pytest.mark.skipif(
+    not os.environ.get("HIVE_TEST_DATABASE_URL"),
+    reason="This projection contract requires the caller's shared PostgreSQL cluster.",
+)
 
 
 def test_postgres_native_readonly_projection_current_events_and_redaction(pg_store, tmp_path):

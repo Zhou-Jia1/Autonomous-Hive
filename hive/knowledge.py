@@ -81,7 +81,7 @@ class Knowledge:
             if len(reader.pages) > 500:
                 raise ValueError("Split PDFs exceeding 500 pages into smaller sources")
             for number, page in enumerate(reader.pages, 1):
-                yield page.extract_text() or "", number, f"Page {number}"
+                yield page.extract_text() or "", number, f"第 {number} 页"
         elif suffix == ".docx":
             from docx import Document
 
@@ -90,12 +90,12 @@ class Knowledge:
             document = Document(path)
             for number, paragraph in enumerate(document.paragraphs, 1):
                 if paragraph.text.strip():
-                    yield paragraph.text, None, f"Paragraph {number}"
+                    yield paragraph.text, None, f"段落 {number}"
             for number, table in enumerate(document.tables, 1):
                 yield (
                     "\n".join(" | ".join(cell.text for cell in row.cells) for row in table.rows),
                     None,
-                    f"Table {number}",
+                    f"表格 {number}",
                 )
         elif suffix in {".csv", ".xlsx"}:
             local = LocalTools(SourceWorkspace(path.parent), {})
@@ -108,13 +108,13 @@ class Knowledge:
                         " | ".join(str(value) for value in row) for row in rows[offset : offset + 20]
                     ),
                     None,
-                    f"Row {offset + 1}–{min(offset + 20, len(rows))}",
+                    f"数据行 {offset + 1}–{min(offset + 20, len(rows))}",
                 )
         else:
             text = path.read_text(encoding="utf-8-sig")
             if suffix == ".json":
                 text = json.dumps(json.loads(text), ensure_ascii=False, indent=2)
-            yield text, None, "Full text"
+            yield text, None, "全文"
 
     def extract(self, source):
         chunks, total = [], 0

@@ -8,7 +8,8 @@ from typing import Literal
 
 from pydantic import Field
 
-from hive.access import authority_admission_guard, lock_key, stable_id
+from hive.enterprise.tool_read_access import authority_admission_guard
+from hive.transaction_primitives import lock_key, stable_id
 from hive.materials import filename, save_upload
 from hive.models import Contract, RunCostBudget, TaskCreate
 from hive.store import AccessError, ConflictError, NotFoundError

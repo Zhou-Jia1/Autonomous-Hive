@@ -3,11 +3,12 @@ import type { HiveEvent } from '../src/protocol/schema';
 import { WebSocketTransport } from '../src/transport/WebSocketTransport';
 import { startMockServer } from '../server/mock-server';
 
-const PORT = 18787;
+import { once } from 'node:events';
 let server: ReturnType<typeof startMockServer>;
 
-beforeAll(() => {
-  server = startMockServer({ port: PORT, speed: 4, seed: 9, token: 'demo-token' });
+beforeAll(async () => {
+  server = startMockServer({ port: 0, speed: 4, seed: 9, token: 'demo-token' });
+  await server.ready;
 });
 afterAll(async () => {
   await server.close();
@@ -79,7 +80,10 @@ describe('WebSocketTransport ↔ reference server', () => {
 
   it('skips unknown event types without breaking ordering (forward compatibility)', async () => {
     const { WebSocketServer } = await import('ws');
-    const wss = new WebSocketServer({ port: PORT + 1 });
+    const wss = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+    await once(wss, 'listening');
+    const address = wss.address();
+    if (typeof address !== 'object' || !address) throw new Error('No test port');
     wss.on('connection', (ws) => {
       ws.on('message', () => {
         const snap = server.sim.snapshot();
@@ -88,7 +92,7 @@ describe('WebSocketTransport ↔ reference server', () => {
         ws.send(JSON.stringify({ v: 1, seq: 12, ts: 2, type: 'log', data: { level: 'info', text: 'still here' } }));
       });
     });
-    const t = new WebSocketTransport({ url: `ws://localhost:${PORT + 1}` });
+    const t = new WebSocketTransport({ url: `ws://127.0.0.1:${address.port}` });
     const events: HiveEvent[] = [];
     t.onEvent((e) => events.push(e));
     t.connect();

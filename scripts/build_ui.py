@@ -10,7 +10,28 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build(*, offline=False, test=False):
+def up_to_date(root: Path = ROOT) -> bool:
+    """Reuse a complete build unless a frontend source has changed."""
+    for app, folder in (("console", "dist-hive"), ("web", "dist")):
+        project = root / app
+        entries = [*project.glob("*.html")]
+        if app == "console":
+            entries.append(project / "zh/index.html")
+        outputs = [project / folder / entry.relative_to(project) for entry in entries]
+        if not outputs or any(not page.is_file() for page in outputs):
+            return False
+        built = min(page.stat().st_mtime_ns for page in outputs)
+        inputs = [*entries, *project.glob("package*.json"), *project.glob("tsconfig*.json"),
+                  *project.glob("vite.config.*"), *(project / "src").rglob("*"), *(project / "public").rglob("*")]
+        if any(path.is_file() and path.stat().st_mtime_ns > built for path in inputs):
+            return False
+    return True
+
+
+def build(*, offline=False, test=False, if_needed=False):
+    if if_needed and not test and up_to_date():
+        print("Both frontends are up to date.")
+        return
     node = shutil.which("node")
     npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
     if not node or not npm:
@@ -39,9 +60,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true", help="install from the local npm cache only")
     parser.add_argument("--test", action="store_true", help="also run the two Vitest suites")
+    parser.add_argument("--if-needed", action="store_true", help="reuse current builds if all entries exist")
     args = parser.parse_args()
     try:
-        build(offline=args.offline, test=args.test)
+        build(offline=args.offline, test=args.test, if_needed=args.if_needed)
     except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
         sys.exit(f"Frontend build failed: {exc}")
 

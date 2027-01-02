@@ -88,11 +88,11 @@ def failure_message(error):
         if isinstance(item, MCPError):
             return str(item)
         if isinstance(item, httpx.HTTPStatusError):
-            return f"MCP server returned HTTP {item.response.status_code}. Check the URL, authentication and service status."
+            return f"MCP 服务返回 HTTP {item.response.status_code}，请检查地址、认证配置和服务状态。"
         if isinstance(item, (TimeoutError, httpx.TimeoutException)):
-            return "MCP request timed out. Check the service or verify the outcome."
+            return "MCP 请求超时，请检查服务或核对操作结果。"
         pending.extend(getattr(item, "exceptions", []))
-    return f"MCP request incomplete ({type(error).__name__}). Check the service or verify the outcome."
+    return f"MCP 请求未完成（{type(error).__name__}），请检查服务状态或核对操作结果。"
 
 
 class PinnedTransport(httpx.AsyncBaseTransport):
@@ -109,7 +109,7 @@ class PinnedTransport(httpx.AsyncBaseTransport):
             origin.host,
             origin.port,
         ):
-            raise MCPError("MCP connections and credentials cannot be forwarded across origins.")
+            raise MCPError("MCP 不允许跨来源转发连接或凭据。")
         try:
             address = await self.resolver(
                 request.url.host,
@@ -118,7 +118,7 @@ class PinnedTransport(httpx.AsyncBaseTransport):
             )
         except (ValueError, RuntimeError, OSError) as error:
             raise MCPError(
-                "MCP address resolution or network access check failed. Confirm the address and explicitly authorize any private service.", uncertain=False
+                "MCP 地址解析或网络授权检查失败；请确认地址，并为内网服务配置明确授权。", uncertain=False
             ) from error
         headers = request.headers.copy()
         headers["Host"] = request.url.netloc.decode()
@@ -147,7 +147,7 @@ class SessionActor:
 
     async def request(self, method, arguments=None):
         if self.task.done():
-            raise MCPError("MCP session ended. Reconnect to continue.", uncertain=False)
+            raise MCPError("MCP 会话已结束，请重新连接。", uncertain=False)
         await asyncio.shield(self.ready)
         future = asyncio.get_running_loop().create_future()
         await self.queue.put((method, arguments, future))
@@ -180,7 +180,7 @@ class SessionActor:
                                     if not cursor:
                                         break
                                 else:
-                                    raise MCPError("MCP tool discovery exceeded the page limit. Reduce the server catalog.")
+                                    raise MCPError("MCP 工具分页超过限制，请缩小服务目录。")
                                 result = tools
                             else:
                                 result = await session.call_tool(
@@ -201,15 +201,15 @@ class SessionActor:
                 self.ready.set_exception(MCPError(failure_message(error), uncertain=False))
         finally:
             if self.current is not None and not self.current.done():
-                self.current.set_exception(MCPError("MCP session closed. Verify the outcome."))
+                self.current.set_exception(MCPError("MCP 会话已关闭，操作结果需要核对。"))
             if not self.ready.done():
-                self.ready.set_exception(MCPError("MCP connection closed.", uncertain=False))
+                self.ready.set_exception(MCPError("MCP 连接已关闭。", uncertain=False))
             if not self.ready.cancelled():
                 self.ready.exception()
             while not self.queue.empty():
                 _, _, future = self.queue.get_nowait()
                 if not future.done():
-                    future.set_exception(MCPError("MCP session closed. Reconnect to continue.", uncertain=False))
+                    future.set_exception(MCPError("MCP 会话已经关闭，请重新连接。", uncertain=False))
             for key, actor in list(self.gateway.actors.items()):
                 if actor is self:
                     self.gateway.actors.pop(key, None)
@@ -272,7 +272,7 @@ class MCPGateway:
     def stdio_parameters(self, stack, server, workspace, secrets):
         docker = shutil.which("docker")
         if not docker:
-            raise MCPError("STDIO MCP requires Docker isolation. Docker CLI is unavailable on this node.")
+            raise MCPError("STDIO MCP 需要 Docker 隔离执行环境，当前节点没有 Docker CLI。")
         workspace.mkdir(parents=True, exist_ok=True)
         args = [
             "run",
@@ -301,7 +301,7 @@ class MCPGateway:
         ]
         if secrets.get("env"):
             if any(not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", key) for key in secrets["env"]):
-                raise MCPError("Invalid MCP environment variable name.", uncertain=False)
+                raise MCPError("MCP 环境变量名称不正确。", uncertain=False)
             directory = self.data_dir / "mcp-private" / server["tenant_id"] / server["owner_id"]
             directory.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(
@@ -416,7 +416,7 @@ class MCPGateway:
             )
         except Exception as error:
             message = (
-                str(error) if isinstance(error, MCPError) else f"MCP tool discovery failed ({type(error).__name__})."
+                str(error) if isinstance(error, MCPError) else f"MCP 工具发现失败（{type(error).__name__}）。"
             )
             try:
                 await asyncio.to_thread(
@@ -438,16 +438,16 @@ class MCPGateway:
             or not mode_allowed(task, server)
             or stage(task) not in server.get("stages", [])
         ):
-            raise MCPError("This MCP server is disabled or unavailable during the current worker phase.", uncertain=False)
+            raise MCPError("该 MCP 服务已停用，或不向当前工蜂阶段开放。", uncertain=False)
         if server.get("allow_private_network") and not grant.get("allow_private_network"):
-            raise MCPError("This MCP server uses a private network. Allow private access in the task grant.", uncertain=False)
+            raise MCPError("该 MCP 服务使用内网连接，请在任务的长期授权中允许访问内网。", uncertain=False)
         if not any(item["name"] == definition["name"] for item in self.definitions(principal, task)):
-            raise MCPError("This MCP tool is no longer available to the task.", uncertain=False)
+            raise MCPError("该 MCP 工具已不再向当前任务开放。", uncertain=False)
         current, seen = task, set()
         while current and current["id"] not in seen:
             seen.add(current["id"])
             if current.get("mcp_server_ids") is not None and server["id"] not in current["mcp_server_ids"]:
-                raise MCPError("This worker or its parent task does not have access to the MCP server.", uncertain=False)
+                raise MCPError("此工蜂或上级任务未开放该 MCP 服务。", uncertain=False)
             current = (
                 self.store.get("tasks", current["parent_id"], principal) if current.get("parent_id") else None
             )
@@ -463,20 +463,20 @@ class MCPGateway:
         )
         serialized = json.dumps(output, ensure_ascii=False)
         if len(serialized.encode()) > 5_000_000:
-            raise MCPError("The MCP response exceeds 5 MB. Reduce the result on the server.")
+            raise MCPError("MCP 返回结果超过 5 MB，请在服务端缩小结果。")
         output = json.loads(serialized)
         if output.get("isError"):
-            raise MCPError("MCP tool failed. Read the failure receipt and try a different approach.", result=output)
+            raise MCPError("MCP 工具报告失败，请查看失败回执并更换方法。", result=output)
         data = output.get("structuredContent")
         if definition.get("output_schema"):
             try:
                 validate(data, definition["output_schema"])
             except ValidationError as error:
                 raise MCPError(
-                    "The MCP response does not match the tool output contract. Check the receipt and change approach.", result=output
+                    "MCP 返回结果不符合工具输出契约，请查看回执并更换方法。", result=output
                 ) from error
         if definition.get("retrieval_role") and isinstance(data, dict) and data.get("ok") is False:
-            raise MCPError("The search service returned no verifiable content. Try another source or query.", uncertain=False, result=output)
+            raise MCPError("检索服务未返回可核验内容，请更换来源或检索条件。", uncertain=False, result=output)
         return output
 
     async def close(self):

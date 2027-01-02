@@ -184,7 +184,7 @@ class Materials:
                 "next_offset": min(len(text), offset + 20000),
                 "total_characters": len(text),
             }
-        return {"kind": "binary", "message": "Download the original file to view this format.", "bytes": path.stat().st_size}
+        return {"kind": "binary", "message": "此格式请下载原文件查看。", "bytes": path.stat().st_size}
 
     def bundle(self, principal, task_id, universe=True):
         listing = self.workspace(principal, task_id, universe=universe)

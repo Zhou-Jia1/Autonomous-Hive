@@ -147,7 +147,7 @@ def test_probe_requires_model_and_verifies_structured_output(signed_client, comp
     assert not state["calls"]
     state["valid"] = False
     response = signed_client.post("/api/providers/test", json={"base_url": base + "/v1", "model": "alpha"})
-    assert response.status_code == 502 and "structured output" in response.json()["detail"]
+    assert response.status_code == 502 and "结构化输出" in response.json()["detail"]
 
 
 def test_probe_requires_authentication(tmp_path):
@@ -162,10 +162,9 @@ def test_provider_urls_normalize_suffixes_and_reject_embedded_credentials():
         "https://model.example/custom",
         "https://model.example/custom/v1",
     ]
-    from urllib.parse import urlunsplit
     for url in (
         "file:///tmp/models",
-        urlunsplit(("https", f"fixture:{id(api_bases)}@model.example", "/v1", "", "")),
+        "https://key:secret@model.example/v1",
         "https://model.example/v1?key=secret",
         "https://model.example:99999/v1",
         "https://[bad-ipv6]/v1",

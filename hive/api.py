@@ -15,11 +15,12 @@ from fastapi.staticfiles import StaticFiles
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, Field, ValidationError
 
-from hive import __version__
 from hive.auth import Auth, MemberStatusUpdate, SecretVault
 from hive.capability_api import install_capability_routes, register_candidate
 from hive.colony_api import install_colony_routes
 from hive.content_api import install_content_routes
+from hive.enterprise.api import install_enterprise_routes
+from hive.enterprise.tool_models import StrictContract
 from hive.mcp_api import install_mcp_routes
 from hive.mcp_client import MCPError
 from hive.model_routing import RoutePreview, RoutingUpdate, ordinary_configuration
@@ -36,8 +37,8 @@ from hive.observability import install_observability_routes
 from hive.postgres import open_store
 from hive.protocol import install_protocol_routes
 from hive.provider import ModelProvider, ProviderError, api_bases
-from hive.replay_eval import ReplayCheck, evaluate
 from hive.runtime import Runtime
+from hive.replay_eval import ReplayCheck, evaluate
 from hive.store import AccessError, ConflictError, NotFoundError
 from hive.tools import BUILTINS, ToolError
 
@@ -69,13 +70,19 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
                 resources.callback(store.close)
             resources.push_async_callback(drain_probe)
             resources.push_async_callback(runtime.stop)
+            security_runner = None
+            if run_workers or os.environ.get("HIVE_SECURITY_WORKER_ENABLED") == "true":
+                from hive.security_workbench.worker import SecurityRunner
+                security_runner = app.state.security_runner = SecurityRunner(runtime.security_workbench)
             await runtime.start(
                 general=run_workers,
                 coding=os.environ.get("HIVE_CODING_WORKER_ENABLED") == "true",
+                assistant=os.environ.get("HIVE_ASSISTANT_WORKER_ENABLED") == "true",
+                security_runner=security_runner,
             )
             yield
 
-    app = FastAPI(title="Autonomous Hive", version=__version__, lifespan=lifespan)
+    app = FastAPI(title="Autonomous Hive", version="0.5.0", lifespan=lifespan)
     from hive.api_cache import ApiNoStoreMiddleware
 
     app.add_middleware(ApiNoStoreMiddleware)
@@ -94,6 +101,12 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
 
     @app.exception_handler(RequestValidationError)
     async def validated_request_error(request, error):
+        from hive.enterprise.procurement_finance_contract import PREFIX
+
+        if request.url.path == PREFIX + '/accounts/secrets':
+            # Default validation responses include the invalid input. This
+            # endpoint alone receives plaintext bank fields before sealing.
+            return JSONResponse({'detail': '账户资料格式不符合要求，请检查主体、账户字段及币种。'}, status_code=422)
         # The default FastAPI response echoes rejected values (including keys,
         # passwords and uploaded metadata). Keep the field path and error type;
         # custom validator messages and ctx may also include the submitted data.
@@ -102,7 +115,7 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
             kind = issue["type"]
             message = issue["msg"]
             if kind in {"value_error", "assertion_error"}:
-                message = "Invalid field value. Check your input."
+                message = "字段值不符合要求，请检查输入。"
             detail.append({"type": kind, "loc": list(issue["loc"]), "msg": message})
         return JSONResponse({"detail": detail}, status_code=422)
 
@@ -133,9 +146,9 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
         expected = request.headers.getlist("x-expected-user-id")
         if expected and expected != [actor.user_id]:
             if request.url.path.startswith("/api/platform/v1/"):
-                from hive.http_boundary import PlatformError
-                raise PlatformError(409, "SESSION_CHANGED", "The signed-in account has changed. Refresh the workspace.")
-            raise HTTPException(409, "The signed-in account has changed. Refresh the workspace.")
+                from hive.platform_v1.contracts import PlatformError
+                raise PlatformError(409, "SESSION_CHANGED", "当前登录账号已更换，请刷新工作区。")
+            raise HTTPException(409, "当前登录账号已更换，请刷新工作区。")
         return actor
 
     def session(response, token):
@@ -160,18 +173,26 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
     install_content_routes(app, store, runtime, principal)
     install_colony_routes(app, store, runtime, principal)
     install_protocol_routes(app, store, runtime, auth)
+    install_enterprise_routes(app, store, runtime, principal)
     from hive.coding.api import install_coding_routes
     install_coding_routes(app, runtime, principal)
-    from hive.work_screen import install_work_screen
-    install_work_screen(app, runtime, principal)
+    from hive.assistant.api import install_assistant_routes
+    install_assistant_routes(app, runtime, principal)
     from hive.dialogue.api import install_chat_routes
     install_chat_routes(app, runtime, principal)
+    from hive.security_workbench.api import install_security_routes
+    install_security_routes(app, runtime, principal)
+    from hive.work_screen import install_work_screen
+    install_work_screen(app, runtime, principal)
+    from hive.platform_v1.api import install_platform_routes
+    install_platform_routes(app, store, runtime, principal)
+    runtime.assistant.platform = app.state.platform
 
     @app.get("/api/health")
     def health():
         return {
             "status": "ok",
-            "version": __version__,
+            "version": "0.5.0",
             **({"release": os.environ["HIVE_RELEASE_ID"]} if os.environ.get("HIVE_RELEASE_ID") else {}),
         }
 
@@ -287,7 +308,7 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
     @app.get("/api/runtime/cluster")
     def cluster_status(user=Depends(principal)):
         if user.role != "admin":
-            raise HTTPException(403, "Only administrators can view deployment information.")
+            raise HTTPException(403, "只有管理员可查看部署信息。")
         member = getattr(store, "cluster", None)
         if not member:
             return {"enabled": False, "members": []}
@@ -301,7 +322,7 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
     @app.post("/api/tasks/{task_id}/evaluate")
     def historical_eval(task_id: str, body: ReplayCheck, user=Depends(principal)):
         """Check recorded delivery and replay evidence. Never rerun historical operations."""
-        from hive.artifact_proofs import read_verified_artifact
+        from hive.enterprise.artifact_proofs import read_verified_artifact
         return evaluate(store, user, task_id, body, read_verified_artifact)
 
     @app.get("/api/tasks/{task_id}/budget")
@@ -462,17 +483,17 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
 
     @app.get("/api/providers/routing")
     def routing_settings(user=Depends(principal)):
-        """Get this account's model policy for Hive tasks."""
+        """当前账号的普通蜂巢任务模型策略。"""
         return runtime.model_router.settings(user)
 
     @app.put("/api/providers/routing")
     def routing_update(body: RoutingUpdate, user=Depends(principal)):
-        """Replace the versioned routing policy. Execution and independent review can use different settings."""
+        """按版本替换模型策略，执行与独立复核可分别配置。"""
         return runtime.model_router.update(user, body)
 
     @app.post("/api/providers/route-preview")
     def route_preview(body: RoutePreview, user=Depends(principal)):
-        """Preview one routing decision without calling a model or consuming budget."""
+        """按当前策略预估一次调用，不发起模型请求，不占用预算。"""
         try:
             return runtime.model_router.choose(user, body.model_dump(), body.input_tokens).preview()
         except ProviderError as exc:
@@ -481,9 +502,9 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
 
     @app.get("/api/providers/routing/usage")
     def routing_usage(limit: int = 50, offset: int = 0, user=Depends(principal)):
-        """List model decisions recorded for this account. Cost estimates use the prices configured at the time of each call."""
+        """仅返回本账号已记录的普通模型决策。费用按调用时配置的单价折算。"""
         if not 1 <= limit <= 200 or offset < 0:
-            raise HTTPException(422, "Invalid pagination parameters.")
+            raise HTTPException(422, "分页参数无效。")
         return runtime.model_router.usage(user, limit, offset)
 
     from hive.billing_api import install_billing_routes
@@ -498,8 +519,8 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
         changes = body.model_dump(exclude_unset=True, exclude_none=True, exclude={"provider_id"})
         current.update(changes)
         if require_model and not current.get("model"):
-            raise ValueError("Enter or select a model to test.")
-        current.setdefault("name", "Connection check")
+            raise ValueError("请先填写或选择要测试的模型。")
+        current.setdefault("name", "连接检查")
         current.setdefault("model", "model-list")
         configuration = ordinary_configuration(ProviderCreate.model_validate(current).model_dump(mode="json"))
         api_bases(configuration["base_url"])
@@ -509,25 +530,25 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
 
     def probe_error(error):
         messages = {
-            401: "Authentication failed. Check the API key.",
-            403: "This key cannot access the endpoint or model.",
-            404: "Model endpoint not found. Check the base URL and API prefix.",
-            429: "The model provider is rate limiting requests. Try again later.",
+            401: "密钥验证失败，请检查 API Key。",
+            403: "当前密钥没有此接口或模型的访问权限。",
+            404: "未找到模型接口，请检查 API 地址是否包含正确的 API 前缀。",
+            429: "模型服务正在限流，请稍后重试。",
         }
         if error.code == "timeout":
-            message = "The request timed out. Check your connection and retry."
+            message = "请求超时，请检查网络或稍后重试。"
         elif error.code == "transport":
-            message = "Could not reach the model provider. Check the URL, network and certificate."
+            message = "无法连接模型服务，请检查 API 地址、网络和证书。"
         elif error.code == "models_format":
-            message = "The provider returned an incompatible model list. Enter a model ID manually to test it."
+            message = "服务未返回兼容的模型列表，可手动填写模型标识后测试。"
         elif error.code == "decision_format":
-            message = "The model responded but failed the structured output check. Try another model or check compatibility."
+            message = "服务已响应，但模型未通过结构化输出检查，请尝试其他模型或检查兼容性。"
         else:
             message = messages.get(
-                error.status_code, "The provider rejected the request. Check the model ID, output settings and service status."
+                error.status_code, "模型服务拒绝请求，请检查模型标识、输出参数及服务状态。"
             )
         if error.status_code:
-            message += f" (HTTP {error.status_code})"
+            message += f"（HTTP {error.status_code}）"
         return HTTPException(504 if error.code == "timeout" else 502, message)
 
     @app.post("/api/providers/models")
@@ -559,8 +580,8 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
         except ProviderError as exc:
             raise probe_error(exc) from exc
         if result.decision.action != "complete" or result.decision.output.get("ok") is not True:
-            raise HTTPException(502, "The model responded without the requested structured output.")
-        from hive.task_protocols import usage_tokens
+            raise HTTPException(502, "模型已响应，但未按要求完成结构化输出测试。")
+        from hive.assistant.task_protocols import usage_tokens
         reported = usage_tokens(result.raw, configuration)
         return {
             "ok": True,
@@ -569,7 +590,7 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
             "latency_ms": round((time.perf_counter() - started) * 1000),
             "tokens": result.tokens,
             "usage_reported": isinstance(reported, int) and not isinstance(reported, bool) and reported >= 0,
-            "message": "The model passed the structured output check.",
+            "message": "模型响应正常，已通过结构化输出测试。",
         }
 
     @app.patch("/api/providers/{provider_id}")
@@ -577,7 +598,7 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
         existing = store.get("providers", provider_id, user)
         expected = body.pop("expected_version", existing["version"])
         if type(expected) is not int or expected != existing["version"]:
-            raise HTTPException(409, "The model connection changed. Refresh and retry.")
+            raise HTTPException(409, "模型连接已变更，请刷新后重试。")
         current = {key: existing[key] for key in ProviderCreate.model_fields if key in existing}
         current["api_key"] = vault.open(existing["api_key"])
         # Never reuse a previous model's rate card when a legacy client retargets the endpoint.
@@ -586,7 +607,7 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
         try:
             updated = ProviderCreate.model_validate({**current, **body}).model_dump(mode="json")
         except ValidationError as exc:
-            raise HTTPException(422, "Invalid model settings. Check the protocol, prices and parameters.") from exc
+            raise HTTPException(422, "模型配置无效，请检查接口协议、单价及参数。") from exc
         api_bases(updated["base_url"])
         updated["api_key"] = vault.seal(updated["api_key"])
         return safe_provider(store.update("providers", provider_id, user, updated, expected_version=existing["version"]))
@@ -638,12 +659,12 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
         if header is not None:
             version = re.fullmatch(r'(?:"([1-9][0-9]{0,18})"|([1-9][0-9]{0,18}))', header.strip())
             if version is None:
-                raise HTTPException(422, "If-Match requires a single valid version number.")
+                raise HTTPException(422, "If-Match 需要单个有效版本号。")
             expected = int(version.group(1) or version.group(2))
 
         def changes(existing):
             if expected is not None and expected != existing["version"]:
-                raise ConflictError("The authorization changed. Review it again before saving.")
+                raise ConflictError("授权已变化，请重新核对后保存。")
             current = {key: existing[key] for key in GrantCreate.model_fields if key in existing}
             valid = GrantCreate.model_validate({**current, **body}).model_dump()
             return {key: valid[key] for key in body}
@@ -757,8 +778,10 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
     @app.post("/api/operations/{operation_id}/reconcile")
     def reconcile(operation_id: str, body: dict, user=Depends(principal)):
         operation = store.get("operations", operation_id, user)
-        if operation.get("name","").startswith(("enterprise.", "security.", "assistant.")):
-            raise AccessError("This operation requires independent proof of delivery from the linked application.")
+        from hive.enterprise.tool_models import TOOL_NAMES
+
+        if operation.get("name") in TOOL_NAMES:
+            raise AccessError("企业操作仅允许按原意图与实际领域结果恢复，不能手工宣称成功或失败。")
         if operation["status"] not in {"started", "unknown"}:
             raise ValueError("Only an unconfirmed operation can be reconciled")
         if body.get("status") not in {"completed", "failed"} or not body.get("evidence"):
@@ -784,9 +807,31 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
             expected_version=operation["version"],
         )
 
+    @app.post("/api/operations/{operation_id}/recover-enterprise")
+    def recover_enterprise(operation_id: str, body: StrictContract, user=Depends(principal)):
+        from hive.enterprise.tool_invocation import require_user_control
+
+        # Empty, closed request: status/evidence/output and model actor fields
+        # never become proof, and never select a different business method.
+        require_user_control()
+        operation = store.get("operations", operation_id, user)
+        task = store.get("tasks", operation["task_id"], user)
+        if operation["owner_id"] != user.user_id:
+            raise AccessError("仅原操作本人可恢复当前企业回执。")
+        recovered = runtime.tools.recover_enterprise_operation(operation, principal=user)
+        # Re-check after recovery before returning any current protected bytes.
+        store.get("tasks", task["id"], user)
+        result = {"id": recovered["id"], "status": recovered["status"],
+                  "execution_outcome": recovered.get("execution_outcome")}
+        if recovered.get("receipt", {}).get("enterprise_reference"):
+            result["receipt"] = runtime.tools.resolve_receipt(user, task, recovered["receipt"])
+        return result
+
     # The Alveary hive console (built with `npm run build:hive` in console/).
     source = Path(__file__).resolve().parent.parent
     default_console = source / "console/dist-hive"
+    if not (default_console / "index.html").is_file():
+        default_console = source.parent / "dist-hive"
     console = Path(os.environ.get("HIVE_CONSOLE_DIR", default_console))
     if (console / "index.html").exists():
         app.mount("/console", StaticFiles(directory=console, html=True), name="console")
@@ -800,6 +845,10 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
         app.mount("/legacy", StaticFiles(directory=frontend, html=True), name="legacy")
         app.mount("/assets", StaticFiles(directory=frontend / "assets"), name="assets")
 
+        @app.get("/platform", include_in_schema=False)
+        @app.get("/platform/", include_in_schema=False)
+        @app.get("/platform.html", include_in_schema=False)
+        @app.get("/enterprise/", include_in_schema=False)
         @app.get("/coding/", include_in_schema=False)
         @app.get("/report", include_in_schema=False)
         @app.get("/report.html", include_in_schema=False)
@@ -807,16 +856,14 @@ def create_app(data_dir=None, run_workers=True, database_url=None):
         def application_entry(request: Request):
             # Relative links inside the multipage build must resolve under /legacy/.
             page = request.url.path.strip("/").removesuffix(".html")
-            if page not in {"coding", "report"} or not (frontend / f"{page}.html").is_file():
-                raise HTTPException(503, "Application entry point missing. Check the UI package.")
+            if page not in {"platform", "enterprise", "coding", "report"} or not (frontend / f"{page}.html").is_file():
+                raise HTTPException(503, "当前应用入口缺失，请检查前端发布包。")
             query = f"?{request.url.query}" if request.url.query else ""
             return RedirectResponse(f"/legacy/{page}.html{query}")
 
         @app.get("/{path:path}")
         def index(path: str):
-            if path.split("/", 1)[0].removesuffix(".html") in {
-                "api", "platform", "enterprise", "security", "assistant", "console", "work-screen",
-            }:
+            if path.startswith("api/"):
                 raise HTTPException(404)
             return FileResponse(frontend / "index.html")
 

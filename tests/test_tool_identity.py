@@ -22,17 +22,17 @@ def setup_tools(environment, monkeypatch):
 
     def active_principal(identifier):
         if not state["active"]:
-            raise AccessError("This account is disabled. Contact your team administrator.")
+            raise AccessError("账号已停用。")
         return principal(identifier)
 
     def active_update(*args, **kwargs):
         if not state["active"]:
-            raise AccessError("This account is disabled. Contact your team administrator.")
+            raise AccessError("账号已停用。")
         return update(*args, **kwargs)
 
     def active_emit(*args, **kwargs):
         if not state["active"]:
-            raise AccessError("This account is disabled. Contact your team administrator.")
+            raise AccessError("账号已停用。")
         return emit(*args, **kwargs)
 
     monkeypatch.setattr(store, "principal", active_principal)
@@ -58,7 +58,7 @@ async def test_suspended_between_started_and_dispatch_has_no_effect(environment,
 
     monkeypatch.setattr(store, "create_once", suspend_after_start)
     monkeypatch.setattr(runtime.tools, "_dispatch", effect)
-    with pytest.raises(AccessError, match="account is disabled"):
+    with pytest.raises(AccessError, match="停用"):
         await runtime.tools.execute(user, task, "files.list", {}, "admission-race")
     operation = store.system_query("operations", user.tenant_id)[0]
     assert dispatched == []
@@ -89,7 +89,7 @@ async def test_inflight_success_keeps_actual_receipt_but_cannot_advance_task(env
         "status": "paused", "lease_epoch": current["lease_epoch"] + 1, "lease_until": 0
     })
     release.set()
-    with pytest.raises(AccessError, match="account is disabled"):
+    with pytest.raises(AccessError, match="停用"):
         await pending
     operation = store.system_query("operations", user.tenant_id)[0]
     assert operation["status"] == "completed"

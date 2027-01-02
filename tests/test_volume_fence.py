@@ -9,9 +9,7 @@ from hive.postgres import open_store
 from hive.store import ConflictError
 from hive.volume_fence import StorageDiverged, VolumeFence
 from test_cluster_membership import configure
-from test_postgres import pg_store as pg_store_fixture
-
-pg_store = pg_store_fixture
+from test_postgres import pg_store  # noqa: F401
 
 
 def first(pg_store, monkeypatch, root):
@@ -30,7 +28,7 @@ def test_rewind_during_transaction_fences_only_stale_writer(pg_store, tmp_path, 
     with closing(first(pg_store, monkeypatch, root)) as store:
         shutil.copytree(root, copy)
         epoch = store.cluster.status()["storage_epoch"]
-        with pytest.raises(ConflictError, match="checkpoint"), store._transaction() as c:
+        with pytest.raises(ConflictError, match="检查点"), store._transaction() as c:
             c.execute("INSERT INTO schema_migrations(version) VALUES(?)", ("must-rollback",))
             assert advance(store) == epoch + 1
             # Same vault, membership files, phase 1 proof and healthy DB
@@ -42,7 +40,7 @@ def test_rewind_during_transaction_fences_only_stale_writer(pg_store, tmp_path, 
         with pytest.raises(ConflictError), store._transaction():
             pass
     configure(monkeypatch, "volume2")
-    with pytest.raises(ClusterError, match="checkpoint"):
+    with pytest.raises(ClusterError, match="检查点"):
         open_store(copy, pg_store.database_url)
     with closing(open_store(root, pg_store.database_url)) as other:
         assert other.cluster.status()["storage_epoch"] == epoch + 1
@@ -84,7 +82,7 @@ def test_stale_receipts_heartbeat_and_missing_checkpoint_fail_closed(pg_store, t
         path = fence.directories[1] / str(epoch % 2)
         content = path.read_bytes()
         path.write_bytes(b"x"*32)
-        with pytest.raises(ClusterError, match="checkpoint"):
+        with pytest.raises(ClusterError, match="检查点"):
             store.cluster.renew()
         assert store.cluster.fenced.is_set()
         path.write_bytes(content)
@@ -92,10 +90,11 @@ def test_stale_receipts_heartbeat_and_missing_checkpoint_fail_closed(pg_store, t
             pass
     with pg_store.pool.connection() as raw:
         raw.execute("DELETE FROM hive_storage_checkpoint")
-    with pytest.raises(ClusterError, match="checkpoint missing"):
+    with pytest.raises(ClusterError, match="检查点缺失"):
         open_store(root, pg_store.database_url)
     with pg_store.pool.connection() as raw:
         raw.execute("UPDATE hive_deployment SET release_sha='old-v1'")
     monkeypatch.setenv("HIVE_CLUSTER_UPGRADE", "old-v1")
-    with pytest.raises(ClusterError, match="checkpoint missing"):
+    with pytest.raises(ClusterError, match="检查点缺失"):
         open_store(root, pg_store.database_url)
+

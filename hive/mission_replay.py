@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from hive import swarm_publication as publication
+from hive.enterprise import swarm_publication as publication
 from hive.comb import CANDIDATE, CELLS, CRITIQUE, FINDING, QUESTION, SEVERITY
 from hive.store import AccessError, ConflictError
 
@@ -118,7 +118,7 @@ def mission_replay(
         or (through is None) != (snapshot is None)
         or (after and through is None)
     ):
-        raise ValueError("Invalid replay cursor or page size.")
+        raise ValueError("无效的回放游标或页大小。")
     with store._read_snapshot() as c:
         actor = store._read_actor(c, actor)
         task = store._get(c, "tasks", task_id, actor)
@@ -149,7 +149,7 @@ def mission_replay(
             seen["n"],
         )
         if through is not None and (through != bound or snapshot != stamp):
-            raise ConflictError("The task version or replay changed. Reload from the beginning.")
+            raise ConflictError("任务版本或复盘记录已变化，请从头刷新。")
         rows = list(
             c.execute(
                 "SELECT * " + _SOURCE + " AND id>? AND id<=? ORDER BY id LIMIT ?",

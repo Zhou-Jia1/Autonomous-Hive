@@ -1,0 +1,62 @@
+name: autonomous-hive
+
+x-hive-service: &hive-service
+  image: autonomous-hive:local
+  build:
+    context: .
+  init: true
+  restart: unless-stopped
+  environment: &hive-environment
+    HIVE_DATA_DIR: /data
+    HIVE_DATABASE_URL: postgresql://hive:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before starting}@postgres:5432/hive
+    HIVE_COOKIE_SECURE: ${HIVE_COOKIE_SECURE:-false}
+    HIVE_PYTHON_IMAGE: ${HIVE_PYTHON_IMAGE:-python:3.12-slim}
+    HIVE_EXECUTOR_IMAGE: ${HIVE_EXECUTOR_IMAGE:-${HIVE_PYTHON_IMAGE:-python:3.12-slim}}
+  volumes:
+    - hive-data:/data
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hive
+      POSTGRES_USER: hive
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before starting}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hive -d hive"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+
+  api:
+    <<: *hive-service
+    environment:
+      <<: *hive-environment
+      # The CLI general worker consumes assistant and business work. The HTTP
+      # process owns the scoped defensive runner and uses the same database.
+      HIVE_SECURITY_WORKER_ENABLED: "true"
+    ports:
+      - "${HIVE_BIND_ADDRESS:-127.0.0.1}:${HIVE_PORT:-8000}:8000"
+    command: ["hive", "serve", "--host", "0.0.0.0", "--port", "8000", "--data-dir", "/data", "--no-workers"]
+
+  worker:
+    <<: *hive-service
+    command: ["hive", "worker", "--data-dir", "/data"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+
+volumes:
+  hive-data:
+  postgres-data:

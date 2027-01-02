@@ -13,11 +13,18 @@ import pytest
 
 from hive.volume_fence import StorageDiverged
 from scripts import cluster_preflight as check
+from scripts.verify_scale import database
 
 
 @pytest.fixture(scope="module")
-def db_url(test_database_url):
-    return test_database_url
+def db_url(tmp_path_factory):
+    dsn = os.getenv("HIVE_TEST_DATABASE_URL")
+    if dsn:
+        yield dsn
+        return
+    pytest.importorskip("pgserver")
+    with database(tmp_path_factory.mktemp("test-pair"), True, {}) as uri:
+        yield uri
 
 
 def mounts(root):
@@ -116,16 +123,13 @@ def test_timeout_removes_only_owned_artifacts_and_schema(pair):
 
 def test_no_business_database_no_unsafe_name_no_connection_leak(tmp_path, monkeypatch, capsys):
     root = mounts(tmp_path/"workspace")
-    import uuid
-    canary = uuid.uuid4().hex
-    from urllib.parse import urlunsplit
-    secret = urlunsplit(("postgresql", f"fixture:{canary}@address.invalid", "/accept", "", ""))
+    secret = "postgresql://test:must-not-print@address.invalid/accept"
     monkeypatch.setenv("HIVE_DATABASE_URL", secret)
     monkeypatch.delenv("HIVE_PREFLIGHT_DATABASE_URL", raising=False)
     def attempt(*args):
         assert check.main([*args, "--data-dir", str(root)]) == 1
         out = capsys.readouterr()
-        assert not out.err and canary not in out.out and str(root) not in out.out
+        assert not out.err and "must-not-print" not in out.out and str(root) not in out.out
         return json.loads(out.out)["code"]
     assert attempt("leader") == "dedicated_test_database_required"
     monkeypatch.setenv("HIVE_PREFLIGHT_DATABASE_URL", secret)

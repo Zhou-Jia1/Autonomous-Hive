@@ -1,0 +1,860 @@
+{
+  "options": {
+    "suppliers": [
+      {
+        "object_key": "supplier",
+        "title": "人工原件核对供应商",
+        "values": {
+          "supplier_code": "2764398a825c43e0b4d48d4a637b16ff",
+          "company_name": "人工原件核对供应商",
+          "qualification": "人工资料；未联网官方核验"
+        },
+        "schema_revision": 1,
+        "schema_snapshot": [
+          {
+            "key": "supplier_code",
+            "label": "供应商编码",
+            "type": "string",
+            "required": true,
+            "options": [],
+            "minimum": null,
+            "maximum": null,
+            "decimal_places": null,
+            "max_length": 20000,
+            "unique": true,
+            "reference_key": null
+          },
+          {
+            "key": "company_name",
+            "label": "供应商名称",
+            "type": "string",
+            "required": true,
+            "options": [],
+            "minimum": null,
+            "maximum": null,
+            "decimal_places": null,
+            "max_length": 20000,
+            "unique": false,
+            "reference_key": null
+          },
+          {
+            "key": "contact",
+            "label": "联系人",
+            "type": "string",
+            "required": false,
+            "options": [],
+            "minimum": null,
+            "maximum": null,
+            "decimal_places": null,
+            "max_length": 20000,
+            "unique": false,
+            "reference_key": null
+          },
+          {
+            "key": "qualification",
+            "label": "资质说明",
+            "type": "text",
+            "required": false,
+            "options": [],
+            "minimum": null,
+            "maximum": null,
+            "decimal_places": null,
+            "max_length": 20000,
+            "unique": false,
+            "reference_key": null
+          },
+          {
+            "key": "qualification_expiry",
+            "label": "资质到期日",
+            "type": "date",
+            "required": false,
+            "options": [],
+            "minimum": null,
+            "maximum": null,
+            "decimal_places": null,
+            "max_length": 20000,
+            "unique": false,
+            "reference_key": null
+          }
+        ],
+        "status": "approved",
+        "active_process_id": null,
+        "last_process_id": "e3beb074995bc22a3aa66cda13ea87f92b182a7598090eb18deb1fd0431d0c87",
+        "scope": "team",
+        "version": 4,
+        "kind": "enterprise_records",
+        "updated_at": "2026-11-10T15:45:02.000428+00:00",
+        "tenant_id": "a4221a27e1604ad595cae968a35295e7",
+        "owner_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+        "id": "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba",
+        "task_id": null,
+        "created_at": "2026-11-10T15:45:01.933625+00:00",
+        "access": {
+          "actions": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "archive": true,
+            "submit": true,
+            "export": true,
+            "domain": true
+          },
+          "readable_fields": [
+            "company_name",
+            "contact",
+            "qualification",
+            "qualification_expiry",
+            "supplier_code"
+          ],
+          "writable_fields": [
+            "company_name",
+            "contact",
+            "qualification",
+            "qualification_expiry",
+            "supplier_code"
+          ],
+          "policy_version": 0
+        },
+        "has_materials": true
+      }
+    ],
+    "organizations": [
+      {
+        "name": "真实隔离采购组织",
+        "type": "company",
+        "parent_id": null,
+        "code": "3554deb7cac341559ad7eb4a215b97a2",
+        "active": true,
+        "scope": "team",
+        "version": 1,
+        "kind": "enterprise_units",
+        "updated_at": "2026-11-10T15:45:01.920518+00:00",
+        "tenant_id": "a4221a27e1604ad595cae968a35295e7",
+        "owner_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+        "id": "983b43043ca64f17ab5eb58bf6298ae8",
+        "task_id": null,
+        "created_at": "2026-11-10T15:45:01.920518+00:00"
+      }
+    ],
+    "categories": [
+      {
+        "operation": "category_define",
+        "organization_unit_id": "983b43043ca64f17ab5eb58bf6298ae8",
+        "code": "f7acf862cc344b4bb3e630073d0b1094",
+        "label": "实际批准设备供应品类",
+        "rule_version": "local_category_v1",
+        "previous_category_id": null,
+        "category_key": "4a7713dfb434da7e4a7ff9cf3876701df04cc857a095b7c4c961bbed826bd2db",
+        "display": {
+          "organization": "真实隔离采购组织",
+          "category": "实际批准设备供应品类",
+          "code": "f7acf862cc344b4bb3e630073d0b1094",
+          "rule_version": "local_category_v1"
+        },
+        "source_id": "7f12ff715a3b58dab64bc2d60117bbcbb9d4bd4a94606728d96165407c4f6643",
+        "record_ids": [
+          "7f12ff715a3b58dab64bc2d60117bbcbb9d4bd4a94606728d96165407c4f6643"
+        ],
+        "fact_refs": [
+          {
+            "kind": "enterprise_units",
+            "id": "983b43043ca64f17ab5eb58bf6298ae8"
+          }
+        ],
+        "actor_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+        "actual_approval_actor_ids": [
+          "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+        ],
+        "recorded_at": "2026-11-10T15:45:02.110503+00:00",
+        "version": 1,
+        "updated_at": "2026-11-10T15:45:02.110503+00:00",
+        "id": "f6db2469a68310eb03a1a16a44f4ceba2e3adcc665faef7cf8ef1590a1fda314",
+        "created_at": "2026-11-10T15:45:02.110503+00:00",
+        "current": true
+      }
+    ],
+    "policies": [
+      {
+        "valid_from": "2026-11-10",
+        "valid_until": "2027-11-10",
+        "operation": "scope_policy",
+        "organization_unit_id": "983b43043ca64f17ab5eb58bf6298ae8",
+        "category_id": "f6db2469a68310eb03a1a16a44f4ceba2e3adcc665faef7cf8ef1590a1fda314",
+        "region": "本地明确履约区域",
+        "buyer_id": null,
+        "policy_version": "local_review_v1",
+        "enabled": true,
+        "enforcement": "selected_origins",
+        "legacy_strategy": "unreviewed_requires_review",
+        "required_qualification_types": [],
+        "allowed_grades": [
+          "A",
+          "B"
+        ],
+        "reviewer_user_ids": [
+          "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+        ],
+        "previous_policy_id": null,
+        "scope_key": "19ba6a3a212e1d5c4e1408a1c09ca904d5d877e09019229dbe928446152a3081",
+        "category_key": "4a7713dfb434da7e4a7ff9cf3876701df04cc857a095b7c4c961bbed826bd2db",
+        "display": {
+          "organization": "真实隔离采购组织",
+          "category": "实际批准设备供应品类",
+          "category_code": "f7acf862cc344b4bb3e630073d0b1094",
+          "region": "本地明确履约区域",
+          "enabled": true,
+          "enforcement": "selected_origins",
+          "legacy_strategy": "unreviewed_requires_review"
+        },
+        "actual_reviewers": [
+          "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+        ],
+        "source_id": "0a6d1bdfd8a36fb19a55b1302af7b409d18186dca5567866a169c4c158472cbb",
+        "record_ids": [
+          "0a6d1bdfd8a36fb19a55b1302af7b409d18186dca5567866a169c4c158472cbb"
+        ],
+        "fact_refs": [
+          {
+            "kind": "enterprise_supplier_categories",
+            "id": "f6db2469a68310eb03a1a16a44f4ceba2e3adcc665faef7cf8ef1590a1fda314"
+          },
+          {
+            "kind": "enterprise_units",
+            "id": "983b43043ca64f17ab5eb58bf6298ae8"
+          }
+        ],
+        "actor_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+        "actual_approval_actor_ids": [
+          "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+        ],
+        "recorded_at": "2026-11-10T15:45:02.315260+00:00",
+        "version": 1,
+        "updated_at": "2026-11-10T15:45:02.315260+00:00",
+        "id": "fa349ec698d421efe843b7b6e78e72bf609229eaaf2c0c0b9ec1c31ab43e419a",
+        "created_at": "2026-11-10T15:45:02.315260+00:00",
+        "current": true
+      }
+    ],
+    "reviewers": [
+      {
+        "id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+        "name": "管理员"
+      }
+    ],
+    "buyers": [],
+    "orders": [],
+    "origin_mappings": [],
+    "cases": [
+      {
+        "case_key": "c87f62de89bc004ccceda658fb10193bc124c81c27ddf6e4a8b84383eafb743c",
+        "watched_kind": "enterprise_supplier_capabilities",
+        "watched_id": "836b6a18995867fd34d3f57d741497fc4a32da962227afc38a194df604b40d0d",
+        "supplier_id": "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba",
+        "condition": "capacity_information_expired",
+        "reason": "能力资料适用期已过，不能冒充当前产能。",
+        "initial_responsible_user_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+        "due_date": "2027-11-10",
+        "automatic_business_change": false,
+        "source_id": "a889d2d08649a994847e9eceb22358c14b00c1bde8db6b520a4c796eaf0c05a7",
+        "record_ids": [
+          "a889d2d08649a994847e9eceb22358c14b00c1bde8db6b520a4c796eaf0c05a7",
+          "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba"
+        ],
+        "fact_refs": [
+          {
+            "kind": "enterprise_supplier_capabilities",
+            "id": "836b6a18995867fd34d3f57d741497fc4a32da962227afc38a194df604b40d0d"
+          }
+        ],
+        "actor_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+        "actual_approval_actor_ids": [
+          "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+        ],
+        "recorded_at": "2026-11-10T15:45:02.903917+00:00",
+        "version": 1,
+        "updated_at": "2026-11-10T15:45:02.903917+00:00",
+        "id": "c87f62de89bc004ccceda658fb10193bc124c81c27ddf6e4a8b84383eafb743c",
+        "created_at": "2026-11-10T15:45:02.903917+00:00",
+        "responsible_user_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+        "status": "open",
+        "active_condition": true,
+        "current_reason": "能力资料适用期已过，不能冒充当前产能。",
+        "actions": {
+          "acknowledge": true,
+          "resolve": false
+        },
+        "actions_history": []
+      }
+    ],
+    "selected_supplier": {
+      "supplier": {
+        "object_key": "supplier",
+        "title": "人工原件核对供应商",
+        "values": {
+          "supplier_code": "2764398a825c43e0b4d48d4a637b16ff",
+          "company_name": "人工原件核对供应商",
+          "qualification": "人工资料；未联网官方核验"
+        },
+        "schema_revision": 1,
+        "schema_snapshot": [
+          {
+            "key": "supplier_code",
+            "label": "供应商编码",
+            "type": "string",
+            "required": true,
+            "options": [],
+            "minimum": null,
+            "maximum": null,
+            "decimal_places": null,
+            "max_length": 20000,
+            "unique": true,
+            "reference_key": null
+          },
+          {
+            "key": "company_name",
+            "label": "供应商名称",
+            "type": "string",
+            "required": true,
+            "options": [],
+            "minimum": null,
+            "maximum": null,
+            "decimal_places": null,
+            "max_length": 20000,
+            "unique": false,
+            "reference_key": null
+          },
+          {
+            "key": "contact",
+            "label": "联系人",
+            "type": "string",
+            "required": false,
+            "options": [],
+            "minimum": null,
+            "maximum": null,
+            "decimal_places": null,
+            "max_length": 20000,
+            "unique": false,
+            "reference_key": null
+          },
+          {
+            "key": "qualification",
+            "label": "资质说明",
+            "type": "text",
+            "required": false,
+            "options": [],
+            "minimum": null,
+            "maximum": null,
+            "decimal_places": null,
+            "max_length": 20000,
+            "unique": false,
+            "reference_key": null
+          },
+          {
+            "key": "qualification_expiry",
+            "label": "资质到期日",
+            "type": "date",
+            "required": false,
+            "options": [],
+            "minimum": null,
+            "maximum": null,
+            "decimal_places": null,
+            "max_length": 20000,
+            "unique": false,
+            "reference_key": null
+          }
+        ],
+        "status": "approved",
+        "active_process_id": null,
+        "last_process_id": "e3beb074995bc22a3aa66cda13ea87f92b182a7598090eb18deb1fd0431d0c87",
+        "scope": "team",
+        "version": 4,
+        "kind": "enterprise_records",
+        "updated_at": "2026-11-10T15:45:02.000428+00:00",
+        "tenant_id": "a4221a27e1604ad595cae968a35295e7",
+        "owner_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+        "id": "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba",
+        "task_id": null,
+        "created_at": "2026-11-10T15:45:01.933625+00:00",
+        "access": {
+          "actions": {
+            "read": true,
+            "create": true,
+            "update": true,
+            "archive": true,
+            "submit": true,
+            "export": true,
+            "domain": true
+          },
+          "readable_fields": [
+            "company_name",
+            "contact",
+            "qualification",
+            "qualification_expiry",
+            "supplier_code"
+          ],
+          "writable_fields": [
+            "company_name",
+            "contact",
+            "qualification",
+            "qualification_expiry",
+            "supplier_code"
+          ],
+          "policy_version": 0
+        },
+        "has_materials": true
+      },
+      "boundary": {
+        "identity": "manual_rule_v1",
+        "official_registry": "not_connected",
+        "external_supplier_login": "not_connected",
+        "qualification_registry": "not_connected",
+        "bank_verification": "not_connected",
+        "account_authority": "procurement_finance_profiles"
+      },
+      "legacy_status": "identity_linked_not_automatically_admitted",
+      "as_of": "2026-11-10",
+      "registrations": [
+        {
+          "operation": "registration",
+          "supplier_id": "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba",
+          "jurisdiction": "declared-local",
+          "identity_scheme": "manual_exact_v1",
+          "identity_value": "MANUAL-3fdbaeecf82e4412a27e15992f0c33f8",
+          "legal_name": "人工原件核对供应商",
+          "aliases": [],
+          "submitted_date": "2026-11-10",
+          "submitter_kind": "internal_reentry",
+          "responsible_user_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+          "submitted_by": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+          "identity_verification": "manual_rule_v1",
+          "official_verification": "not_connected",
+          "status": "linked",
+          "source_id": "e29ec7db89fee41d3eb6684b8caa47b6b70183b76e0f0af42f85ea9e93143a89",
+          "record_ids": [
+            "e29ec7db89fee41d3eb6684b8caa47b6b70183b76e0f0af42f85ea9e93143a89",
+            "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba"
+          ],
+          "fact_refs": [],
+          "actor_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+          "actual_approval_actor_ids": [
+            "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+          ],
+          "recorded_at": "2026-11-10T15:45:02.439671+00:00",
+          "version": 1,
+          "updated_at": "2026-11-10T15:45:02.439671+00:00",
+          "id": "0fcc51f69a11f0eab8a21399529c6f7a1d731a5e379477db99fcf7c11c5e10bd",
+          "created_at": "2026-11-10T15:45:02.439671+00:00"
+        }
+      ],
+      "identity_candidates": [],
+      "identity_resolutions": [],
+      "entity_links": [
+        {
+          "supplier_id": "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba",
+          "entity_id": "4a6cfdf36c8299329c6ab5a30cf353b8a5d02eeab30d4e0405f839877496790c",
+          "registration_id": "0fcc51f69a11f0eab8a21399529c6f7a1d731a5e379477db99fcf7c11c5e10bd",
+          "connection": "original_claim",
+          "source_id": "e29ec7db89fee41d3eb6684b8caa47b6b70183b76e0f0af42f85ea9e93143a89",
+          "record_ids": [
+            "e29ec7db89fee41d3eb6684b8caa47b6b70183b76e0f0af42f85ea9e93143a89",
+            "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba"
+          ],
+          "fact_refs": [
+            {
+              "kind": "enterprise_supplier_legal_entities",
+              "id": "4a6cfdf36c8299329c6ab5a30cf353b8a5d02eeab30d4e0405f839877496790c"
+            }
+          ],
+          "actor_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+          "actual_approval_actor_ids": [
+            "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+          ],
+          "recorded_at": "2026-11-10T15:45:02.443930+00:00",
+          "version": 1,
+          "updated_at": "2026-11-10T15:45:02.443930+00:00",
+          "id": "c7a6b24b616b44c0e04603330a1966df63fca527fe0d2d603a0ae66916887265",
+          "created_at": "2026-11-10T15:45:02.443930+00:00"
+        }
+      ],
+      "qualifications": [],
+      "qualification_withdrawals": [],
+      "admissions": [],
+      "capabilities": [
+        {
+          "valid_from": "2026-11-09",
+          "valid_until": "2027-11-10",
+          "operation": "capability",
+          "supplier_id": "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba",
+          "policy_ids": [
+            "fa349ec698d421efe843b7b6e78e72bf609229eaaf2c0c0b9ec1c31ab43e419a"
+          ],
+          "capacity": "12.50",
+          "capacity_unit": "台",
+          "period_start": "2026-11-09",
+          "period_end": "2026-11-09",
+          "delivery_regions": [
+            "本地明确履约区域"
+          ],
+          "information_date": "2026-11-09",
+          "declared_by": "按实际原件人工代录并保留原日期",
+          "reviewer_user_ids": [
+            "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+          ],
+          "previous_capability_id": null,
+          "profile_key": "2fda4a0bba3b2210c2e38ff881b9eee8d68c14d2e651f9be9b6c985a3d58ccf5",
+          "series_key": "5305beb3de8665115fbd6fe3a0d1d2bc1b2965db51891ed2964a5148b1d7132e",
+          "entity_id": "4a6cfdf36c8299329c6ab5a30cf353b8a5d02eeab30d4e0405f839877496790c",
+          "actual_reviewers": [
+            "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+          ],
+          "display": {
+            "supplier_name": "人工原件核对供应商",
+            "capacity": "12.50",
+            "unit": "台",
+            "period_start": "2026-11-09",
+            "period_end": "2026-11-09",
+            "information_date": "2026-11-09",
+            "delivery_regions": [
+              "本地明确履约区域"
+            ],
+            "verification": "actual_human_document_review"
+          },
+          "external_certified": false,
+          "source_id": "a889d2d08649a994847e9eceb22358c14b00c1bde8db6b520a4c796eaf0c05a7",
+          "record_ids": [
+            "a889d2d08649a994847e9eceb22358c14b00c1bde8db6b520a4c796eaf0c05a7",
+            "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba"
+          ],
+          "fact_refs": [
+            {
+              "kind": "enterprise_supplier_entity_links",
+              "id": "c7a6b24b616b44c0e04603330a1966df63fca527fe0d2d603a0ae66916887265"
+            },
+            {
+              "kind": "enterprise_supplier_governance_policies",
+              "id": "fa349ec698d421efe843b7b6e78e72bf609229eaaf2c0c0b9ec1c31ab43e419a"
+            }
+          ],
+          "actor_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+          "actual_approval_actor_ids": [
+            "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+          ],
+          "recorded_at": "2026-11-10T15:45:02.824737+00:00",
+          "version": 1,
+          "updated_at": "2026-11-10T15:45:02.825242+00:00",
+          "id": "836b6a18995867fd34d3f57d741497fc4a32da962227afc38a194df604b40d0d",
+          "created_at": "2026-11-10T15:45:02.825242+00:00",
+          "current": true,
+          "effective": false,
+          "expired": true,
+          "information_period_expired": true
+        }
+      ],
+      "contacts": [],
+      "performances": [],
+      "performance_reviews": [],
+      "risks": [],
+      "exits": [],
+      "exit_closures": [],
+      "cases": [
+        {
+          "case_key": "c87f62de89bc004ccceda658fb10193bc124c81c27ddf6e4a8b84383eafb743c",
+          "watched_kind": "enterprise_supplier_capabilities",
+          "watched_id": "836b6a18995867fd34d3f57d741497fc4a32da962227afc38a194df604b40d0d",
+          "supplier_id": "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba",
+          "condition": "capacity_information_expired",
+          "reason": "能力资料适用期已过，不能冒充当前产能。",
+          "initial_responsible_user_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+          "due_date": "2027-11-10",
+          "automatic_business_change": false,
+          "source_id": "a889d2d08649a994847e9eceb22358c14b00c1bde8db6b520a4c796eaf0c05a7",
+          "record_ids": [
+            "a889d2d08649a994847e9eceb22358c14b00c1bde8db6b520a4c796eaf0c05a7",
+            "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba"
+          ],
+          "fact_refs": [
+            {
+              "kind": "enterprise_supplier_capabilities",
+              "id": "836b6a18995867fd34d3f57d741497fc4a32da962227afc38a194df604b40d0d"
+            }
+          ],
+          "actor_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+          "actual_approval_actor_ids": [
+            "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+          ],
+          "recorded_at": "2026-11-10T15:45:02.903917+00:00",
+          "version": 1,
+          "updated_at": "2026-11-10T15:45:02.903917+00:00",
+          "id": "c87f62de89bc004ccceda658fb10193bc124c81c27ddf6e4a8b84383eafb743c",
+          "created_at": "2026-11-10T15:45:02.903917+00:00",
+          "responsible_user_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+          "status": "open",
+          "active_condition": true,
+          "current_reason": "能力资料适用期已过，不能冒充当前产能。",
+          "actions": {
+            "acknowledge": true,
+            "resolve": false
+          },
+          "actions_history": []
+        }
+      ],
+      "visibility_basis": "currently_authorized_sources",
+      "obligations": {
+        "authority_complete": true,
+        "items": [],
+        "local_financial_balances": [],
+        "locally_closed": true,
+        "bank_status": "not_connected",
+        "external_accounting_status": "not_connected",
+        "statement": "未结清单按实际本地事实计算，不证明外部银行或会计结清。",
+        "digest": "5c3bd94184788fe70adef1d3cf748ad39c8f3662cd987155495097b46b29fa6b"
+      },
+      "finance_profiles": []
+    },
+    "boundary": {
+      "identity": "manual_rule_v1",
+      "official_registry": "not_connected",
+      "external_supplier_login": "not_connected",
+      "qualification_registry": "not_connected",
+      "bank_verification": "not_connected",
+      "account_authority": "procurement_finance_profiles"
+    },
+    "operations": [
+      "category_define",
+      "scope_policy",
+      "origin_mapping",
+      "registration",
+      "identity_resolution",
+      "qualification",
+      "qualification_withdrawal",
+      "admission",
+      "capability",
+      "contact_change",
+      "performance",
+      "performance_review",
+      "risk",
+      "exit",
+      "exit_close"
+    ],
+    "purchases": [],
+    "capacity_units": []
+  },
+  "source": {
+    "record": {
+      "object_key": "supplier_capability_source",
+      "title": "供应商能力资料",
+      "values": {
+        "supplier_data": "{\"data\":{\"display\":{\"capacity\":\"12.50\",\"delivery_regions\":[\"本地明确履约区域\"],\"information_date\":\"2026-11-09\",\"period_end\":\"2026-11-09\",\"period_start\":\"2026-11-09\",\"supplier_name\":\"人工原件核对供应商\",\"unit\":\"台\",\"verification\":\"actual_human_document_review\"},\"payload_type\":\"capability_v1\",\"request\":{\"anchor_id\":null,\"data\":{\"capacity\":\"12.50\",\"capacity_unit\":\"台\",\"declared_by\":\"按实际原件人工代录并保留原日期\",\"delivery_regions\":[\"本地明确履约区域\"],\"information_date\":\"2026-11-09\",\"operation\":\"capability\",\"period_end\":\"2026-11-09\",\"period_start\":\"2026-11-09\",\"policy_ids\":[\"fa349ec698d421efe843b7b6e78e72bf609229eaaf2c0c0b9ec1c31ab43e419a\"],\"previous_capability_id\":null,\"reviewer_user_ids\":[\"f69c3fc4f3ae4c399e39e4bd81afc7fe\"],\"supplier_id\":\"f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba\",\"valid_from\":\"2026-11-09\",\"valid_until\":\"2027-11-10\"},\"extra_values\":{},\"idempotency_key\":\"f8e215cd3c7a441f978dd5acc38bfe76\",\"reason\":\"实际资料、真实原件与标准人工审核后登记\",\"scope\":\"team\",\"version\":null}},\"fact_refs\":[{\"id\":\"c7a6b24b616b44c0e04603330a1966df63fca527fe0d2d603a0ae66916887265\",\"kind\":\"enterprise_supplier_entity_links\"},{\"id\":\"fa349ec698d421efe843b7b6e78e72bf609229eaaf2c0c0b9ec1c31ab43e419a\",\"kind\":\"enterprise_supplier_governance_policies\"}],\"format_version\":1,\"protocol\":\"supplier_governance_v1\",\"record_ids\":[\"f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba\"]}",
+        "reason": "实际资料、真实原件与标准人工审核后登记",
+        "request_digest": "a4908cdcab34644b1ff0c71f1199f68361dd0ac2d530020d1f66c14c52b5f83d"
+      },
+      "schema_revision": 1,
+      "schema_snapshot": [
+        {
+          "key": "supplier_data",
+          "label": "固定供应商治理依据",
+          "type": "text",
+          "required": true,
+          "options": [],
+          "minimum": null,
+          "maximum": null,
+          "decimal_places": null,
+          "max_length": 100000,
+          "unique": false,
+          "reference_key": null
+        },
+        {
+          "key": "reason",
+          "label": "办理依据",
+          "type": "text",
+          "required": true,
+          "options": [],
+          "minimum": null,
+          "maximum": null,
+          "decimal_places": null,
+          "max_length": 20000,
+          "unique": false,
+          "reference_key": null
+        },
+        {
+          "key": "request_digest",
+          "label": "原请求摘要",
+          "type": "string",
+          "required": true,
+          "options": [],
+          "minimum": null,
+          "maximum": null,
+          "decimal_places": null,
+          "max_length": 20000,
+          "unique": false,
+          "reference_key": null
+        }
+      ],
+      "status": "approved",
+      "active_process_id": null,
+      "last_process_id": "e92b72590d1d14a206b9a60b6cd0b42fa4a71abc4727a16e225665b65789de57",
+      "domain_locks": {
+        "supplier_governance": true
+      },
+      "scope": "team",
+      "version": 5,
+      "kind": "enterprise_records",
+      "updated_at": "2026-11-10T15:45:02.824737+00:00",
+      "tenant_id": "a4221a27e1604ad595cae968a35295e7",
+      "owner_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+      "id": "a889d2d08649a994847e9eceb22358c14b00c1bde8db6b520a4c796eaf0c05a7",
+      "task_id": null,
+      "created_at": "2026-11-10T15:45:02.516854+00:00",
+      "access": {
+        "actions": {
+          "read": true,
+          "create": true,
+          "update": true,
+          "archive": true,
+          "submit": true,
+          "export": true,
+          "domain": true
+        },
+        "readable_fields": [
+          "reason",
+          "request_digest",
+          "supplier_data"
+        ],
+        "writable_fields": [
+          "reason",
+          "request_digest",
+          "supplier_data"
+        ],
+        "policy_version": 0
+      },
+      "has_materials": true
+    },
+    "actions": {
+      "supplier_governance_apply": false
+    },
+    "reasons": {
+      "supplier_governance_apply": "此来源已生效，请查看原回执。"
+    },
+    "boundary": {
+      "identity": "manual_rule_v1",
+      "official_registry": "not_connected",
+      "external_supplier_login": "not_connected",
+      "qualification_registry": "not_connected",
+      "bank_verification": "not_connected",
+      "account_authority": "procurement_finance_profiles"
+    },
+    "applied_results": [
+      {
+        "result_kind": "enterprise_supplier_capabilities",
+        "result": {
+          "valid_from": "2026-11-09",
+          "valid_until": "2027-11-10",
+          "operation": "capability",
+          "supplier_id": "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba",
+          "policy_ids": [
+            "fa349ec698d421efe843b7b6e78e72bf609229eaaf2c0c0b9ec1c31ab43e419a"
+          ],
+          "capacity": "12.50",
+          "capacity_unit": "台",
+          "period_start": "2026-11-09",
+          "period_end": "2026-11-09",
+          "delivery_regions": [
+            "本地明确履约区域"
+          ],
+          "information_date": "2026-11-09",
+          "declared_by": "按实际原件人工代录并保留原日期",
+          "reviewer_user_ids": [
+            "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+          ],
+          "previous_capability_id": null,
+          "profile_key": "2fda4a0bba3b2210c2e38ff881b9eee8d68c14d2e651f9be9b6c985a3d58ccf5",
+          "series_key": "5305beb3de8665115fbd6fe3a0d1d2bc1b2965db51891ed2964a5148b1d7132e",
+          "entity_id": "4a6cfdf36c8299329c6ab5a30cf353b8a5d02eeab30d4e0405f839877496790c",
+          "actual_reviewers": [
+            "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+          ],
+          "display": {
+            "supplier_name": "人工原件核对供应商",
+            "capacity": "12.50",
+            "unit": "台",
+            "period_start": "2026-11-09",
+            "period_end": "2026-11-09",
+            "information_date": "2026-11-09",
+            "delivery_regions": [
+              "本地明确履约区域"
+            ],
+            "verification": "actual_human_document_review"
+          },
+          "external_certified": false,
+          "source_id": "a889d2d08649a994847e9eceb22358c14b00c1bde8db6b520a4c796eaf0c05a7",
+          "record_ids": [
+            "a889d2d08649a994847e9eceb22358c14b00c1bde8db6b520a4c796eaf0c05a7",
+            "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba"
+          ],
+          "fact_refs": [
+            {
+              "kind": "enterprise_supplier_entity_links",
+              "id": "c7a6b24b616b44c0e04603330a1966df63fca527fe0d2d603a0ae66916887265"
+            },
+            {
+              "kind": "enterprise_supplier_governance_policies",
+              "id": "fa349ec698d421efe843b7b6e78e72bf609229eaaf2c0c0b9ec1c31ab43e419a"
+            }
+          ],
+          "actor_id": "f69c3fc4f3ae4c399e39e4bd81afc7fe",
+          "actual_approval_actor_ids": [
+            "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+          ],
+          "recorded_at": "2026-11-10T15:45:02.824737+00:00",
+          "version": 1,
+          "updated_at": "2026-11-10T15:45:02.825242+00:00",
+          "id": "836b6a18995867fd34d3f57d741497fc4a32da962227afc38a194df604b40d0d",
+          "created_at": "2026-11-10T15:45:02.825242+00:00"
+        }
+      }
+    ]
+  },
+  "preview": {
+    "operation": "contact_change",
+    "source_key": "supplier_contact_change_source",
+    "request": {
+      "anchor_id": null,
+      "version": null,
+      "scope": "team",
+      "reason": "只读办理预览不写事实",
+      "idempotency_key": "7ddc49abcee04a1eb134694e53dc7d9b",
+      "data": {
+        "valid_from": "2026-11-10",
+        "valid_until": "2027-11-10",
+        "operation": "contact_change",
+        "supplier_id": "f4dede46fc238f78ccc53fc06fa9a01fd245b8a92d9c0f5e213abc96ad092dba",
+        "purpose": "order_delivery",
+        "name": "真实资料联系人",
+        "channel_type": "email",
+        "channel": "person@actual.example",
+        "visibility": "team",
+        "reviewer_user_ids": [
+          "f69c3fc4f3ae4c399e39e4bd81afc7fe"
+        ],
+        "previous_contact_id": null
+      },
+      "extra_values": {}
+    },
+    "display": {
+      "supplier_name": "人工原件核对供应商",
+      "purpose": "order_delivery",
+      "name": "真实资料联系人",
+      "channel_type": "email",
+      "financial_effect": "联系人变更不修改法定身份或收款账户"
+    },
+    "boundary": {
+      "identity": "manual_rule_v1",
+      "official_registry": "not_connected",
+      "external_supplier_login": "not_connected",
+      "qualification_registry": "not_connected",
+      "bank_verification": "not_connected",
+      "account_authority": "procurement_finance_profiles"
+    }
+  },
+  "documents_events_sha256": "65229b5121403651b7584c8db7da38c2ca53f8f41e2e83cba7c1ebc0a8cb3259"
+}

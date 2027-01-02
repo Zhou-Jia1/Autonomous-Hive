@@ -7,7 +7,7 @@ export const BRAND = {
   name: 'Alveary',
   wordmark: 'ALVEARY',
   tagline: "Hive console for multi-agent clusters",
-  version: '0.4.0',
+  version: '0.5.0',
 } as const;
 
 export const OFFLINE = import.meta.env.MODE === 'offline';

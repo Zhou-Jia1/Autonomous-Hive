@@ -89,7 +89,7 @@ class Templates:
         body = TaskTemplateCreate(
             name=name or task["title"],
             prompt=task["goal"],
-            description="Saved from a task. Edit this template to add parameters.",
+            description="从已有任务保存，可编辑为参数化模板。",
             mode=task["mode"],
             output_schema=task.get("output_schema", {"type": "object"}),
             acceptance=task.get("acceptance", []),

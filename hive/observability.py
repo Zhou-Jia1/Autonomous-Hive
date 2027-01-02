@@ -140,7 +140,7 @@ class Observatory:
             node(
                 "decisions",
                 record,
-                decision.get("summary", "Decision"),
+                decision.get("summary", "决策"),
                 decision.get("explanation", ""),
                 action=decision["action"],
                 step=record.get("step"),
@@ -169,7 +169,7 @@ class Observatory:
             node(
                 "artifacts",
                 record,
-                record.get("summary") or "Structured artifact",
+                record.get("summary") or "结构化产物",
                 json.dumps(record.get("output", {}), ensure_ascii=False)[:280],
                 evidence_ids=record.get("evidence", []),
             )
@@ -178,7 +178,7 @@ class Observatory:
                 if evidence in known_evidence:
                     edge(known_evidence[evidence], f"artifacts:{record['id']}", "evidence")
         for card in memories:
-            node("memories", card, card.get("problem", "Inherited experience"), card.get("solution", ""))
+            node("memories", card, card.get("problem", "继承经验"), card.get("solution", ""))
             for gene in records["genes"]:
                 if card["id"] in gene.get("inherited_experience", []):
                     edge(f"memories:{card['id']}", f"tasks:{gene['task_id']}", "inherit")
@@ -219,7 +219,7 @@ def install_observability_routes(app, store, runtime, principal):
     @app.get("/api/observability/nodes/{kind}/{record_id}")
     def inspect_node(kind: str, record_id: str, user=Depends(principal)):
         if kind not in KINDS:
-            raise ValueError("Unsupported node type.")
+            raise ValueError("不支持的节点类型。")
         record = store.get(kind, record_id, user)
         source_task = (
             record
@@ -280,7 +280,7 @@ def install_observability_routes(app, store, runtime, principal):
         task = store.get("tasks", operation["task_id"], user)
         store.get("tasks", task.get("root_id", task["id"]), user)
         if not operation.get("receipt"):
-            raise ValueError("No receipt for this operation yet.")
+            raise ValueError("该操作尚未生成回执。")
         content = runtime.tools.read_receipt(task, operation["receipt"])
         value = content[offset : offset + limit]
         return {

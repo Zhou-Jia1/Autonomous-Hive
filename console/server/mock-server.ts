@@ -71,7 +71,7 @@ export function startMockServer(opts: MockServerOptions = {}) {
     last = now;
   }, tickMs);
 
-  const wss = new WebSocketServer({ port, path, maxPayload: 64 * 1024 });
+  const wss = new WebSocketServer({ port, host: "127.0.0.1", path, maxPayload: 64 * 1024 });
 
   wss.on('connection', (ws) => {
     const client: Client = { ws, ready: false };
@@ -134,10 +134,17 @@ export function startMockServer(opts: MockServerOptions = {}) {
   });
 
   return {
-    port,
+    ready: new Promise<void>((resolve, reject) => {
+      wss.once('listening', resolve);
+      wss.once('error', reject);
+    }),
+    get port() {
+      const address = wss.address();
+      return typeof address === 'object' && address ? address.port : port;
+    },
     path,
     sim,
-    url: `ws://localhost:${port}${path}`,
+    get url() { return `ws://127.0.0.1:${this.port}${path}`; },
     close: () =>
       new Promise<void>((done) => {
         clearInterval(timer);

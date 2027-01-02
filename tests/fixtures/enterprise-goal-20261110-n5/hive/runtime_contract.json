@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "capabilities": [
+    "member-states-v1",
+    "enterprise-materials-v1",
+    "enterprise-revenue-v1",
+    "enterprise-decimal-v1",
+    "enterprise-fulfillment-v1",
+    "enterprise-project-cost-v1",
+    "enterprise-reconciliation-v1",
+    "enterprise-project-execution-v1",
+    "enterprise-project-review-v1",
+    "enterprise-procurement-operations-v1",
+    "enterprise-procurement-command-pointers-v1",
+    "enterprise-procurement-sourcing-v1",
+    "enterprise-procurement-planning-v1",
+    "enterprise-procurement-settlement-v1",
+    "enterprise-procurement-purpose-corrections-v1"
+  ]
+}

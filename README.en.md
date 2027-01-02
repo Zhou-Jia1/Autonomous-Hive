@@ -3,8 +3,8 @@
 <p align="center"><strong>Give a team of AI agents one goal. Watch them gather evidence, challenge a draft and deliver a report.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-offline-demo.zip"><b>Try the 3D demo</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-replay.zip"><b>Replay a decision</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-offline-demo.zip"><b>Try the 3D demo</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-replay.zip"><b>Replay a decision</b></a> &nbsp;·&nbsp;
   <a href="#quick-start"><b>Run locally</b></a> &nbsp;·&nbsp;
   <a href="README.zh-CN.md"><b>简体中文</b></a>
 </p>
@@ -15,7 +15,19 @@
 
 Autonomous Hive is a self-hosted Python runtime for multi-agent work. Workers claim tasks on a shared blackboard, attach evidence and review proposals. Open a finished mission to see **who objected, what changed and which version passed**.
 
-[24 screenshots](docs/tour.md) · [50 features and their source files](docs/features.md) · [Architecture](docs/runtime.md) · [Release v0.4.0](https://github.com/sionmodis/Autonomous-Hive/releases/tag/v0.4.0)
+[24 screenshots](docs/tour.md) · [50 features and their source files](docs/features.md) · [Architecture](docs/runtime.md) · [Release v0.5.0](https://github.com/sionmodis/Autonomous-Hive/releases/tag/v0.5.0)
+
+## One platform, from the first message to approval
+
+**v0.5.0** brings the assistant, business workspaces and defensive reviews into this repository. Run one command, create your own account and open **Apps** in the hive. The [source](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-source.zip) and [prebuilt download](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-with-ui.zip) have the same functionality.
+
+| [Choose an application](docs/platform.md) | [Create an assistant](hive/assistant/README.md) |
+| --- | --- |
+| [![The eight applications in Alveary](docs/images/platform/apps.jpg)](docs/images/platform/apps.jpg) | [![New digital assistant workspace](docs/images/platform/assistant.jpg)](docs/images/platform/assistant.jpg) |
+| [**Run an organization**](hive/platform_v1/) | [**Connect work to approvals**](hive/enterprise/) |
+| [![Operations, organization and job assignments](docs/images/platform/operations.jpg)](docs/images/platform/operations.jpg) | [![Enterprise apps, cases, records and approvals](docs/images/platform/business.jpg)](docs/images/platform/business.jpg) |
+
+Screens show a fresh local workspace. Both English and Chinese hive consoles are included. The business, assistant and security interfaces currently use Chinese. [First run and data boundaries](docs/platform.md) · [Defensive evidence review](hive/security_workbench/) · [Planned vs. published routes](docs/platform-routes.csv)
 
 ## Talk to the hive
 
@@ -35,10 +47,10 @@ The offline demo uses an in-memory script. Persistent chat and task dispatch req
 
 | What you want to do | Download | After extracting |
 | --- | --- | --- |
-| Explore a simulated colony | [3D demo](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-offline-demo.zip) | Open `Hive-demo.html`, choose **Try the demo** and select a cell. |
-| Inspect a decision step by step | [Mission replay](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-replay.zip) | Open `Hive-replay.html` and jump to step 9. |
-| Search the illustrated guide | [Visual guide](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-visual-guide.zip) | Open `Hive-guide.html` to browse screenshots and features. |
-| Run your own tasks | [Hive with prebuilt UI](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-with-ui.zip) | Run `python scripts/start.py` and follow [Quick start](#quick-start). |
+| Explore a simulated colony | [3D demo](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-offline-demo.zip) | Open `Hive-demo.html`, choose **Try the demo** and select a cell. |
+| Inspect a decision step by step | [Mission replay](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-replay.zip) | Open `Hive-replay.html` and jump to step 9. |
+| Search the illustrated guide | [Visual guide](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-visual-guide.zip) | Open `Hive-guide.html` to browse screenshots and features. |
+| Run your own tasks | [Hive with prebuilt UI](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-with-ui.zip) | Run `python scripts/start.py` and follow [Quick start](#quick-start). |
 
 The first three downloads work offline without an account or API key. The full runtime can use the [scripted local model](docs/rehearsal.md) or your own provider. The interface and docs open in English. The demo introduction, replay and visual guide also offer Chinese. Your own content stays in its original language.
 
@@ -130,7 +142,7 @@ The roster starts with six roles. Orchestrators plan, Scouts investigate, Forage
 
 ## Quick start
 
-[Download with prebuilt UI](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-with-ui.zip) · [Source ZIP](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-source.zip) · [Archive checksums](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/SHA256SUMS)
+[Download with prebuilt UI](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-with-ui.zip) · [Source ZIP](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-source.zip) · [Archive checksums](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/SHA256SUMS)
 
 Use **Python 3.11+** (3.12 recommended). A source ZIP or Git checkout also needs **Node.js 22.14+** and npm. First launch installs dependencies. With uv installed, the launcher uses the frozen lockfile.
 
@@ -163,7 +175,7 @@ In **Hive settings → Model**, enter `http://127.0.0.1:8010/v1`, model `rehears
 
 **Local views after startup**
 
-[3D console](http://127.0.0.1:8000/console/) · [Workspace](http://127.0.0.1:8000/legacy/) · [Work screen](http://127.0.0.1:8000/work-screen/) · [Reports](http://127.0.0.1:8000/report/) · [Coding](http://127.0.0.1:8000/coding/) · [API](http://127.0.0.1:8000/docs)
+[3D console](http://127.0.0.1:8000/console/) · [Assistant](http://127.0.0.1:8000/assistant/) · [Operations](http://127.0.0.1:8000/platform/) · [Enterprise](http://127.0.0.1:8000/enterprise/) · [Security](http://127.0.0.1:8000/security/) · [Workspace](http://127.0.0.1:8000/legacy/) · [Work screen](http://127.0.0.1:8000/work-screen/) · [Reports](http://127.0.0.1:8000/report/) · [Coding](http://127.0.0.1:8000/coding/) · [API](http://127.0.0.1:8000/docs)
 
 ## How it works
 
@@ -186,9 +198,9 @@ The blackboard holds structured contributions. The console shows permitted actio
 <details>
 <summary><b>Verify the source and check the license</b></summary>
 
-The public tree contains the original Python runtime, Alveary console and workspace. Separate enterprise, security testing and assistant products, deployment data, accounts and credentials are excluded. Optional services have their own setup.
+This repository includes the runtime, both consoles, assistant, orchestration, operations, enterprise applications and defensive security workspace. The release excludes private data, accounts, credentials and external software without redistribution rights. Optional services need their own setup. The [capability guide](docs/platform.md#verify-coverage) distinguishes design targets, actual routes and business acceptance.
 
-In a fresh Git clone, run `python scripts/verify_release.py` and `git status --short`. Use `python scripts/verify_release.py --strict` only on a freshly extracted runtime or source ZIP before installation. `SOURCE_MAP.json` records the provenance of each file. `SHA256SUMS` records its digest. The [release checksums](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/SHA256SUMS) cover all five ZIP downloads.
+In a fresh Git clone, run `python scripts/verify_release.py` and `git status --short`. Use `python scripts/verify_release.py --strict` only on a freshly extracted runtime or source ZIP before installation. `SOURCE_MAP.json` records the source inventory and file digests. `SHA256SUMS` records its digest. See [build and verification instructions](docs/releases.md). The [release checksums](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/SHA256SUMS) cover all five ZIP downloads.
 
 Original material is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE), [third-party terms](THIRD_PARTY.md) and [security guidance](SECURITY.md). The Swarm integration retains its [MIT license](integrations/swarm/LICENSE).
 

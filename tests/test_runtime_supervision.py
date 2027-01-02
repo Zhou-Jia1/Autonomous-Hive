@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from hive.api import create_app
 from hive.models import TaskCreate
 from hive.runtime import Runtime
-from hive.store import AccessError, ConflictError
+from hive.store import ConflictError
 from hive.supervision import Poll, QueueSupervisor
 
 
@@ -117,13 +117,15 @@ async def test_slow_thread_drains_before_store_teardown_even_after_grace():
 async def test_partial_startup_and_teardown_errors_close_the_other_resources(tmp_path, monkeypatch):
     app = create_app(tmp_path, run_workers=False)
     runtime = app.state.runtime
-    monkeypatch.setattr(runtime, "start", AsyncMock(side_effect=RuntimeError("startup failed")))
+    desktop = runtime.assistant.desktops
+    monkeypatch.setattr(desktop, "start", Mock(side_effect=RuntimeError("startup failed")))
+    monkeypatch.setattr(desktop, "shutdown", Mock())
     monkeypatch.setattr(runtime.tools.mcp, "close", AsyncMock())
     monkeypatch.setattr(runtime.store, "close", Mock(), raising=False)
     with pytest.raises(RuntimeError, match="startup failed"):
         async with app.router.lifespan_context(app):
             pytest.fail("must not accept requests")
-    runtime.start.assert_awaited_once()
+    desktop.shutdown.assert_called_once()
     runtime.tools.mcp.close.assert_awaited_once()
     runtime.store.close.assert_called_once()
     assert not runtime.queue_status()["ready"]
@@ -170,15 +172,13 @@ def test_readiness_is_distinct_from_liveness_and_redacts_database_failures(tmp_p
 def test_application_shortcuts_preserve_query_and_do_not_fall_through_to_default_ui(tmp_path, monkeypatch):
     web = tmp_path / "web"
     (web / "assets").mkdir(parents=True)
-    for name in ("index", "report", "coding"):
+    for name in ("index", "platform", "report", "coding"):
         (web / f"{name}.html").write_text(name, encoding="utf8")
     monkeypatch.setenv("HIVE_WEB_DIR", str(web))
     with TestClient(create_app(tmp_path / "database", run_workers=False)) as client:
-        assert client.get("/legacy/").text == "index"
-        assert client.get("/platform/").status_code == client.get("/platform.html").status_code == 404
+        assert client.get("/platform/").text == client.get("/platform.html").text == "platform"
         assert client.get("/coding/").text == "coding"
-        for path in ("/enterprise/", "/security/", "/assistant/"):
-            assert client.get(path).status_code == 404
+        assert client.get("/enterprise/").status_code == 503
         report = client.get("/report/?task=abc%2F123")
         assert report.text == "report" and report.url.params["task"] == "abc/123"
         assert client.get("/api/does-not-exist").status_code == 404
@@ -187,22 +187,25 @@ def test_application_shortcuts_preserve_query_and_do_not_fall_through_to_default
 def test_ordinary_filter_is_before_limit_and_fair_rank(environment):
     store, user, *_ = environment
     base = {"status": "queued", "next_run_at": 0, "lease_until": 0, "priority": 10}
-    for fields in ({"mode": "colony"}, {"execution_engine": "swarm"}):
+    for fields in ({"execution_engine": "assistant"}, {"mode": "colony"},
+                   {"execution_engine": "swarm"}, {"mode": "colony", "enterprise_proposal_plan": {},
+                                                   "enterprise_proposal_state": "verified"}):
         store.create("tasks", {**base, **fields}, user)
     expected = store.create("tasks", {**base, "priority": -10}, user)
     chosen = store.ready_tasks(time.time(), limit=1, ordinary_only=True)
     assert [(task["id"], task["fair_rank"]) for task in chosen] == [(expected["id"], 1)]
-    for fields in ({"execution_engine": "assistant"}, {"mode": "colony", "enterprise_proposal_plan": {}}):
-        with pytest.raises(AccessError):
-            store.create("tasks", {**base, **fields}, user)
-    assert store.ready_tasks(time.time(), limit=1, ordinary_only=True)[0]["id"] == expected["id"]
+    business = store.create("tasks", {
+        **base, "mode": "colony", "enterprise_proposal_plan": {"draft": True},
+        "enterprise_proposal_state": "verified",
+    }, user)
+    assert store.ready_tasks(time.time(), limit=1, ordinary_only=True)[0]["id"] == business["id"]
 
 
 def test_cookie_switch_rejects_offline_command_without_selecting_another_actor(tmp_path):
     app = create_app(tmp_path, run_workers=False)
     with TestClient(app) as client:
-        url = "/api/grants"
-        request = {"name": "Read-only test", "tools": ["files.read"]}
+        url = "/api/platform/v1/org/bootstrap"
+        request = {"company_name": "回归公司"}
         actor = client.post("/api/auth/register", json={
             "email": "first@example.test", "password": "local-test-password",
         }).json()
@@ -211,11 +214,10 @@ def test_cookie_switch_rejects_offline_command_without_selecting_another_actor(t
         }).json()
         headers = {"Origin": "http://testserver", "X-Expected-User-Id": actor["user_id"]}
         stale = client.post(url, headers=headers, json=request)
-        assert stale.status_code == 409 and "signed-in account has changed" in stale.json()["detail"]
-        assert client.get(url).json() == []
+        assert stale.status_code == 409 and stale.json()["error"]["code"] == "SESSION_CHANGED"
+        assert not client.get("/api/platform/v1/session/status").json()["initialized"]
         headers["X-Expected-User-Id"] = second["user_id"]
-        response = client.post(url, headers=headers, json=request)
-        assert response.status_code == 200 and response.json()["owner_id"] == second["user_id"]
+        assert client.post(url, headers=headers, json=request).status_code == 201
 
 
 async def test_colony_failure_is_observable_and_does_not_stop_ordinary_claims(environment, monkeypatch):

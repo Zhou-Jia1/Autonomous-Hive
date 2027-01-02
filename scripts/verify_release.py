@@ -35,14 +35,23 @@ def check(base: Path = ROOT, strict: bool = False) -> tuple[int, int]:
     if "SOURCE_MAP.json" not in recorded:
         raise ValueError("missing source map")
     data = json.loads((base / "SOURCE_MAP.json").read_text(encoding="utf8"))
-    if data["format"] != 1 or data["project"] != "Hive":
+    if data["format"] not in {1, 2} or data["project"] != "Hive":
         raise ValueError("unsupported provenance record")
+    allowed = {"tracked"} if data["format"] == 2 else {"original", "scoped", "release"}
     for name, item in data["files"].items():
-        if item["kind"] not in {"original", "scoped", "release"} or item["sha256"] != recorded.get(name):
+        if name in {"SOURCE_MAP.json", "SHA256SUMS"} or name.startswith(("web/dist/", "console/dist-hive/")):
+            raise ValueError(f"unexpected source entry: {name}")
+        if item["kind"] not in allowed or item["sha256"] != recorded.get(name):
             raise ValueError(f"source digest mismatch: {name}")
     ui = set(recorded).difference(data["files"], {"SOURCE_MAP.json"})
     if any(not name.startswith(("web/dist/", "console/dist-hive/")) for name in ui):
         raise ValueError("unidentified release member")
+    if data["format"] == 2 and ui:
+        pages = {"console/dist-hive/index.html", "console/dist-hive/zh/index.html"}
+        pages.update("web/dist/" + name.removeprefix("web/") for name in data["files"]
+                     if name.startswith("web/") and name.count("/") == 1 and name.endswith(".html"))
+        if missing := pages - ui:
+            raise ValueError(f"incomplete UI: {sorted(missing)}")
     if strict:
         for path in base.rglob("*"):
             rel = path.relative_to(base).as_posix()

@@ -197,7 +197,7 @@ class PostgresStore(Store):
                     # was explicitly enrolled after it started.
                     connection.execute("SELECT pg_advisory_xact_lock_shared(48731021)")
                     if connection.execute("SELECT 1 FROM hive_deployment").fetchone():
-                        raise ConflictError("The database switched to cluster mode. This process is unregistered.")
+                        raise ConflictError("数据库已转入集群模式，此进程未登记")
                 yield Connection(connection, transactional=True)
                 if self.cluster:
                     self.cluster.assert_current(connection, commit=True)
@@ -205,7 +205,7 @@ class PostgresStore(Store):
                 psycopg.errors.SerializationFailure) as error:
             # The transaction context has already rolled back. Connection loss
             # and other unknown commit outcomes deliberately do not enter here.
-            raise ConflictError('Concurrent transaction rolled back. Keep the request ID to check and recover the original request.') from error
+            raise ConflictError('并发事务未能提交，已回滚；请保留原请求标识，核对并恢复原请求。') from error
 
     @staticmethod
     def _json_field(field):
@@ -320,7 +320,7 @@ class PostgresStore(Store):
 
 def open_store(data_dir, database_url=None):
     if requested() and not database_url:
-        raise ClusterError("Multi-node execution requires shared PostgreSQL. Local SQLite fallback is unavailable")
+        raise ClusterError("跨节点运行需要共享 PostgreSQL，不能回退至本地 SQLite")
     store = PostgresStore(data_dir, database_url) if database_url else Store(data_dir)
     store.identity_required = True
     return store

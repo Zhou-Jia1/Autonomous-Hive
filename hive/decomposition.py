@@ -5,9 +5,10 @@ import json
 import time
 import unicodedata
 
-from hive.access import lock_key
-from hive.access import authority_mutation_guard, require_task_read
+from hive.transaction_primitives import lock_key
+from hive.enterprise.tool_read_access import authority_mutation_guard, require_task_read
 from hive.models import TaskCreate, WorkflowCreate
+from hive.security_workbench.integration import bound_root
 from hive.store import AccessError, ConflictError
 from hive.task_creation import initial_task_record
 
@@ -16,7 +17,7 @@ def _goal(value):
     text = unicodedata.normalize("NFKC", value).casefold()
     text = " ".join(text.replace("\u200b", "").split()).rstrip(".。!！?？").strip()
     if not text:
-        raise ValueError("A subtask needs a goal.")
+        raise ValueError("子任务目标不能为空。")
     return text
 
 
@@ -34,7 +35,7 @@ def _work(record):
 
 def _prepare(runtime, principal, task, children):
     if not children:
-        raise ValueError("A decomposition batch needs at least one subtask.")
+        raise ValueError("一个分解批次至少需要一个子任务。")
     if any(child.get("id") for child in children):
         WorkflowCreate(name="Subplan", steps=children)
     parent_scope = task.get("tool_scope")
@@ -48,7 +49,7 @@ def _prepare(runtime, principal, task, children):
             if requested and available is None:
                 available = {item["name"] for item in runtime.tools.available(principal, task)}
             if not set(requested).issubset(available or ()) or any("*" in name for name in requested):
-                raise AccessError("Subtasks can only use specific tools available under the parent grant.")
+                raise AccessError("子任务只能选择父任务已授权且可用的具体工具。")
         scope = parent_scope if requested is None else requested
         request = TaskCreate(
             title=child.get("title", child.get("id", "Subtask")), goal=child["goal"],
@@ -66,6 +67,8 @@ def _prepare(runtime, principal, task, children):
             "goal_version": generation, "parent_goal_version": generation, "parent_goal": task["goal"],
             "is_workflow_step": bool(child.get("id")),
         }
+        if task.get("assistant_api_format"):
+            extra["assistant_api_format"] = task["assistant_api_format"]
         if scope is not None:
             extra["tool_scope"] = scope
         _, record = initial_task_record(request, extra=extra)
@@ -78,12 +81,12 @@ def _ancestor_goals(store, c, principal, parent):
     current = parent
     while True:
         if current["id"] in seen or current["owner_id"] != principal.user_id:
-            raise AccessError("The parent task lineage is invalid or belongs to another user.")
+            raise AccessError("父任务谱系无效或不属于当前用户。")
         seen.add(current["id"])
         goals.add(_goal(current["goal"]))
         if not current.get("parent_id"):
             if current["id"] != (parent.get("root_id") or parent["id"]):
-                raise AccessError("Root task ID does not match the parent chain.")
+                raise AccessError("任务根标识与父任务链不一致。")
             return goals
         current = store._get(c, "tasks", current["parent_id"], principal)
 
@@ -92,7 +95,7 @@ def _admit_resources(store, c, principal, parent):
     if parent.get("grant_id"):
         grant = store._get(c, "grants", parent["grant_id"], principal)
         if grant.get("revoked") or (grant.get("expires_at") and grant["expires_at"] <= time.time()):
-            raise AccessError("The parent task grant was revoked or expired.")
+            raise AccessError("父任务授权已撤销或过期。")
     if parent.get("provider_id"):
         store._get(c, "providers", parent["provider_id"], principal)
     for server_id in parent.get("mcp_server_ids") or []:
@@ -116,14 +119,15 @@ def spawn_ordinary(runtime, principal, task, children):
         store._check_guard(c, principal, {"task_id": task["id"], "lease_epoch": task["lease_epoch"]})
         parent = store._get(c, "tasks", task["id"], principal, write=True)
         if parent.get("lease_owner") and parent["lease_owner"] != runtime.worker_id:
-            raise ConflictError("Only the node holding the parent lease can spawn work.")
-        require_task_read(store, c, principal, parent["id"])
+            raise ConflictError("仅持有父任务租约的节点可以派生工作。")
+        if bound_root(store, principal, parent, c=c) or require_task_read(store, c, principal, parent["id"]):
+            return False
         if any(parent.get(key) != task.get(key) for key in (
             "owner_id", "root_id", "parent_id", "step", "goal", "goal_version", "policy_version",
             "grant_id", "provider_id", "scope", "tool_scope", "mode", "mcp_server_ids", "knowledge_source_ids",
             "max_steps", "token_budget", "priority", "assistant_api_format",
         )):
-            raise ConflictError("The parent task changed. Decompose it again.")
+            raise ConflictError("父任务已变化，请重新分解。")
         ancestors = _ancestor_goals(store, c, principal, parent)
         if any(_goal(record["goal"]) in ancestors for record in batch.values()):
             raise ValueError("A child must contribute a distinct subgoal, including from its ancestors")
@@ -147,11 +151,11 @@ def spawn_ordinary(runtime, principal, task, children):
             existing.add(key)
         if replay:
             if not replay.issubset(batch) or not set(batch).issubset(existing):
-                raise ConflictError("This step already submitted different subtasks.")
+                raise ConflictError("同一执行步骤已经提交了不同的子任务。")
             return True
         fresh = [(key, record) for key, record in batch.items() if key not in existing]
         if not fresh:
-            raise ValueError("Subtask already exists. Reuse the existing result or change its goal with revise.")
+            raise ValueError("子任务已存在，请复用已有结果或通过 revise 修订其目标。")
         for index, (fingerprint, record) in enumerate(fresh):
             record.update(spawn_key=prefix + str(index), spawn_fingerprint=fingerprint)
             identifier = hashlib.sha256(store._json(

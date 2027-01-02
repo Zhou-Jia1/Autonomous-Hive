@@ -1,6 +1,6 @@
 # Watch a proposal change after review
 
-[Project](../README.md) · [简体中文](replay.zh-CN.md) · [Download the offline example](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-replay.zip)
+[Project](../README.md) · [简体中文](replay.zh-CN.md) · [Download the offline example](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-replay.zip)
 
 A book fair needs 600 guides delivered within 48 hours for at most ¥2,000. The first proposal picks the cheaper printer. Two reviewers notice that delivery takes 72 hours. The second proposal spends ¥180 more and gives the team 12 hours to spare.
 
@@ -45,7 +45,7 @@ Replay covers `colony` missions. Other execution modes retain their existing tas
 | --- | --- |
 | The mission is missing | Verify the account and team access. |
 | The timeline is empty | Check the task mode, goal version and availability of witnessed comb records. |
-| A link returns to the workspace | Update both backend and UI to v0.4.0, or use `/legacy/report.html?demo=replay&lang=en`. |
+| A link returns to the workspace | Update both backend and UI to v0.5.0, or use `/legacy/report.html?demo=replay&lang=en`. |
 | Recent work is missing | Choose **Refresh** to start a new snapshot. |
 
 In a configured development environment, run the checks below. Pick a fresh output directory when rebuilding the offline example.

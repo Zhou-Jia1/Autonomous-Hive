@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 import psutil
 from jsonschema import validate
 
+from hive.enterprise import runtime_extension
 from hive.genetics import GeneCompiler
 from hive.memory import Memory
 from hive.model_routing import ModelRouter
@@ -81,11 +82,16 @@ class Runtime:
         self._admission = asyncio.Lock()
         self._draining = False
         self._tasks_only = False
+        self.outbox = None
         self._started = False
         self._closed = False
-        self.coding_loop_task = None
+        self._desktops = None
+        self._security_runner = None
+        self.coding_loop_task = self.assistant_loop_task = None
         self.loop_task = None
         self.stopping = False
+        self.assistant = None
+        self.assistant_runner = None
         self.capacity = 1
         self._colony_first = False
         self.latency = 0.0
@@ -95,28 +101,63 @@ class Runtime:
         self.model_router = ModelRouter(store, self.provider_backoffs)
         self.last_maintenance = 0.0
         self.knowledge_loop_task = None
+        self.enterprise_loop_task = None
         self.maintenance_offsets = {}
         self.colony_engine = ColonyEngine(self)
+        runtime_extension.attach(self)
 
-    @staticmethod
-    def _admit_native(principal, task):
-        from hive.access import admit_record
-        admit_record("tasks", task)
-        if task.get("tenant_id", principal.tenant_id) != principal.tenant_id:
-            raise AccessError("A task cannot continue across teams.")
+    def _proposal_admit(self, principal, task, connection=None, *, require_model_phase=False):
+        # Prepared descendants inherit the actual root's protected binding.
+        # Ordinary tasks keep their existing execution admission unchanged.
+        if not any(field in task for field in ("enterprise_proposal_plan", "enterprise_proposal_plan_digest",
+                "enterprise_proposal_prepare_protocol", "enterprise_proposal_request_fingerprint",
+                "enterprise_delegation_id", "enterprise_protection_protocol", "enterprise_root_task_id")):
+            return None
+        from hive.enterprise.proposal_adoption import proposal_execution_context
+        from hive.transaction_primitives import ReadProjection
+
+        if connection is not None:
+            return proposal_execution_context(self.store, ReadProjection(connection), principal, task,
+                require_model_phase=require_model_phase)
+        with self.store._read_snapshot() as snapshot:
+            from hive.enterprise.tool_read_access import authority_admission_guard
+
+            authority_admission_guard(self.store, snapshot, principal.tenant_id)
+            return proposal_execution_context(self.store, snapshot, principal, task,
+                require_model_phase=require_model_phase)
+
+    def _fulfillment_admit(self, principal, task, connection=None):
+        self._proposal_admit(principal, task, connection)
+        if task.get("fulfillment_plan_id") or task.get("parent_id"):
+            if connection is not None:
+                from hive.transaction_primitives import ReadProjection
+
+                return self.enterprise_fulfillment.admit_task(ReadProjection(connection), principal, task)
+            with self.store._read_snapshot() as snapshot:
+                self.enterprise_fulfillment.admit_task(snapshot, principal, task)
+
     def create_task(self, principal, request, guard=None, **extra):
+        from hive.security_workbench.integration import bound_root
         from hive.task_creation import initial_task_record
 
         if extra.get("previous_task_id"):
-            self.store.get("tasks", extra["previous_task_id"], principal)
+            previous = self.store.get("tasks", extra["previous_task_id"], principal)
+            if bound_root(self.store, principal, previous):
+                raise AccessError("安全任务的续接须在安全项目中新建运行或复测，以保留项目与组织范围。")
         if extra.get("parent_id"):
             parent = self.store.get("tasks", extra["parent_id"], principal)
             if parent.get("tool_scope") is not None:
                 # Verifiers and recovery workers must not regain a parent's removed tools.
                 requested = extra.get("tool_scope")
                 if requested is not None and not set(requested).issubset(parent["tool_scope"]):
-                    raise AccessError("A child worker cannot expand its parent's tool scope.")
+                    raise AccessError("派生工蜂不能扩大父任务的工具范围。")
                 extra["tool_scope"] = parent["tool_scope"] if requested is None else requested
+            if bound_root(self.store, principal, parent):
+                service = self.store._security_service
+                service.admit_task(principal, parent)
+                extra.update({key: parent[key] for key in ("security_project_id", "security_run_id",
+                    "security_scope_digest", "scope_digest", "security_generation")})
+                extra["root_id"] = parent.get("root_id", parent["id"])
 
         data = request.model_dump(exclude={"scope"}) if isinstance(request, TaskCreate) else dict(request)
         scope = request.scope if isinstance(request, TaskCreate) else data.pop("scope", "private")
@@ -148,6 +189,23 @@ class Runtime:
         return task
 
     def control(self, principal, task_id, action, mode=None, expected_version=None):
+        from hive.enterprise.tool_invocation import require_user_control
+        from hive.enterprise.tool_read_access import control_metadata
+
+        require_user_control()
+        if action in {"pause", "cancel"}:
+            try:
+                readable = self.store.get("tasks", task_id, principal)
+            except AccessError:
+                # Independent formal delegation still fences a task whose tags
+                # were damaged. Owner metadata may stop it without reading it.
+                with self.store._read_snapshot() as connection:
+                    metadata = control_metadata(self.store, connection, principal, task_id)
+                return self._control_protected_tree(principal, task_id, action, metadata, expected_version=expected_version)
+            if any(field in readable for field in ("enterprise_protection_protocol", "enterprise_delegation_id", "enterprise_root_task_id")):
+                with self.store._read_snapshot() as connection:
+                    metadata = control_metadata(self.store, connection, principal, task_id)
+                return self._control_protected_tree(principal, task_id, action, metadata, expected_version=expected_version)
         snapshot = self.store.get("tasks", task_id, principal) if action == "resume" else None
         has_children = bool(self.children(principal, snapshot)) if snapshot else False
 
@@ -175,7 +233,7 @@ class Runtime:
                 return {
                     "status": "cancelled",
                     "cancellation_kind": "user",
-                    "cancellation_reason": "Task cancelled by user.",
+                    "cancellation_reason": "用户取消任务。",
                     "lease_epoch": task["lease_epoch"] + 1,
                     "lease_until": 0,
                 }
@@ -206,13 +264,23 @@ class Runtime:
             raise ValueError("Unknown task action")
 
         if action == "resume":
-            from hive.access import authority_mutation_guard
+            from hive.enterprise.tool_read_access import authority_mutation_guard
             with self.store._transaction() as connection:
                 principal = self.store._admit(connection, principal)
                 authority_mutation_guard(self.store, connection, principal)
                 current = self.store._get(connection, "tasks", task_id, principal, write=True)
+                context = self._proposal_admit(principal, current, connection)
+                resume = None
+                if context is not None:
+                    from hive.enterprise.proposal_handoff import admit_resume
+
+                    resume = admit_resume(self.store, connection, principal, current)
+                self.enterprise_review_waits.prepare_resume(connection, principal, task_id)
                 updates = change(current)
+                if resume is not None and "resume_status" in resume:
+                    updates["status"] = resume["resume_status"]
                 task = self.store._update(connection, current, principal, updates, current["version"])
+                self.enterprise_review_waits.resume_in_transaction(connection, principal, task_id)
         else:
             task = self.store.mutate("tasks", task_id, principal, change)
         self.store.emit(principal, task_id, "task.control", {"action": action, "mode": mode})
@@ -224,8 +292,89 @@ class Runtime:
                     self.control(principal, child["id"], action)
         return task
 
-    async def start(self, *, general=True, coding=False, tasks_only=False):
-        """Own all enabled consumers in API and standalone worker mode."""
+    def _control_protected_tree(self, principal, task_id, action, metadata, *, expected_version=None):
+        """Stop owned compute via metadata even after business read is revoked."""
+        from hive.enterprise.proposal_tasks import PREPARE_PROTOCOL
+        from hive.enterprise.tool_read_access import (
+            authority_mutation_guard,
+            control_metadata,
+            control_tree_metadata,
+            delegation_control_scope,
+        )
+        with self.store._read_snapshot() as connection:
+            seen, node = set(), metadata
+            while node.get("parent_id"):
+                if node["id"] in seen:
+                    raise AccessError("任务控制父链包含循环。")
+                seen.add(node["id"])
+                try:
+                    node = control_metadata(self.store, connection, principal, node["parent_id"])
+                except NotFoundError:
+                    root_id = metadata.get("enterprise_root_task_id")
+                    if not root_id:
+                        raise AccessError("孤立任务缺少正式主任务保护依据。") from None
+                    break
+            else:
+                root_id = node["id"]
+        with delegation_control_scope(self.store, principal, root_task_id=root_id):  # noqa: SIM117 - retain audited scope boundary
+            with self.store._transaction() as connection:
+                authority_mutation_guard(self.store, connection, principal)
+                selected, cursor = {}, None
+                while True:
+                    page = control_tree_metadata(self.store, connection, principal, root_id, after_id=cursor)
+                    selected.update((item["id"], item) for item in page["tasks"])
+                    cursor = page["next_cursor"]
+                    if cursor is None:
+                        break
+                if task_id not in selected:
+                    raise AccessError("任务不在本人的明确控制子树中。")
+                if expected_version is not None and selected[task_id]["version"] != expected_version:
+                    raise ConflictError("Task control version has changed; reload before retrying")
+                if selected[task_id]["status"] in TERMINAL:
+                    raise ValueError("Terminal tasks cannot be changed; create a follow-up task")
+
+                def in_subtree(item):
+                    if task_id == root_id:
+                        return True
+                    visited = set()
+                    while item:
+                        if item["id"] == task_id:
+                            return True
+                        if item["id"] in visited:
+                            return False
+                        visited.add(item["id"])
+                        item = selected.get(item.get("parent_id"))
+                    return False
+
+                result = None
+                for identifier, item in selected.items():
+                    if not in_subtree(item) or item["status"] in TERMINAL:
+                        continue
+                    current = self.store._get(connection, "tasks", identifier, principal, write=True)
+                    prepared_root = identifier == root_id and current.get("enterprise_proposal_prepare_protocol") == PREPARE_PROTOCOL
+                    if action == "pause" and current["status"] == "paused" and not prepared_root:
+                        saved = current
+                    else:
+                        changes = {"status": "paused" if action == "pause" else "cancelled",
+                            "lease_epoch": current.get("lease_epoch", 0) + 1, "lease_until": 0}
+                        if prepared_root:
+                            epoch = current.get("enterprise_proposal_control_epoch", 0)
+                            if type(epoch) is not int or epoch < 0:
+                                raise AccessError("任务准备的停止代际不完整。")
+                            changes["enterprise_proposal_control_epoch"] = epoch + 1
+                        if action == "pause" and current["status"] != "paused":
+                            changes["pre_pause_status"] = current["status"]
+                        elif action != "pause":
+                            changes.update(cancellation_kind="owner_control", cancellation_reason="用户取消了此任务。")
+                        saved = self.store._update(connection, current, principal, changes, current["version"])
+                        self.store._event(connection, principal, identifier, "task.control", {"action": action, "mode": None},
+                            source_kind="tasks", source_id=identifier)
+                    if identifier == task_id:
+                        result = saved
+                return result
+
+    async def start(self, *, general=True, coding=False, assistant=False, security_runner=None, tasks_only=False):
+        """Own all enabled consumers and desktop lifetime in API and standalone worker mode."""
         async with self._lifecycle:
             if self._started:
                 return
@@ -239,6 +388,20 @@ class Runtime:
                     self.loop_task = self.supervisor.start(Poll("hive", self.tick, 0.4))
                     self._started = True
                     return
+                self._security_runner = security_runner
+                if general or assistant:
+                    from hive.assistant.service import AssistantService
+                    from hive.assistant.worker import AssistantRunner
+                    if self.assistant is None:
+                        self.assistant = AssistantService(self)
+                    if not getattr(self.assistant, "desktops", None):
+                        from hive.assistant.desktop import AssistantDesktop
+                        self.assistant.desktops = AssistantDesktop(self.assistant)
+                    self.assistant_runner = AssistantRunner(self.assistant)
+                if self.assistant is not None:
+                    self._desktops = getattr(self.assistant, "desktops", None)
+                    if self._desktops is not None:
+                        self._desktops.start()
                 spawn = self.supervisor.start
                 if general:
                     self.loop_task = spawn(Poll("hive", self.tick, 0.4), branches=("colony",))
@@ -246,8 +409,15 @@ class Runtime:
                         "knowledge", lambda: asyncio.to_thread(self.tools.knowledge.process_one, self.worker_id),
                         busy_interval=0.1,
                     ))
+                    self.enterprise_loop_task = self._start_enterprise()
+                    if self.outbox is not None:
+                        spawn(Poll("platform.outbox", lambda: asyncio.to_thread(self.outbox.pump), 1, 0.05))
                 if general or coding:
                     self.coding_loop_task = spawn(Poll("coding", lambda: asyncio.to_thread(self.tools.coding.tick)))
+                if general or assistant:
+                    self.assistant_loop_task = spawn(Poll("assistant", self.assistant_runner.tick, 0.4))
+                if security_runner is not None:
+                    spawn(Poll("security", security_runner.tick, 0.4))
                 self._started = True
             except BaseException:
                 await self._close()
@@ -280,14 +450,29 @@ class Runtime:
             if self.loop_task is not None:
                 resources.push_async_callback(asyncio.to_thread, self.store.unregister_worker, self.worker_id)
             resources.push_async_callback(self.tools.mcp.close)
+            if self._desktops is not None:
+                resources.push_async_callback(asyncio.to_thread, self._desktops.shutdown)
             resources.push_async_callback(self._cancel_turns)
+            if self.assistant_runner is not None:
+                resources.push_async_callback(self.assistant_runner.close)
+            if self._security_runner is not None:
+                resources.push_async_callback(self._security_runner.close)
             await self.supervisor.stop()
+            if self.enterprise_loop_task is not None:
+                await asyncio.gather(self.enterprise_loop_task, return_exceptions=True)
 
     async def _cancel_turns(self):
         turns = [*self.running.values(), *self.colony_engine.inflight.values()]
         for task in turns:
             task.cancel()
         await asyncio.gather(*turns, return_exceptions=True)
+
+    def _start_enterprise(self):
+        return runtime_extension.start(self)
+
+    async def run_enterprise_loop(self):
+        """Standalone enterprise maintenance entry used by independent deployments."""
+        await self._start_enterprise()
 
     def queue_status(self):
         queues = self.supervisor.snapshot()
@@ -356,15 +541,20 @@ class Runtime:
             self.store.ready_tasks, now, ordinary_only=True, worker_id=self.worker_id, tasks_only=self._tasks_only,
             cooling=tuple(key for key, until in self.provider_backoffs.items() if key and until > now),
         )
+        from hive.enterprise.proposal_handoff import ready_proposals
+
+        if not self._tasks_only:
+            candidates.extend(await asyncio.to_thread(ready_proposals, self.store, now))
         candidates = [
             task
             for task in candidates
             if task["id"] not in self.running
             and task.get("execution_engine") not in SPECIALIST_ENGINES
             and not task.get("security_project_id")
-            and task["status"] in {"queued", "running"}
-            and task.get("mode") != "colony"
-            and self.provider_backoffs.get(task.get("provider_id"), 0) <= now
+            and task["status"] in {"queued", "running", "waiting_proposal"}
+            and (task.get("mode") != "colony" or self.enterprise_proposals.is_business_task(task))
+            and (self.enterprise_proposals.is_business_task(task)
+                 or self.provider_backoffs.get(task.get("provider_id"), 0) <= now)
             and task.get("next_run_at", 0) <= now
             and task.get("lease_until", 0) <= now
         ]
@@ -400,11 +590,14 @@ class Runtime:
         return datetime.fromisoformat(task["created_at"]).timestamp()
 
     def claim(self, principal, task_id):
+        self.enterprise_review_waits.recover_task(principal, task_id)
         def change(task):
             if self._draining or (self._tasks_only and not eligible(task)):
-                raise ConflictError("Node shutting down or not accepting this task type")
+                raise ConflictError("节点正在退出或不接收此类任务")
             check_target(task, self.worker_id, time.time())
-            if task["status"] not in {"queued", "running"} or task.get("lease_until", 0) > time.time():
+            handoff = (task["status"] == "waiting_proposal" and self.enterprise_proposals.is_business_task(task)
+                       and task.get("enterprise_proposal_state") in {"verified", "proposing"})
+            if (task["status"] not in {"queued", "running"} and not handoff) or task.get("lease_until", 0) > time.time():
                 raise ConflictError("Task is already owned")
             updates = {
                 "status": "running",
@@ -424,19 +617,27 @@ class Runtime:
                 )
             return updates
 
-        from hive.access import authority_mutation_guard
+        from hive.enterprise.tool_read_access import authority_mutation_guard
 
         with self.store._transaction() as connection:
             principal = self.store._admit(connection, principal)
             authority_mutation_guard(self.store, connection, principal)
             current = self.store._get(connection, "tasks", task_id, principal, write=True)
+            business = self.enterprise_proposals.is_business_task(current)
+            context = self._proposal_admit(principal, current, connection, require_model_phase=not business)
+            if business:
+                from hive.enterprise.artifact_proofs import read_verified_artifact
+
+                if context is None:
+                    raise AccessError("业务提案任务缺少当前流程采用依据。")
+                read_verified_artifact(self.store, connection, principal, current["id"], current["verified_artifact"])
             return self.store._update(connection, current, principal, change(current), current["version"])
 
     def commit(self, principal, task, changes):
-        self._admit_native(principal, task)
+        self._security_admit(principal, task)
         current_principal = self.store.principal(principal.user_id)
-        if current_principal.identity_version != principal.identity_version:
-            raise AccessError("The worker's account changed.")
+        if task.get("enterprise_delegation_id") and current_principal.identity_version != principal.identity_version:
+            raise AccessError("原企业工蜂的身份代际已经变化。")
         principal = current_principal
 
         def change(current):
@@ -445,11 +646,22 @@ class Runtime:
             if current.get("lease_owner") and (
                 current["lease_owner"] != self.worker_id or current["lease_until"] <= time.time()
             ):
-                raise ConflictError("Task lease expired or belongs to another node")
+                raise ConflictError("任务租约已过期或不属于当前节点")
             if current.get("handoff_to") and "lease_until" in changes:
                 return {**changes, "handoff_until": max(time.time(), changes["lease_until"] or 0) + TRANSFER_WINDOW}
+            if task.get("enterprise_delegation_id") and not self.same_execution_generation(current, task):
+                raise ConflictError("Enterprise worker goal or policy was superseded")
             return changes
 
+        if task.get("security_project_id"):
+            service = self.store._security_service
+            with service.repo.transaction() as connection:
+                principal = self.store._admit(connection, principal)
+                service.repo.lock(connection, principal, "project:" + task["security_project_id"])
+                service.repo.lock(connection, principal, "run:" + task["security_run_id"])
+                service.admit_task(principal, task, c=connection)
+                current = self.store._get(connection, "tasks", task["id"], principal, write=True)
+                return self.store._update(connection, current, principal, change(current), current["version"])
         return self.store.mutate("tasks", task["id"], principal, change)
 
     @staticmethod
@@ -458,21 +670,150 @@ class Runtime:
             "lease_epoch": 0, "goal_version": 1, "policy_version": 1, "grant_id": None,
             "mode": None, "owner_id": None, "enterprise_delegation_id": None}.items())
 
-    def _pending_operation_pages(self, principal, task_id):
+    def _recovery_context(self, principal, task, connection=None):
+        """Read authority is distinct from the right to advance this worker turn."""
+        from contextlib import nullcontext
+
+        from hive.transaction_primitives import ReadProjection
+        from hive.enterprise.tool_read_access import require_task_read
+        from hive.identity import active_principal
+
+        manager = nullcontext(connection) if connection is not None else self.store._read_snapshot()
+        with manager as c:
+            c = ReadProjection(c)
+            user = active_principal(self.store, c, principal)
+            current = self.store._get(c, "tasks", task["id"], user)
+            if not self.same_execution_generation(current, task) or current["status"] != task["status"]:
+                raise ConflictError("原企业工蜂的目标或租约已经变化。")
+            if current["status"] not in {"running", "blocked"}:
+                raise ConflictError("此任务当前不能由企业结果恢复推进。")
+            access = require_task_read(self.store, c, user, current["id"])
+            if access is None:
+                raise AccessError("企业结果恢复缺少当前正式任务委托。")
+            node, seen = current, set()
+            while node.get("parent_id"):
+                if node["id"] in seen:
+                    raise AccessError("企业结果恢复父链包含循环。")
+                seen.add(node["id"])
+                node = self.store._get(c, "tasks", node["parent_id"], user)
+                if node["status"] in {"paused", "cancelled", "failed", "completed"}:
+                    raise AccessError("企业结果恢复不能复活已停止的主任务。")
+        return user, current, access
+
+    def _pending_operation_pages(self, principal, task_id, *, enterprise_only=False, include_completed=False):
         """Keyset discovery; transitions out of the filter cannot skip a later ID."""
+        from hive.enterprise.tool_models import TOOL_NAMES
 
         cursor = ""
-        statuses = ["started", "unknown"]
+        statuses = ["started", "unknown", "failed"] if enterprise_only else ["started", "unknown"]
+        if include_completed:
+            statuses.append("completed")
         while True:
             with self.store._read_snapshot() as c:
                 query = ("SELECT id FROM documents WHERE kind=? AND tenant_id=? AND task_id=? AND id>? AND "
                     + self.store._json_text_field("status") + " IN (" + ",".join("?" for _ in statuses) + ")")
                 values = ["operations", principal.tenant_id, task_id, cursor, *statuses]
+                if enterprise_only:
+                    query += " AND " + self.store._json_text_field("name") + " IN (" + ",".join("?" for _ in TOOL_NAMES) + ")"
+                    values.extend(TOOL_NAMES)
                 rows = list(c.execute(query + " ORDER BY id LIMIT ?", (*values, 100)))
             if not rows:
                 return
             yield [self.store.get("operations", row["id"], principal) for row in rows]
             cursor = rows[-1]["id"]
+
+    def recover_enterprise_operations(self, principal, task, *, include_completed=False):
+        """Repair facts before the generic unknown-write barrier, never dispatch."""
+        if not task.get("enterprise_delegation_id"):
+            return
+        user, _, _ = self._recovery_context(principal, task)
+        for page in self._pending_operation_pages(user, task["id"], enterprise_only=True, include_completed=include_completed):
+            for operation in page:
+                if operation["status"] != "completed" and self._enterprise_operation_inflight(user, task, operation):
+                    continue
+                self.tools.recover_enterprise_operation(operation, principal=user)
+        self._recovery_context(user, task)
+
+    def _enterprise_operation_inflight(self, principal, task, operation):
+        """Another colony agent's live call is not an orphan to reconcile."""
+        if task.get("mode") != "colony" or not operation.get("decision_id"):
+            return False
+        try:
+            record = self.store.get("contributions", operation["decision_id"], principal)
+            agent = self.store.system_get("agents", record["agent_id"], principal.tenant_id)
+        except (NotFoundError, KeyError):
+            return False
+        if (record["task_id"] != task["id"] or agent.get("mission_id") != task["id"]
+                or not agent.get("turn_id") or agent.get("lease_until", 0) <= time.time()):
+            return False
+        if record.get("turn_id") is not None:
+            return record["turn_id"] == agent["turn_id"]
+        # Legacy contributions have no turn token. This only defers recovery;
+        # it never proves completion or grants execution. The lease still ends.
+        return datetime.fromisoformat(record["created_at"]).timestamp() >= agent.get("last_active_at", float("inf"))
+
+    def unresolved_enterprise_writes(self, principal, task):
+        from hive.enterprise.tool_models import TOOL_NAMES
+        return any(operation.get("name") in TOOL_NAMES and not operation.get("replay_safe", False)
+            and not self._enterprise_operation_inflight(principal, task, operation)
+            for page in self._pending_operation_pages(principal, task["id"]) for operation in page)
+
+    def recover_enterprise_stall(self, principal, task):
+        """Clear only a proved same-lease external-write stall, not other faults."""
+        if (not task.get("enterprise_delegation_id") or task["status"] != "blocked"
+                or task.get("blocked_reason") != "external_write" or task.get("lease_until", 0) > time.time()):
+            return False
+        self.recover_enterprise_operations(principal, task, include_completed=True)
+        if any(not operation.get("replay_safe", False) for page in self._pending_operation_pages(principal, task["id"])
+               for operation in page):
+            return False
+        user, current, access = self._recovery_context(principal, task)
+        candidates = []
+        from hive.enterprise.tool_adapters import RESULT_REFS
+        for page in self._pending_operation_pages(user, task["id"], enterprise_only=True, include_completed=True):
+            for operation in page:
+                pointer = operation.get("receipt", {}).get("enterprise_reference")
+                if (operation["status"] != "completed" or not pointer or operation.get("step") != current.get("step", 0)
+                        or operation.get("lease_epoch") != current.get("lease_epoch", 0)
+                        or operation.get("task_goal_version") != current.get("goal_version", 1)
+                        or operation.get("policy_version") != current.get("policy_version", 1)
+                        or operation.get("owner_identity_version") != user.identity_version):
+                    continue
+                reference = self.store.get(RESULT_REFS, pointer["reference_id"], user)
+                origin = reference["origin"]
+                if (origin.get("delegation_epoch") != access["delegation"]["authority_epoch"]
+                        or origin.get("root_lease_epoch") != access["root"].get("lease_epoch", 0)
+                        or origin.get("root_policy_version") != access["root"].get("policy_version", 1)):
+                    continue
+                candidates.append(operation)
+        if not candidates:
+            return False
+
+        def resume(current, connection):
+            _, _, fresh = self._recovery_context(user, task, connection)
+            if (fresh["delegation"]["authority_epoch"] != access["delegation"]["authority_epoch"]
+                    or any(fresh["root"].get(key, default) != access["root"].get(key, default) for key, default in {
+                        "lease_epoch": 0, "goal_version": 1, "policy_version": 1}.items())):
+                raise ConflictError("企业结果恢复期间主任务或委托权威已经变化。")
+            if (not self.same_execution_generation(current, task) or current["status"] != "blocked"
+                    or current.get("blocked_reason") != "external_write" or current.get("step", 0) != task.get("step", 0)):
+                raise ConflictError("企业结果恢复期间任务控制状态已经变化。")
+            # No new lease or business invocation. The next normal claim still
+            # performs its own admission before any further work is executed.
+            return {"status": "running" if current["mode"] == "colony" else "queued", "error": None,
+                "blocked_reason": None, "faults": 0, "last_provider_error": None, "lease_until": 0,
+                "next_run_at": time.time(), **({"step": current.get("step", 0) + 1} if current["mode"] != "colony" else {})}
+
+        from hive.enterprise.tool_read_access import authority_mutation_guard
+        with self.store._transaction() as c:
+            authority_mutation_guard(self.store, c, user)
+            user = self.store._admit(c, user)
+            current = self.store._get(c, "tasks", task["id"], user, write=True)
+            self._fulfillment_admit(user, current, c)
+            self.store._update(c, current, user, resume(current, c), current["version"])
+            self.store._event(c, user, task["id"], "task.enterprise_outcome_recovered", {
+                "operation_ids": [row["id"] for row in candidates]}, source_kind="tasks", source_id=task["id"])
+        return True
 
     async def heartbeat(self, principal, task):
         while True:
@@ -485,7 +826,8 @@ class Runtime:
     async def execute_turn(self, principal, task):
         heartbeat = asyncio.create_task(self.heartbeat(principal, task))
         try:
-            self._admit_native(principal, task)
+            await asyncio.to_thread(self._fulfillment_admit, principal, task)
+            await asyncio.to_thread(self.recover_enterprise_operations, principal, task)
             unresolved = await asyncio.to_thread(lambda: [operation for page in self._pending_operation_pages(principal, task["id"])
                 for operation in page])
             if unresolved:
@@ -509,9 +851,13 @@ class Runtime:
                     task["step"],
                     [operation["id"] for operation in unresolved],
                 )
-            if task.get("chat_phase") == "dialog":
+            if task.get("chat_phase") == "dialog" and task.get("chat_session"):
                 from hive.dialogue.runner import run
+
                 await run(self, principal, task)
+                return
+            if self.enterprise_proposals.is_business_task(task):
+                await self.enterprise_proposals.execute(task, principal, self.worker_id)
                 return
             if await asyncio.to_thread(self.prepare_workflow, principal, task):
                 return
@@ -528,7 +874,7 @@ class Runtime:
                 )
                 return
             decision = await self.decide(principal, task)
-            self._admit_native(principal, task)
+            await asyncio.to_thread(self._fulfillment_admit, principal, task)
             # The response may have arrived after a user cancelled or revoked execution.
             self.commit(principal, task, {})
             await self.apply(principal, task, decision)
@@ -556,6 +902,7 @@ class Runtime:
 
     def context(self, principal, task):
         from hive.progress import compact_findings, history
+
         from hive.specialist import current_handoff
         progress_history = history(self.store, principal, task)
         artifacts = self.store.list("artifacts", principal, task_id=task["id"])
@@ -592,10 +939,13 @@ class Runtime:
         chat_background = {}
         if task.get("chat_session") and task.get("chat_phase") == "work":
             from hive.dialogue.view import context as chat_context
+
             chat_background["conversation_background"] = chat_context(self.store, principal, task)
         return {
-            **chat_background,
+            "security_blackboard": self._security_context(principal, task),
             "goal": task["goal"],
+            **chat_background,
+            "assistant_context": task.get("assistant_context") or root.get("assistant_context"),
             "progress": task.get("progress"),
             **({"specialist_handoff": current_handoff(task)} if current_handoff(task) else {}),
             "progress_history": {
@@ -791,8 +1141,23 @@ class Runtime:
                 compact.append(item)
         return compact
 
+    def _security_admit(self, principal, task):
+        if task.get("security_project_id"):
+            service = getattr(self.store, "_security_service", None)
+            if service is None:
+                raise AccessError("安全任务缺少当前领域服务。")
+            return service.admit_task(principal, task)
+        return None
+
+    def _security_context(self, principal, task):
+        if not task.get("security_project_id"):
+            return None
+        from hive.security_workbench.tools import model_context
+        return model_context(self.store._security_service, principal, task)
+
     async def decide(self, principal, task):
-        self._admit_native(principal, task)
+        await asyncio.to_thread(self._security_admit, principal, task)
+        await asyncio.to_thread(self._proposal_admit, principal, task, require_model_phase=True)
         records = await asyncio.to_thread(
             self.store.query,
             "decisions",
@@ -817,8 +1182,8 @@ class Runtime:
             return decision
         # Host provenance describes this invocation, never whatever a later
         # finalizer happens to read. Cached legacy decisions are not backfilled.
-        from hive.access import stable_id
-        from hive.artifact_proofs import INPUT_PROTOCOL, task_input_digest
+        from hive.enterprise.artifact_proofs import INPUT_PROTOCOL, task_input_digest
+        from hive.transaction_primitives import stable_id
 
         caller_task, task = task, deepcopy(task)
         input_contract = {
@@ -888,7 +1253,7 @@ class Runtime:
         try:
             # Admission is rechecked after the durable budget reservation and before
             # dispatch. A later stop cannot retract RPCs already in flight.
-            self._admit_native(principal, task)
+            await asyncio.to_thread(self._security_admit, principal, task)
             if route:
                 await asyncio.to_thread(self.model_router.recheck, principal, route)
             current = await asyncio.to_thread(self.store.get, "tasks", task["id"], principal)
@@ -896,7 +1261,7 @@ class Runtime:
                     or (current.get("lease_owner") and (current["lease_owner"] != self.worker_id
                                                         or current.get("lease_until", 0) <= time.time()))):
                 raise ConflictError("Worker ownership was superseded before model dispatch")
-            self._admit_native(principal, task)
+            await asyncio.to_thread(self._fulfillment_admit, principal, task)
             actual = estimate
             started = time.monotonic()
             result = await self.provider.decide(
@@ -910,7 +1275,7 @@ class Runtime:
             self.provider_latencies[provider["id"]] = self.latency
             raw = await asyncio.to_thread(self.tools.archive, task, f"model-{reservation_id}", result.raw)
             try:
-                self._admit_native(principal, task)
+                await asyncio.to_thread(self._fulfillment_admit, principal, task)
                 await asyncio.to_thread(self.commit, principal, task, {})
                 record = await asyncio.to_thread(
                     self.store.create_once,
@@ -975,7 +1340,7 @@ class Runtime:
                     ensure_ascii=False,
                 )
                 try:
-                    self._admit_native(principal, task)
+                    await asyncio.to_thread(self._fulfillment_admit, principal, task)
                     await asyncio.to_thread(
                         self.store.create,
                         "operations",
@@ -1046,11 +1411,20 @@ class Runtime:
         """Ordinary turns use the materialized context in decide. Specialist bindings stay separate."""
         if self.model_router.applies(task):
             return self.model_router.choose(principal, task, 0).provider
+        if task.get("assistant_api_format"):
+            root = self.store.get("tasks", task.get("root_id", task["id"]), principal)
+            route = root.get("assistant_model_routes", {}).get("review", {}) if task.get("is_verifier") else {}
+            provider = self.store.get("providers", route.get("provider_id") or task["provider_id"], principal)
+            if not provider.get("enabled", True):
+                raise ProviderError("The selected model provider is disabled")
+            effort = route.get("reasoning_effort") or root.get("assistant_reasoning_effort")
+            return {**provider, "api_format": route.get("api_format") or task["assistant_api_format"],
+                    **({"reasoning_effort": effort} if effort else {})}
         if task.get("provider_id"):
             provider = self.store.get("providers", task["provider_id"], principal)
             if not provider.get("enabled", True):
                 raise ProviderError("The selected model provider is disabled")
-            return provider
+            return {**provider, **({"api_format": task["assistant_api_format"]} if task.get("assistant_api_format") else {})}
         providers = self.store.query("providers", principal, limit=1000)
         enabled = [item for item in providers if item.get("enabled", True)]
         if not enabled:
@@ -1150,9 +1524,24 @@ class Runtime:
             update.update(handoff_changes(self, principal, task, decision))
         elif decision.action == "tool":
             key = hashlib.sha256(f"{task['id']}:{decision._record_id or task['step']}".encode()).hexdigest()
-            await self.tools.execute(
-                principal, task, decision.tool, decision.arguments, key, decision_id=decision._record_id
-            )
+            try:
+                receipt = await self.tools.execute(
+                    principal, task, decision.tool, decision.arguments, key, decision_id=decision._record_id
+                )
+                from hive.enterprise.tool_models import TOOL_NAMES
+                if decision.tool in TOOL_NAMES and (not isinstance(receipt, dict)
+                        or receipt.get("protected_access") != "current_authorized_projection"):
+                    raise AccessError("原企业结果当前不可读取，正式结果保持且不会重复执行。")
+            except Exception:
+                if decision.tool != "enterprise.review.submit" or not await asyncio.to_thread(
+                    self.enterprise_review_waits.after_operation, principal, task, key, update=update
+                ):
+                    raise
+                return
+            if decision.tool == "enterprise.review.submit" and await asyncio.to_thread(
+                self.enterprise_review_waits.after_operation, principal, task, key, update=update
+            ):
+                return
         elif decision.action == "complete":
             validate(decision.output, task.get("output_schema", {"type": "object"}))
             evidence_ids, resolution = self.completion_evidence(principal, task, decision.evidence)
@@ -1356,12 +1745,13 @@ class Runtime:
                 goal_version=task.get("goal_version", 1),
                 parent_goal_version=task.get("goal_version", 1),
                 parent_goal=task["goal"],
+                **({"assistant_api_format": task["assistant_api_format"]} if task.get("assistant_api_format") else {}),
                 is_workflow_step=bool(child.get("id")),
                 guard={"task_id": task["id"], "lease_epoch": task["lease_epoch"]},
             )
 
     def spawn_verifier(self, principal, task, artifact):
-        from hive.artifact_proofs import verifier_contract
+        from hive.enterprise.artifact_proofs import verifier_contract
 
         existing = self.store.query(
             "tasks", principal, filters={"verifies_artifact": artifact["id"]}, limit=1
@@ -1373,7 +1763,7 @@ class Runtime:
         return self.create_task(
             principal,
             TaskCreate(
-                title=f"Verify · {task['title']}"[:200],
+                title=f"验证 · {task['title']}"[:200],
                 goal=contract["goal"],
                 mode=contract["mode"],
                 scope=task["scope"],
@@ -1390,6 +1780,7 @@ class Runtime:
             parent_goal_version=task.get("goal_version", 1),
             parent_goal=task["goal"],
             is_workflow_step=True,
+            **({"assistant_api_format": task["assistant_api_format"]} if task.get("assistant_api_format") else {}),
             spawn_key=f"verifier:{artifact['id']}",
             guard={"task_id": task["id"], "lease_epoch": task["lease_epoch"]},
             verifies_artifact=artifact["id"],
@@ -1451,7 +1842,7 @@ class Runtime:
                 diagnostic = self.create_task(
                     principal,
                     TaskCreate(
-                        title=f"Diagnose · {task['title']}"[:200],
+                        title=f"诊断 · {task['title']}"[:200],
                         goal="Diagnose the supplied fault using authorized tools and available evidence. "
                         "Find the root cause, test an alternative method, and return a concrete recovery plan. "
                         "Distinguish confirmed causes from unknown historical details. If the original error "
@@ -1537,6 +1928,15 @@ class Runtime:
         if current["status"] != "completed" or not current.get("memory_pending"):
             return False
         artifact = self.store.get("artifacts", current["verified_artifact"], principal)
+        if current.get("enterprise_proposal_plan"):
+            from hive.enterprise.artifact_proofs import read_verified_artifact
+            from hive.enterprise.tool_read_access import authority_admission_guard
+
+            with self.store._read_snapshot() as connection:
+                authority_admission_guard(self.store, connection, principal.tenant_id)
+                read_verified_artifact(self.store, connection, principal, current["id"], artifact["id"])
+        # Prepared memory also revalidates facts inside its own atomic write;
+        # this entry read alone never serves as an authority ticket.
         self.memory.distill(principal, current, artifact)
 
         def clear(actual):
@@ -1602,7 +2002,17 @@ class Runtime:
             if self._tasks_only and not eligible(task):
                 continue
             if task.get("security_project_id"):
-                continue
+                # Only the scoped security runner may advance its universes.
+                if root_ids is None:
+                    continue
+                try:
+                    security_actor = self.store.principal(task["owner_id"])
+                    security_root = self.store.get("tasks", task.get("root_id", task["id"]), security_actor)
+                    if (task.get("security_generation") != security_root.get("security_generation")
+                            or security_root["status"] != "running"):
+                        continue
+                except (AccessError, NotFoundError):
+                    continue
             if root_ids is not None and task.get("root_id", task["id"]) not in root_ids:
                 continue
             identity = (task["tenant_id"], task["id"])
@@ -1864,3 +2274,7 @@ class Runtime:
             trigger_key=dedupe,
             trigger_context=trigger_context,
         )
+
+# Compatibility for installations importing the old maintenance adapter names.
+_ProcurementSettlementMaintenance = runtime_extension._ProcurementSettlementMaintenance
+_EnterpriseOperationRecovery = runtime_extension._EnterpriseOperationRecovery

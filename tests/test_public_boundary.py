@@ -1,35 +1,13 @@
-"""The public distribution uses the real runtime and never imports a private product."""
-import ast
+"""Integrated deployment: retain redaction, authentication and isolation across applications."""
 import json
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from hive.access import safe_agent_projection
 from hive.api import create_app
 from hive.auth import Auth
 from hive.colony import Colony
-from hive.store import AccessError
-
-
-def test_no_application_only_imports():
-    root = Path(__file__).resolve().parents[1]
-    excluded = ("hive.enterprise", "hive.assistant", "hive.platform_v1", "hive.security_workbench")
-    for folder in ("hive", "scripts"):
-        for p in (root / folder).rglob("*.py"):
-            for node in ast.walk(ast.parse(p.read_text(encoding="utf-8-sig"))):
-                if isinstance(node, ast.Import):
-                    names = [alias.name for alias in node.names]
-                elif isinstance(node, ast.ImportFrom):
-                    base = node.module or ""
-                    if node.level:
-                        base = f"hive.{base}".rstrip(".")
-                    names = [base, *(base + "." + alias.name for alias in node.names)]
-                else:
-                    continue
-                for name in names:
-                    assert not any(name == prefix or name.startswith(prefix + ".") for prefix in excluded), (p, name)
+from hive.enterprise.tool_read_access import safe_agent_projection
 
 
 def test_free_slots_display_availability_without_carrying_private_state(environment):
@@ -68,27 +46,23 @@ def test_only_the_mission_reader_gets_current_details(environment):
         assert "private detail" not in json.dumps(other)
 
 
-@pytest.mark.parametrize("marker", [
-    {"security_project_id": "a"}, {"enterprise_delegation_id": "b"}, {"assistant_session_id": "c"},
-    {"execution_engine": "assistant"}, {"execution_engine": "security"},
+@pytest.mark.parametrize("path", [
+    "/api/tasks", "/api/chat", "/api/enterprise/catalog", "/api/platform/v1/org",
+    "/api/platform/v1/security/projects", "/api/platform/v1/ai/workspace",
 ])
-def test_external_tasks_never_fall_back_to_ordinary_jobs(environment, marker):
-    store, actor, *_ = environment
-    with pytest.raises(AccessError):
-        store.create("tasks", {"status": "queued", **marker}, actor)
-    assert not store.list("tasks", actor)
-
-
-def test_only_public_application_routes_are_available(tmp_path, monkeypatch):
+def test_private_apis_are_not_public_data(path, tmp_path, monkeypatch):
     monkeypatch.delenv("HIVE_DATABASE_URL", raising=False)
     with TestClient(create_app(tmp_path, run_workers=False)) as client:
-        paths = set(client.get("/openapi.json").json()["paths"])
-        assert {"/api/tasks", "/api/grants", "/api/providers", "/api/colony"} <= paths
-        assert not any(path.startswith(("/api/enterprise", "/api/security", "/api/assistant")) for path in paths)
-        assert not any(path.startswith("/api/platform/v1/") and
-                       not path.startswith("/api/platform/v1/work-screen") for path in paths)
-        assert client.get("/api/tasks").status_code == 401
-        for path in ("/platform/", "/enterprise/", "/assistant/", "/security/",
-                     "/api/platform/v1/org", "/api/enterprise", "/api/security", "/api/assistant"):
-            assert client.get(path).status_code == 404
+        assert client.get(path).status_code == 401
 
+
+def test_user_cannot_smuggle_cross_app_authority_into_an_ordinary_task():
+    from hive.models import TaskCreate
+    from pydantic import ValidationError
+
+    for marker in ("enterprise_delegation_id", "assistant_session_id", "security_project_id",
+                   "execution_engine", "chat_phase", "assistant_grant_digest"):
+        with pytest.raises(ValidationError) as refused:
+            TaskCreate.model_validate({"title": "test", "goal": "test", "grant_id": "local",
+                                       marker: "foreign"})
+        assert any(error["loc"] == (marker,) for error in refused.value.errors())

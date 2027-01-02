@@ -18,11 +18,11 @@ class DockerEngine:
     def command(self, args, *, env=None, timeout=20):
         docker = shutil.which("docker")
         if not docker:
-            raise RuntimeError("Docker runtime unavailable.")
+            raise RuntimeError("缺少 Docker 执行环境。")
         result = subprocess.run([docker, *args], check=False, capture_output=True, text=True, encoding="utf-8",
             errors="replace", timeout=timeout, env=env, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
         if result.returncode:
-            raise RuntimeError("Docker operation failed. Check the runtime and service status.")
+            raise RuntimeError("Docker 操作失败，请检查执行环境及服务状态。")
         return result.stdout.strip()
 
     def health(self):
@@ -38,7 +38,7 @@ class DockerEngine:
     @staticmethod
     def name(run):
         if not re.fullmatch(r"[a-f0-9]{32,64}", run["id"]):
-            raise ValueError("Invalid coding task ID.")
+            raise ValueError("编码任务标识无效。")
         return "hive-coding-" + run["id"] + "-" + str(run.get("generation", 1))
 
     def inspect(self, run):
@@ -53,7 +53,7 @@ class DockerEngine:
         item = json.loads(text)
         labels = item.get("Config", {}).get("Labels", {})
         if labels.get("hive.coding.run") != run["id"] or labels.get("hive.coding.tenant") != run["tenant_id"]:
-            raise RuntimeError("Could not verify coding container ownership.")
+            raise RuntimeError("编码容器归属核验失败。")
         return {"running": item["State"]["Running"], "exit_code": item["State"]["ExitCode"],
                 "id": item["Id"], "oom_killed": item["State"].get("OOMKilled", False)}
 

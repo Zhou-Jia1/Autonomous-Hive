@@ -1,6 +1,6 @@
 # Feature and code index
 
-[Home](../README.md) · [Screenshots](tour.md) · [简体中文](features.zh-CN.md) · [Offline guide](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-visual-guide.zip)
+[Home](../README.md) · [Screenshots](tour.md) · [简体中文](features.zh-CN.md) · [Offline guide](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-visual-guide.zip)
 
 Follow 50 tasks and mechanisms to their UI, implementation or tests. Each reference opens a file in this repository. External models, search engines and Docker executors need separate configuration.
 
@@ -39,7 +39,7 @@ Follow 50 tasks and mechanisms to their UI, implementation or tests. Each refere
 | **Task graph** | Filter the execution graph by state and inspect calls, verified artifacts and history.<br>[HiveMonitor](../web/src/pages/HiveMonitor.tsx) · [observability](../hive/observability.py) |
 | **Blackboard** | Open questions, evidence, proposals and objections determine which work is available.<br>[comb](../hive/comb.py) · [swarm](../hive/swarm.py) |
 | **Independent review** | A proposer cannot vote for their own draft. Duplicate support does not accrue. Coverage and evidence also matter.<br>[swarm](../hive/swarm.py) · [Guide](../docs/runtime.md) |
-| **Late responses** | After a goal is sealed, late calls retain their receipt and usage. The result and votes stay fixed.<br>[swarm_publication](../hive/swarm_publication.py) · [Tests](../tests/test_swarm_publication.py) |
+| **Late responses** | After a goal is sealed, late calls retain their receipt and usage. The result and votes stay fixed.<br>[swarm_publication](../hive/enterprise/swarm_publication.py) · [Tests](../tests/test_swarm_publication.py) |
 
 ## Sources and evidence
 
@@ -51,7 +51,7 @@ Follow 50 tasks and mechanisms to their UI, implementation or tests. Each refere
 | **Search connectors** | Configure optional search and extraction services. Verify each engine and its credentials before use.<br>[Guide](../docs/local-search-stack.md) · [search_service](../hive/search_service.py) |
 | **Source checks** | Web evidence needs a matching successful receipt. A copied URL alone does not prove that a page was read.<br>[evidence](../hive/evidence.py) · [Tests](../tests/test_completion_evidence.py) |
 | **Report archive** | Search titles and summaries in the report center. Use completion time to distinguish repeat runs.<br>[main](../web/src/report/main.tsx) · [model](../web/src/report/model.ts) |
-| **Report export** | Inspect verification status, sources and raw JSON. Download Markdown or HTML, or print to PDF in the browser.<br>[TaskReport](../web/src/report/TaskReport.tsx) · [artifact_proofs](../hive/artifact_proofs.py) |
+| **Report export** | Inspect verification status, sources and raw JSON. Download Markdown or HTML, or print to PDF in the browser.<br>[TaskReport](../web/src/report/TaskReport.tsx) · [artifact_proofs](../hive/enterprise/artifact_proofs.py) |
 
 ## Memory and reuse
 
@@ -81,7 +81,7 @@ Follow 50 tasks and mechanisms to their UI, implementation or tests. Each refere
 | **MCP servers** | Choose Streamable HTTP, SSE or STDIO. Save and test the connection, discover tools, then grant access to the ones you need.<br>[MCPSettings](../web/src/pages/MCPSettings.tsx) · [mcp_client](../hive/mcp_client.py) |
 | **OpenAPI import** | Preview operations before importing selected capabilities. Export a capability definition for reuse.<br>[capability_api](../hive/capability_api.py) · [openapi](../hive/openapi.py) |
 | **Custom tools** | Define schemas and test cases for HTTP or isolated Python capabilities. Check validation outcomes and receipts.<br>[CapabilityLibrary](../web/src/pages/CapabilityLibrary.tsx) · [capability_catalog](../hive/capability_catalog.py) |
-| **Tool grants** | Select tools and scope and inspect expiry. Discovered tools need a valid grant before a task can use them.<br>[Resources](../web/src/pages/Resources.tsx) · [access](../hive/access.py) |
+| **Tool grants** | Select tools and scope and inspect expiry. Discovered tools need a valid grant before a task can use them.<br>[Resources](../web/src/pages/Resources.tsx) · [access](../hive/enterprise/tool_read_access.py) |
 | **Team visibility** | Choose private or team visibility. Task details, dashboards and event streams respect the current identity and scope.<br>[identity](../hive/identity.py) · [Tests](../tests/test_identity_stream.py) |
 
 ## Execution and recovery

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from hive.provider import ProviderError
 from hive.run_budget import quote_fields
 from hive.store import AccessError, ConflictError
-from hive.task_protocols import usage_tokens
+from hive.assistant.task_protocols import usage_tokens
 from hive.workspace_capability import describe_workspace, file_question_language
 
 from .threads import owned, resources

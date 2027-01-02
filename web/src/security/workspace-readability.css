@@ -1,0 +1,116 @@
+/* Shared workbench type scale. The diagram and its zoomable labels keep their own scale. */
+.sc-app {
+  --sc-ink: #203d4e;
+  --sc-muted: #506977;
+  --sc-accent: #176a77;
+  font-size: 14px;
+}
+
+.sc-app .sc-project-header {
+  background: #fff;
+  padding-block: clamp(14px, 2vh, 24px);
+}
+.sc-project-header h1 {
+  font-size: clamp(21px, 2vw, 29px);
+  line-height: 1.35;
+  font-weight: 650;
+  margin-top: 5px;
+}
+.sc-project-header p, .sc-heading p, .sc-brand small, .sc-breadcrumb,
+.sc-connection, .sc-sidebar-bottom > p, .sc-project-picker label,
+.sc-panel > header > .sc-muted, .sc-account small {
+  color: var(--sc-muted);
+  font-size: 12px;
+}
+.sc-app .sc-eyebrow {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #416375;
+  letter-spacing: .04em;
+}
+.sc-heading h2 {
+  font-size: clamp(19px, 1.65vw, 24px);
+  line-height: 1.4;
+  color: var(--sc-ink);
+}
+.sc-panel > header h3, .sc-detail h3 {
+  color: var(--sc-ink);
+  font-size: 16px;
+  font-weight: 650;
+}
+.sc-app .sc-mode-switch > *, .sc-project-picker select, .sc-app .sc-assistant-link,
+.sc-app .sc-sidebar nav > button, .sc-sidebar-bottom > a, .sc-account strong,
+.sc-app .sc-header-actions button, .sc-app .sc-commercial-tabs button {
+  font-size: 13px;
+}
+.sc-app .sc-sidebar nav > button { color: #435f6f; }
+.sc-app .sc-sidebar nav > button.selected {
+  color: #104e59;
+  background: #deeff1;
+  border-color: #bbdadd;
+}
+.sc-app .sc-sidebar nav > button.selected > svg { color: #176a77; }
+.sc-app .sc-commercial-tabs {
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #d5e2e8;
+  border-radius: 10px;
+  background: #edf3f6;
+}
+.sc-app .sc-commercial-tabs button {
+  min-height: 36px;
+  background: transparent;
+  border-color: transparent;
+  color: #355867;
+}
+.sc-app .sc-commercial-tabs button[aria-selected="true"] {
+  background: #145e69;
+  color: #fff;
+}
+.sc-app .sc-status {
+  min-height: 22px;
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #425c69;
+  background: #edf2f5;
+}
+.sc-app .sc-status:is(.sc-status-passed, .sc-status-active, .sc-status-completed, .sc-status-available, .sc-status-succeeded, .sc-status-ready, .sc-status-resolved) {
+  color: #1d6050;
+  background: #e3f2ea;
+  border-color: #b8d8c9;
+}
+.sc-app .sc-status:is(.sc-status-blocked, .sc-status-queued, .sc-status-pending, .sc-status-unverified, .sc-status-interrupted, .sc-status-outcome_unknown, .sc-status-medium) {
+  color: #745012;
+  background: #fbf2da;
+  border-color: #e4d49e;
+}
+.sc-app .sc-status:is(.sc-status-failed, .sc-status-error, .sc-status-critical, .sc-status-high, .sc-status-expired, .sc-status-revoked, .sc-status-confirmed, .sc-status-vulnerability) {
+  color: #8e342c;
+  background: #fcece8;
+  border-color: #ebc7be;
+}
+.sc-app .sc-status:is(.sc-status-running, .sc-status-starting) { color: #0f6175; background: #e3f2f5; }
+.sc-app .sc-notice, .sc-app .sc-form label, .sc-app .sc-heading p { font-size: 14px; }
+.sc-app .sc-data dt, .sc-app .sc-data dd, .sc-app .sc-loading { font-size: 13px; }
+.sc-app .sc-form :is(input, select, textarea) { font-size: 15px; }
+.sc-app .sc-statusbar { color: #4b6776; font-size: 11px; }
+.sc-app :is(button, a, select, input, textarea, summary):focus-visible {
+  outline: 2px solid #136476;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .sc-app .sc-commercial-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    margin-bottom: 16px;
+  }
+  .sc-app .sc-commercial-tabs button { flex: none; min-height: 40px; }
+  .sc-app .sc-heading p { max-width: none; }
+  .sc-project-header h1 { font-size: 21px; }
+  .sc-app .sc-form :is(input, select, textarea) { font-size: 16px; }
+}

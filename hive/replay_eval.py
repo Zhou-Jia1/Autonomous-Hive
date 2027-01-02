@@ -1,5 +1,4 @@
 """Re-evaluate recorded outcomes without running a model, tool or replayed side effect."""
-
 from __future__ import annotations
 
 import json
@@ -49,10 +48,8 @@ def _replay(store, user, identifier):
                 counts[frame["outcome"]] += 1
         if page["next_after"] is None:
             break
-        params = {"through": page["through"], "snapshot": page["snapshot"], "after": page["next_after"]}
-    return {
-        key: counts[key] for key in ("frames", "skipped", "reviews", "refutations", "approved", "rejected")
-    }
+        params = dict(through=page["through"], snapshot=page["snapshot"], after=page["next_after"])
+    return {key: counts[key] for key in ("frames", "skipped", "reviews", "refutations", "approved", "rejected")}
 
 
 def _run(store, user, identifier, check, proof_reader):
@@ -73,11 +70,8 @@ def _run(store, user, identifier, check, proof_reader):
                 proof = None
         budget = summary(task)
         output = proof.output if proof else {}
-        tests = {
-            "verified_delivery": proof is not None,
-            "evidence": len(set(evidence)) >= check.min_evidence,
-            "reservations_settled": budget["tokens"]["reserved"] == 0,
-        }
+        tests = {"verified_delivery": proof is not None, "evidence": len(set(evidence)) >= check.min_evidence,
+                 "reservations_settled": budget["tokens"]["reserved"] == 0}
         if budget["cost"]:
             tests["cost_within_limit"] = budget["cost"]["overrun"] == "0"
         if budget["tokens"]["limit"] is not None:
@@ -98,47 +92,24 @@ def _run(store, user, identifier, check, proof_reader):
             )
         # Compare the same goal and acceptance contract, without returning their contents.
         materials = []
-        rows = c.execute(
-            "SELECT id FROM documents WHERE kind='materials' AND tenant_id=? AND task_id=?",
-            (user.tenant_id, identifier),
-        )
+        rows = c.execute("SELECT id FROM documents WHERE kind='materials' AND tenant_id=? AND task_id=?",
+                         (user.tenant_id, identifier))
         for row in list(rows):
             item = store._get(c, "materials", row["id"], user)
             materials.append((item.get("name", ""), item.get("sha256") or item["id"]))
         # JSON keeps boolean, number and string constraints distinct. An attachment
         # revision is part of the input, even when the goal text stays the same.
-        contract = json.dumps(
-            [
-                task.get("goal"),
-                task.get("acceptance", []),
-                task.get("output_schema", {}),
-                task.get("knowledge_source_ids"),
-                task.get("workflow_id"),
-                sorted(materials),
-            ],
-            sort_keys=True,
-            allow_nan=False,
-        )
-        return (
-            {
-                "id": identifier,
-                "version": task["version"],
-                "status": task["status"],
-                "mode": task["mode"],
-                "passed": all(tests.values()),
-                "checks": tests,
-                "metrics": {
-                    "tokens": budget["tokens"]["used"],
-                    "steps": steps,
-                    "evidence": len(set(evidence)),
-                    "specialist_handoffs": len(task.get("handoff_fingerprints", [])),
-                },
-                "cost": budget["cost"],
-                "replay": replay,
-            },
-            contract,
-            proof.output_digest if proof else None,
-        )
+        contract = json.dumps([
+            task.get("goal"), task.get("acceptance", []), task.get("output_schema", {}),
+            task.get("knowledge_source_ids"), task.get("workflow_id"), sorted(materials),
+        ], sort_keys=True, allow_nan=False)
+        return {
+            "id": identifier, "version": task["version"], "status": task["status"],
+            "mode": task["mode"], "passed": all(tests.values()), "checks": tests,
+            "metrics": {"tokens": budget["tokens"]["used"], "steps": steps,
+                        "evidence": len(set(evidence)), "specialist_handoffs": len(task.get("handoff_fingerprints", []))},
+            "cost": budget["cost"], "replay": replay,
+        }, contract, proof.output_digest if proof else None
 
 
 def evaluate(store, user, identifier, check, proof_reader):
@@ -149,40 +120,23 @@ def evaluate(store, user, identifier, check, proof_reader):
     if check.baseline_id:
         baseline, previous, prior_digest = _run(store, user, check.baseline_id, check, proof_reader)
         comparable = contract == previous
-        delta = (
-            {key: value - baseline["metrics"][key] for key, value in run["metrics"].items()}
-            if comparable
-            else None
-        )
-        result.update(
-            baseline=baseline,
-            comparable=comparable,
-            delta=delta,
-            same_output=digest == prior_digest if comparable and digest and prior_digest else None,
-        )
+        delta = ({key: value - baseline["metrics"][key] for key, value in run["metrics"].items()}
+                 if comparable else None)
+        result.update(baseline=baseline, comparable=comparable, delta=delta,
+                      same_output=digest == prior_digest if comparable and digest and prior_digest else None)
         result["passed"] &= comparable and baseline["checks"]["verified_delivery"]
         result["cost_delta"] = None
-        if (
-            comparable
-            and digest
-            and prior_digest
-            and run["cost"]
-            and baseline["cost"]
-            and run["cost"]["currency"] == baseline["cost"]["currency"]
-            and run["checks"]["reservations_settled"]
-            and baseline["checks"]["reservations_settled"]
-        ):
+        if (comparable and digest and prior_digest and run["cost"] and baseline["cost"]
+                and run["cost"]["currency"] == baseline["cost"]["currency"]
+                and run["checks"]["reservations_settled"] and baseline["checks"]["reservations_settled"]):
             with localcontext() as ctx:
                 ctx.prec = 56
                 result["cost_delta"] = {
-                    "currency": run["cost"]["currency"],
-                    "basis": "configured_rates",
+                    "currency": run["cost"]["currency"], "basis":"configured_rates",
                     "amount": amount_string(Decimal(run["cost"]["used"]) - Decimal(baseline["cost"]["used"])),
                 }
         if check.fail_on_token_increase:
-            result["passed"] &= bool(
-                comparable and baseline["checks"]["verified_delivery"] and delta["tokens"] <= 0
-            )
+            result["passed"] &= bool(comparable and baseline["checks"]["verified_delivery"] and delta["tokens"] <= 0)
     # Cross-run checks must not leak a stale projection after a revocation.
     with store._read_snapshot() as c:
         for row in (run, result.get("baseline")):

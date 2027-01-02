@@ -16,13 +16,17 @@ from urllib.parse import urljoin, urlparse
 import httpx
 from jsonschema import Draft202012Validator, validate
 
+from hive.assistant.tool_definitions import DEFINITIONS as ASSISTANT_DEFINITIONS
 from hive.capability_catalog import metadata, search
 from hive.coding.models import DEFINITIONS as CODING_DEFINITIONS
+from hive.enterprise.tool_definitions import definitions as enterprise_definitions
+from hive.enterprise.tool_models import TOOL_NAMES as ENTERPRISE_TOOL_NAMES
 from hive.knowledge import Knowledge
 from hive.materials import Materials
 from hive.mcp_client import MCPError, MCPGateway, tool_allowed
 from hive.models import CapabilityCreate
 from hive.openapi import bind_request
+from hive.security_workbench.tools import DEFINITIONS as SECURITY_DEFINITIONS
 from hive.store import AccessError, ConflictError, NotFoundError
 from hive.toolkits import DEFINITIONS, LocalTools
 from hive.web import failure as web_failure
@@ -198,6 +202,9 @@ BUILTINS = [
 ]
 BUILTINS.extend(DEFINITIONS)
 BUILTINS.extend(CODING_DEFINITIONS)
+BUILTINS.extend(ASSISTANT_DEFINITIONS)
+BUILTINS.extend(SECURITY_DEFINITIONS)
+BUILTINS.extend(enterprise_definitions())
 next(item for item in BUILTINS if item["name"] == "capabilities.propose")["input_schema"] = (
     CapabilityCreate.model_json_schema()
 )
@@ -251,18 +258,32 @@ class Tools:
         return candidate
 
     def authorized(self, principal, task, name):
-        if name.startswith(("security.", "enterprise.", "assistant.")):
-            raise ToolError("This tool is outside the Hive distribution.")
-        principal = self.store.principal(principal.user_id)
+        from hive.security_workbench.integration import admit_tool
+        admit_tool(self, principal, task, name)
+        if name in ENTERPRISE_TOOL_NAMES or task.get("enterprise_protection_protocol"):
+            from hive.identity import active_principal
+
+            with self.store._read_snapshot() as connection:
+                principal = active_principal(self.store, connection, principal)
+        else:
+            principal = self.store.principal(principal.user_id)
         current = self.store.get("tasks", task["id"], principal)
         if current["status"] in {"paused", "cancelled", "failed"}:
             raise ToolError("Task execution is paused or terminated")
         if current.get("lease_epoch") != task.get("lease_epoch"):
             raise ToolError("Worker execution lease has been superseded")
         if current.get("tool_scope") is not None and name not in current["tool_scope"]:
-            raise ToolError("This tool is outside the current worker's scope.")
+            raise ToolError("该工具不在当前工蜂的任务范围内。")
         if current.get("grant_id") != task.get("grant_id"):
-            raise ToolError("Worker access changed. Fetch the task again.")
+            raise ToolError("工蜂授权已变更，请重新获取任务。")
+        if name in {"enterprise.supplier.source.create", "enterprise.supplier.source.apply",
+                    "enterprise.materials.attach", "enterprise.review.submit"} and self._proposal_model_phase(principal, current):
+            raise ToolError("生成阶段只能读取业务资料，正式业务写入须等待独立验证后的提案阶段。")
+        if current.get("fulfillment_plan_id") or current.get("parent_id"):
+            from hive.enterprise.fulfillment import FulfillmentService
+
+            with self.store._read_snapshot() as connection:
+                FulfillmentService(self.store).admit_task(connection, principal, current)
         if not task.get("grant_id"):
             raise ToolError("Task requires an active authorization")
         grant = self.store.get("grants", task["grant_id"], principal)
@@ -270,10 +291,37 @@ class Tools:
             raise ToolError("Authorization is revoked or expired")
         if not tool_allowed(name, grant["tools"]):
             raise ToolError(f"Authorization does not include {name}")
+        policy = self._assistant_policy(principal, current)
+        if policy:
+            snapshot, current_tools, expected = policy
+            if (snapshot and not tool_allowed(name, snapshot)) or (current_tools and not tool_allowed(name, current_tools)):
+                raise ToolError("此工具超出了当前助理的能力范围。")
+            if expected:
+                from hive.assistant.service import grant_digest
+                if expected != grant_digest(grant):
+                    raise ToolError("原助理任务的授权范围已经变化，请在新消息中继续。")
         return grant
 
+    def _assistant_policy(self, principal, task):
+        root = self.store.get("tasks", task["root_id"], principal) if task.get("root_id") and task["root_id"] != task["id"] else task
+        session_id = root.get("assistant_session_id")
+        if not session_id:
+            return None
+        session = self.store.get("assistant_sessions", session_id, principal)
+        profile = self.store.get("assistant_profiles", session["assistant_id"], principal)
+        if not profile.get("enabled", True):
+            raise ToolError("当前助理已经停用。")
+        return root.get("assistant_tools_snapshot", []), profile.get("tools", []), root.get("assistant_grant_digest")
+
+    def _proposal_model_phase(self, principal, task):
+        if not task.get("enterprise_delegation_id"):
+            return False
+        root_id = task.get("enterprise_root_task_id") or task["id"]
+        root = self.store.get("tasks", root_id, principal)
+        return bool(root.get("enterprise_proposal_plan") and root.get("enterprise_proposal_state") == "modeling")
+
     def definitions(self, principal, task=None):
-        from hive.access import task_capabilities
+        from hive.enterprise.tool_capabilities import task_capabilities
 
         items = (
             [metadata(item, "builtin") for item in BUILTINS]
@@ -282,11 +330,35 @@ class Tools:
                 self.store.query("capabilities", principal, limit=5000))]
         )
         for item in items:
+            if item["name"].startswith("assistant.desktop"):
+                service = getattr(self.store, "_assistant_service", None)
+                manager = getattr(service, "desktops", None) if service else None
+                ready = bool(manager and task and task.get("assistant_session_id"))
+                item["requirements"] = [{"name": "数字助理执行电脑与会话上下文", "ready": ready}]
+                item["available"] = ready
+                item["availability"] = "ready" if ready else "dependency_missing"
             if item["name"] == "coding.run":
                 readiness = self.coding.health()
-                item["requirements"] = [{"name": "Docker parallel coding runner", "ready": readiness["ready"]}]
+                item["requirements"] = [{"name": "Docker 并行编码执行器", "ready": readiness["ready"]}]
                 item["available"] = readiness["ready"]
                 item["availability"] = "ready" if readiness["ready"] else "dependency_missing"
+        if task is not None:
+            names = set()
+            model_phase = self._proposal_model_phase(principal, task)
+            if task.get("enterprise_delegation_id"):
+                from hive.enterprise.tool_delegations import EnterpriseDelegationService
+
+                binding = EnterpriseDelegationService(self.store).get(principal, task["enterprise_delegation_id"])
+                if not binding.get("revoked"):
+                    names = set(binding["tool_names"])
+            for item in items:
+                if item["name"] in ENTERPRISE_TOOL_NAMES and item["name"] not in names:
+                    item.update(available=False, availability="business_delegation_missing")
+                    item["requirements"].append({"name": "本任务企业业务委托", "ready": False})
+                if model_phase and item["name"] in {"enterprise.supplier.source.create", "enterprise.supplier.source.apply",
+                                                     "enterprise.materials.attach", "enterprise.review.submit"}:
+                    item.update(available=False, availability="awaiting_verified_proposal")
+                    item["requirements"].append({"name": "独立验证后的业务提案阶段", "ready": False})
         return items
 
     def available(self, principal, task):
@@ -297,10 +369,15 @@ class Tools:
             return []
         allowed = grant.get("tools", [])
         definitions = self.definitions(principal, task)
+        policy = self._assistant_policy(principal, task)
+        from hive.security_workbench.integration import bound_root
+        security_bound = bound_root(self.store, principal, task) is not None
         scope = None if task.get("tool_scope") is None else set(task["tool_scope"])
         return [item for item in definitions if item["available"] and tool_allowed(item["name"], allowed)
                 and (scope is None or item["name"] in scope)
-                and not item["name"].startswith(("enterprise.", "security.", "assistant."))]
+                and (item["name"].startswith("security.") == security_bound)
+                and (not policy or ((not policy[0] or tool_allowed(item["name"], policy[0]))
+                                    and (not policy[1] or tool_allowed(item["name"], policy[1]))))]
 
     def catalogue(self, principal, task):
         definitions = self.available(principal, task)
@@ -332,9 +409,9 @@ class Tools:
         """
         allowed = {"status", "receipt", "error", "execution_outcome"}
         if operation.get("kind") != "operations" or set(changes) - allowed:
-            raise ValueError("A tool receipt can only record the result of an existing operation.")
+            raise ValueError("工具回执只能更新既有操作的执行结果。")
         if changes.get("status") not in {"completed", "failed", "unknown"}:
-            raise ValueError("Invalid target state for tool receipt.")
+            raise ValueError("工具回执的目标状态无效。")
         identity = (
             "id", "tenant_id", "owner_id", "scope", "task_id", "name", "operation_key",
             "arguments", "input_digest", "grant_version", "step", "decision_id", "replay_safe",
@@ -344,13 +421,13 @@ class Tools:
 
         def finish(current):
             if any(current.get(field) != operation.get(field) for field in identity):
-                raise ConflictError("Operation identity or input changed. Result was not recorded.")
+                raise ConflictError("工具操作的身份或输入已改变，拒绝登记结果。")
             if current["status"] in {"completed", "failed"}:
                 if all(current.get(field) == value for field, value in changes.items()):
                     return {}
-                raise ConflictError("A confirmed receipt cannot be overwritten with a different result.")
+                raise ConflictError("已确认的工具回执不能被另一结果覆盖。")
             if current["status"] not in {"started", "unknown"}:
-                raise ConflictError("The tool operation cannot accept a result in its current state.")
+                raise ConflictError("工具操作当前状态不能登记执行结果。")
             return changes
 
         return self.store.system_mutate("operations", operation["id"], operation["tenant_id"], finish)
@@ -372,6 +449,78 @@ class Tools:
         except Exception:  # noqa: BLE001 - doc.changed still records the durable ledger transition
             return False
 
+    def recover_enterprise_operation(self, operation, *, principal=None):
+        """Trusted factual ledger repair only; never dispatch a business effect.
+
+        Runtime callers already possess the registered operation. HTTP callers
+        must first pass the current owner/task read gate. The return is an
+        internal operation document, not an HTTP/model response by itself.
+        """
+        from hive.enterprise.tool_outcomes import IDENTITY, inspect_outcome, restore_reference
+
+        if operation.get("name") not in ENTERPRISE_TOOL_NAMES:
+            raise ToolError("此操作不是正式企业工具。")
+        facts = inspect_outcome(self.store, operation)
+        if facts.state == "committed" and facts.reference is None and principal is not None:
+            try:
+                facts = restore_reference(self.store, operation, principal)
+            except (AccessError, ConflictError, NotFoundError, ValueError):
+                pass  # current loss never erases the already proved historical commit
+        def repair(current,connection):
+            if any(current.get(key) != operation.get(key) for key in IDENTITY):
+                raise ConflictError("原企业操作的身份或输入已经变化。")
+            # system_mutate holds the actual operation row lock. Re-read facts
+            # without any business/authority lock so a newer real completion
+            # cannot be overwritten by a previously observed unknown snapshot.
+            facts = inspect_outcome(self.store, current, connection=connection)
+            if current.get("execution_outcome") == "not_dispatched" and facts.state == "unknown":
+                return {}  # only the host's actual pre-dispatch boundary proves this case
+            if facts.reference:
+                receipt = {"enterprise_reference": facts.reference, "operation_id": current["id"],
+                    "summary": json.dumps(facts.reference, ensure_ascii=False), "archive_unavailable": True}
+                changes = {"status": "completed", "receipt": receipt, "error": None,
+                    "execution_outcome": "confirmed_domain_commit" if facts.state == "committed" else "confirmed_protected_read"}
+            else:
+                outcome = "domain_committed_reference_unavailable" if facts.state == "committed" else "unconfirmed"
+                changes = {"status": "unknown", "error": "原企业操作尚需核对实际受保护结果，不会重复执行。",
+                           "execution_outcome": outcome}
+            if facts.reference and current.get("status") == "completed":
+                reference = current.get("receipt", {}).get("enterprise_reference")
+                if reference and reference == facts.reference:
+                    # Keep the real immutable archive/hash. Older normal host
+                    # completions did not store a separate proof classification.
+                    annotation = {}
+                    if current.get("execution_outcome") not in {
+                            "confirmed_domain_commit","confirmed_protected_read","confirmed_original_review_process"}:
+                        annotation["execution_outcome"] = changes["execution_outcome"]
+                    if current.get("error") is not None:
+                        annotation["error"] = None
+                    return annotation
+            if current["status"] not in {"started", "unknown", "failed", "completed"}:
+                raise ConflictError("原企业操作状态不适合事实恢复。")
+            if not facts.reference and current.get("status") == "completed":
+                # A legacy self-reported completion is not permission to replay
+                # ordinary output as an enterprise result.
+                changes["receipt"] = {"operation_id": current["id"], "summary": "未取得正式企业结果证明。",
+                                       "protected_access": "unavailable"}
+            return {key:value for key,value in changes.items() if current.get(key) != value}
+
+        # Same narrow system-ledger semantics as system_mutate, with its current
+        # connection passed into the proof read. No second pool connection is
+        # requested while holding the operation row lock.
+        with self.store._transaction() as connection:
+            self.store._system_admit(connection, operation["tenant_id"])
+            row = connection.execute("SELECT * FROM documents WHERE kind=? AND id=? AND tenant_id=?",
+                ("operations", operation["id"], operation["tenant_id"])).fetchone()
+            if row is None:
+                raise NotFoundError("原企业操作不存在。")
+            current = self.store._document(row)
+            changes = repair(current, connection)
+            if not changes:
+                return current
+            actor = self.store._system_principal(current["tenant_id"], current["owner_id"])
+            return self.store._update(connection, current, actor, changes)
+
     async def execute(
         self, principal, task, name, arguments, operation_key, candidate=None, decision_id=None
     ):
@@ -383,7 +532,7 @@ class Tools:
             self.mcp.validate_call(principal, task, grant, mcp)
             definition = mcp
         if definition is None:
-            from hive.access import capability_visible, task_capabilities
+            from hive.enterprise.tool_capabilities import capability_visible, task_capabilities
 
             matches = task_capabilities(self.store, principal, task, self.store.query(
                 "capabilities", principal, filters={"name": name, "status": "active"}, limit=5000
@@ -397,7 +546,7 @@ class Tools:
                 raise ToolError(f"Unknown active capability {name}")
             custom = self.store.get("capabilities", custom["id"], principal)
             if not capability_visible(self.store, principal, task, custom):
-                raise ToolError("This capability is outside the current task.")
+                raise ToolError("此能力不属于当前业务任务。")
             definition = custom
         validate(arguments, definition["input_schema"])
         digest = hashlib.sha256(
@@ -414,6 +563,11 @@ class Tools:
                 "input_digest": digest,
                 "step": task.get("step", 0),
                 "decision_id": decision_id,
+                **({"lease_epoch": task.get("lease_epoch", 0),
+                    "task_goal_version": task.get("goal_version", 1),
+                    "policy_version": task.get("policy_version", 1),
+                    "owner_identity_version": principal.identity_version,
+                    "grant_id": grant["id"]} if name in ENTERPRISE_TOOL_NAMES else {}),
                 **(
                     {"capability_id": custom["id"], "capability_version": custom["version"]} if custom else {}
                 ),
@@ -458,6 +612,11 @@ class Tools:
         if not created:
             if operation.get("input_digest") != digest:
                 raise ToolError("Operation key was previously used with different inputs")
+            if name in ENTERPRISE_TOOL_NAMES:
+                operation = await asyncio.to_thread(self.recover_enterprise_operation, operation, principal=principal)
+                if operation["status"] == "completed" and operation.get("receipt", {}).get("enterprise_reference"):
+                    return await asyncio.to_thread(self.resolve_receipt, principal, task, operation["receipt"])
+                raise ToolError("原企业操作尚未取得正式结果证明；已保留原键，不会重复执行。")
             if operation["status"] == "completed":
                 return await asyncio.to_thread(self.resolve_receipt, principal, task, operation["receipt"])
             if name == "coding.run" and operation["status"] in {"started", "unknown"}:
@@ -467,6 +626,17 @@ class Tools:
                     receipt["operation_id"] = operation["id"]
                     self._finish_operation(operation, {"status": "completed", "receipt": receipt,
                                                       "execution_outcome": "confirmed"})
+                    self._notify_operation(operation, "tool.completed", {"execution_outcome": "confirmed"})
+                    return await asyncio.to_thread(self.resolve_receipt, principal, task, receipt)
+            if name in {"security.check.execute", "security.verification.execute"} and operation["status"] in {"started", "unknown"}:
+                from hive.security_workbench.tools import operation_result
+                result = await asyncio.to_thread(operation_result, self.store._security_service,
+                                                principal, task, operation_key, arguments, name=name)
+                if result is not None:
+                    receipt = await asyncio.to_thread(self.archive, task, operation["id"], result)
+                    receipt["operation_id"] = operation["id"]
+                    self._finish_operation(operation, {"status": "completed", "receipt": receipt,
+                                                       "execution_outcome": "confirmed"})
                     self._notify_operation(operation, "tool.completed", {"execution_outcome": "confirmed"})
                     return await asyncio.to_thread(self.resolve_receipt, principal, task, receipt)
             if (
@@ -492,7 +662,10 @@ class Tools:
             raise
         committed = False
         try:
-            dispatch = self._dispatch(principal, task, grant, name, arguments, custom, operation_key)
+            if name in ENTERPRISE_TOOL_NAMES:
+                dispatch = asyncio.to_thread(self._dispatch_enterprise, principal, task, operation, arguments)
+            else:
+                dispatch = self._dispatch(principal, task, grant, name, arguments, custom, operation_key)
             result = await asyncio.wait_for(dispatch, timeout=grant.get("tool_timeout_seconds", 120))
             if custom:
                 validate(result, custom["output_schema"])
@@ -564,17 +737,26 @@ class Tools:
         except asyncio.CancelledError:
             if committed:
                 raise
+            if name in ENTERPRISE_TOOL_NAMES:
+                self.recover_enterprise_operation(operation)
+                raise
             # Cancellation cannot prove that an admitted executor had no effect,
             # including a thread or subprocess which may outlive the coroutine.
             self._finish_operation(operation, {
-                "status": "unknown", "error": "Tool call interrupted. Verify the actual outcome.",
+                "status": "unknown", "error": "工具调用中断，必须核对实际执行结果。",
                 "execution_outcome": "unconfirmed",
             })
             raise
         except Exception as exc:
             if committed:
-                return {**receipt, "summary": "The result was saved but receipt retrieval was interrupted. Check the original intent status.",
+                return {**receipt, "summary": "正式执行结果已保留，回执读取中断，请核对原意图状态。",
                         "protected_access": "projection_error"}
+            if name in ENTERPRISE_TOOL_NAMES:
+                recovered = await asyncio.to_thread(self.recover_enterprise_operation, operation, principal=principal)
+                if recovered["status"] == "completed" and recovered.get("receipt", {}).get("enterprise_reference"):
+                    self._notify_operation(operation, "tool.completed", {"execution_outcome": recovered.get("execution_outcome")})
+                    return await asyncio.to_thread(self.resolve_receipt, principal, task, recovered["receipt"])
+                raise
             retrieval = bool(mcp and mcp.get("retrieval_role"))
             if (name in {"web.search", "web.read", "image.ocr"} or retrieval) and isinstance(
                 exc, (httpx.HTTPError, ValueError, TimeoutError, OSError, MCPError, ToolError)
@@ -638,10 +820,33 @@ class Tools:
         prefix = operation_id.split("-", 1)[0][:16]
         return f"{prefix}-{digest}"
 
+    def _dispatch_enterprise(self, principal, task, operation, arguments):
+        from hive.enterprise.tool_adapters import EnterpriseToolAdapters
+        from hive.enterprise.tool_invocation import EnterpriseInvocationService
+
+        if not task.get("enterprise_delegation_id"):
+            raise ToolError("此任务尚未绑定企业业务委托。")
+        invocation = EnterpriseInvocationService(self.store).mint(
+            principal, task["id"], operation["id"], task["enterprise_delegation_id"])
+        from hive.enterprise.tool_outcomes import INVOCATION
+
+        def preserve(current):
+            saved = current.get(INVOCATION)
+            if saved is not None and saved != invocation.provenance():
+                raise ConflictError("原操作不能改换服务器调用来源。")
+            return {} if saved is not None else {INVOCATION: invocation.provenance()}
+
+        self.store.system_mutate("operations", operation["id"], operation["tenant_id"], preserve)
+        return EnterpriseToolAdapters(self.store, task_materials=self.materials,
+            workspace_resolver=self.workspace,
+            spool_root=self.data_dir / "enterprise_tool_spool").execute(invocation, arguments)
+
     def resolve_receipt(self, principal, task, receipt):
         if not isinstance(receipt, dict) or "enterprise_reference" not in receipt:
             return receipt
-        raise ToolError("Hive cannot expand a protected application receipt.")
+        from hive.enterprise.tool_receipts import EnterpriseReceiptResolver
+
+        return EnterpriseReceiptResolver(self.store).safe_receipt(principal, task, receipt)
 
     def archive(self, task, operation_id, result):
         directory = long_path(self.data_dir / "receipts" / task["tenant_id"] / task["id"])
@@ -670,9 +875,17 @@ class Tools:
             "bytes": len(raw),
             "summary": raw[:3000].decode("utf-8", errors="replace"),
         }
+        if (isinstance(result, dict) and result.get("protocol") == "enterprise_receipt_v1"
+                and result.get("protected") is True):
+            receipt["enterprise_reference"] = dict(result)
         return receipt
 
     async def _dispatch(self, principal, task, grant, name, arguments, custom, operation_key):
+        if name.startswith("security."):
+            from hive.security_workbench.tools import dispatch
+            return await dispatch(self, principal, task, name, arguments, operation_key)
+        if name.startswith("assistant.desktop"):
+            return await asyncio.to_thread(self._dispatch_desktop, principal, task, name, arguments, operation_key)
         if name.startswith("coding."):
             return await asyncio.to_thread(self._dispatch_coding, principal, task, name, arguments, operation_key)
         if name == "evidence.search":
@@ -745,7 +958,7 @@ class Tools:
                 (item for item in self.mcp.definitions(principal, task) if item["name"] == name), None
             )
             if not definition:
-                raise MCPError("This MCP tool is disabled or no longer available to this worker.", uncertain=False)
+                raise MCPError("MCP 工具已经停用或不再向此工蜂开放。", uncertain=False)
             return await self.mcp.call(principal, task, grant, definition, arguments, self.workspace(task))
         if name in {"web.search", "web.read"}:
             return await WebRouter(self).call(principal, task, grant, name, arguments, operation_key)
@@ -779,7 +992,9 @@ class Tools:
                 except (ValueError, UnicodeDecodeError):
                     protected = None
                 if isinstance(protected, dict) and protected.get("protocol") == "enterprise_receipt_v1":
-                        raise ToolError("Cannot expand a protected receipt.")
+                    return {**protected, "projection_view": {"id": arguments["path"], "view": "text",
+                        "offset": arguments.get("offset", 0), "limit": arguments.get("limit", 2000),
+                        "terms": arguments.get("terms")}}
             text = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
             content, matches = project({"content": text}, "text", arguments.get("terms"))
             return text_page(
@@ -843,7 +1058,12 @@ class Tools:
             if source.get("root_id", source["id"]) != task.get("root_id", task["id"]):
                 raise ToolError("Evidence belongs to a different root task")
             if document["kind"] == "operations" and document.get("receipt", {}).get("enterprise_reference"):
-                raise ToolError("Cannot expand a protected receipt.")
+                if arguments.get("view") == "progress":
+                    raise ToolError("业务回执不是任务进度历史，请使用文本或结构化视图。")
+                return {**document["receipt"]["enterprise_reference"], "projection_view": {
+                    "id": document["id"], "view": arguments.get("view", "json"),
+                    "offset": arguments.get("offset", 0), "limit": arguments.get("limit", 2000),
+                    "terms": arguments.get("terms")}}
             from hive.evidence import project
 
             view = arguments.get("view", "json")
@@ -944,18 +1164,55 @@ class Tools:
             if not provider_id:
                 providers = [item for item in self.store.query("providers", principal, limit=1000) if item.get("enabled", True)]
                 if not providers:
-                    raise ToolError("Coding requires a visible model connection.")
+                    raise ToolError("编码执行需要当前可见的模型连接。")
                 provider_id = min(providers, key=lambda item: (-item.get("priority", 0), item["id"]))["id"]
             request = {"repository_id": source["id"], "goal": arguments["goal"], "grant_id": task["grant_id"],
                        "provider_id": provider_id, "phase": arguments.get("phase", "run"),
                        "plan": arguments.get("plan"), "setup_commands": arguments.get("setup_commands", [])}
+            if task.get("execution_engine") == "assistant":
+                session = self.store.get("assistant_sessions", task["assistant_session_id"], principal)
+                return self.coding.create(principal, request, task["id"] + ":" + operation_key, assistant_session=session)
             return self.coding.create(principal, request, task["id"] + ":" + operation_key, task=task)
         run = self.coding._owned(principal, "coding_runs", arguments["run_id"])
         if run["task_id"] != task["id"] and run.get("origin_task_id") != task["id"]:
-            raise ToolError("This coding task belongs to another worker.")
+            raise ToolError("编码任务不属于当前工蜂。")
         if name == "coding.status":
             return self.coding.get(principal, run["id"])
-        return self.coding.cancel(principal, run["id"], arguments.get("reason", "Worker stopped the coding run"))
+        return self.coding.cancel(principal, run["id"], arguments.get("reason", "工蜂停止编码执行"))
+
+    def _dispatch_desktop(self, principal, task, name, arguments, operation_key):
+        service = getattr(self.store, "_assistant_service", None)
+        manager = getattr(service, "desktops", None) if service else None
+        session_id = task.get("assistant_session_id")
+        if not manager or not session_id:
+            raise ToolError("此任务没有数字助理执行电脑上下文。")
+        service.get_session(principal, session_id)
+        action = arguments["action"]
+        identifier = arguments.get("desktop_id")
+        if name == "assistant.desktop" and action == "create":
+            return manager.create(principal, {"session_id": session_id, "task_id": task["id"]}, operation_key)
+        if not identifier:
+            raise ToolError("请先创建或指定执行电脑。")
+        desktop = manager.get(principal, identifier)
+        if desktop["session_id"] != session_id or desktop.get("task_id") not in {None, task["id"]}:
+            raise ToolError("执行电脑不属于当前任务或会话。")
+        if action == "status":
+            return desktop
+        if action == "close":
+            return manager.close(principal, identifier)
+        result = manager.command(principal, identifier, {"action": action, "arguments": arguments.get("arguments", {})}, operation_key)
+        if action == "screen.capture" and result.get("result", {}).get("data_base64"):
+            import base64
+            image_result = result["result"]
+            raw = base64.b64decode(image_result["data_base64"], validate=True)
+            relative = "screenshots/" + result["id"] + ".png"
+            target = long_path(self.scoped_path(task, relative))
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+            return {**result, "result": {"path": relative,
+                                          "mime_type": "image/png", "bytes": len(raw),
+                                          "sha256": hashlib.sha256(raw).hexdigest()}}
+        return result
 
     def credential_headers(self, principal, grant, credential_id):
         if not credential_id:
@@ -1241,7 +1498,11 @@ class Tools:
         return bytes(result)
 
     async def evaluate(self, principal, capability_id, task):
+        from hive.enterprise.tool_capabilities import evaluation_candidate, protected_capability_task
+
         capability = self.store.get("capabilities", capability_id, principal)
+        capability = evaluation_candidate(self.store, principal, task, capability)
+        capability_id = capability["id"]
         self.store.update("capabilities", capability_id, principal, {})
         cases = capability.get("test_cases", [])
         if not cases:
@@ -1281,7 +1542,8 @@ class Tools:
             )
         passed = all(result["passed"] for result in results)
         receipt = self.archive(task, f"capability-{capability_id}-{capability['version']}", results)
-        principal = self.store.principal(principal.user_id)
+        if protected_capability_task(self.store, principal, task) is None:
+            principal = self.store.principal(principal.user_id)
 
         def publish(current):
             if current.get("status") == "revoked":

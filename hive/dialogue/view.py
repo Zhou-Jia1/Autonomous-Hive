@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from hive.artifact_proofs import read_verified_artifact
+from hive.enterprise.artifact_proofs import read_verified_artifact
 from hive.store import AccessError, ConflictError, NotFoundError
 
 from . import preferences

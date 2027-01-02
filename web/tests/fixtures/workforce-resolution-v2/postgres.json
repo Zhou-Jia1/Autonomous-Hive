@@ -1,0 +1,25 @@
+{
+  "known_abandoned": {
+    "state": "known_abandoned",
+    "identity_version": 0,
+    "idempotency_key": "http-original-abandon"
+  },
+  "tombstone": {
+    "found": true,
+    "state": "known_abandoned",
+    "identity_version": 0,
+    "idempotency_key": "http-original-abandon"
+  },
+  "late_original": {
+    "status": 409,
+    "code": "workforce_command_abandoned"
+  },
+  "known_committed": {
+    "state": "known_committed",
+    "identity_version": 0,
+    "idempotency_key": "44b27170269f48949a1a1d7601004ec8"
+  },
+  "receipt_read_after_acl_withdrawal": {
+    "status": 403
+  }
+}

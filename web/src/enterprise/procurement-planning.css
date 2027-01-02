@@ -1,0 +1,13 @@
+.procurement-planning-panel,.planning-form,.planning-lot{min-width:0;overflow-wrap:anywhere}
+.planning-origins,.planning-lines,.planning-lots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;margin:14px 0}
+.planning-origins>article,.planning-lines>article,.planning-lot,.planning-line,.planning-order,.planning-batch{border:1px solid #dfe4f2;border-radius:10px;padding:16px;min-width:0;background:#fff}
+.planning-form>summary,.planning-lot>summary{cursor:pointer;font-weight:600;margin:12px 0}
+.planning-form fieldset,.planning-lot fieldset{border:0;padding:0;margin:14px 0;min-width:0;display:grid;gap:12px}
+.planning-form label,.planning-lot label{display:grid;gap:6px;min-width:0}
+.planning-form label.ent-checkbox,.planning-lot label.ent-checkbox{display:flex;align-items:flex-start}
+.planning-form input:not([type=checkbox]):not([type=radio]),.planning-form select,.planning-form textarea,.planning-lot input:not([type=checkbox]):not([type=radio]),.planning-lot select,.planning-lot textarea{width:100%;max-width:100%;min-width:0;padding:10px;border:1px solid #d5dcee;border-radius:7px;background:#fff;color:inherit;box-sizing:border-box}
+.planning-form textarea,.planning-lot textarea{min-height:88px;resize:vertical}
+.planning-actions,.planning-picked{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.planning-picked>label{flex:1 1 180px}
+.planning-origins dl,.planning-lot dl{display:grid;grid-template-columns:minmax(100px,.8fr) minmax(0,1.5fr);gap:8px;margin:12px 0}.planning-origins dd,.planning-lot dd{margin:0;overflow-wrap:anywhere}.planning-origins dt,.planning-lot dt{color:#64718f}
+.planning-batch,.planning-order{margin:12px 0}.planning-quote{padding:12px;border:1px solid #e0e5f3;border-radius:8px}.planning-quote:has(input:checked){border-color:#5b58cf;background:#f8f8ff}
+@media(max-width:640px){.planning-origins,.planning-lines,.planning-lots{grid-template-columns:minmax(0,1fr)}.planning-lot,.planning-origins>article,.planning-lines>article{padding:12px}.planning-origins dl,.planning-lot dl{grid-template-columns:1fr;gap:4px}.planning-origins dd,.planning-lot dd{margin:0 0 8px}.planning-actions>*{max-width:100%}}

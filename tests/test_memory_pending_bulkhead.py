@@ -1,17 +1,21 @@
 """A bounded batch of broken learning sources cannot starve a later real delivery."""
-from test_postgres import pg_store  # noqa: F401
-from test_runtime_maintenance_progress import completed_pending_memory, maintenance_case as maintenance_fixture
+from test_enterprise_artifact_publication import publication_case as publication_fixture
+from test_enterprise_artifact_publication import publish
+from test_enterprise_decimal import decimal_case as decimal_fixture
+from test_enterprise_decimal import decimal_pg_url as pg_fixture
 
-from hive.access import authority_mutation_guard
+from hive.enterprise.tool_read_access import authority_mutation_guard
 from hive.models import TaskCreate
 from hive.task_creation import initial_task_record
 
-maintenance_case = maintenance_fixture
+decimal_case = decimal_fixture
+decimal_pg_url = pg_fixture
+publication_case = publication_fixture
 
 
-def test_memory_keyset_advances_past_one_thousand_actual_corrupt_pending_rows(maintenance_case):
-    store, user, runtime = maintenance_case.store, maintenance_case.owner, maintenance_case.runtime
-    good = completed_pending_memory(maintenance_case, user)
+async def test_memory_keyset_advances_past_one_thousand_actual_corrupt_pending_rows(publication_case):
+    store, user, runtime, _, _, _ = publication_case
+    good = publish(publication_case)
     assert good["status"] == "completed" and good["memory_pending"]
     bad_ids = [f"{index:064x}" for index in range(1000)]
     assert max(bad_ids) < good["id"]  # native UUID task, before the real delivered root

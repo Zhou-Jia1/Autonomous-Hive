@@ -98,7 +98,7 @@ class DocumentQueries:
                 where, values = predicate(record_kind)
                 sql = f"SELECT * FROM documents WHERE {where}"
                 grouped = Counter()
-                from hive.access import document_readable
+                from hive.enterprise.tool_read_access import document_readable
                 for row in connection.execute(sql, values):
                     document = self._document(row)
                     if parent_visible(row["task_id"]) and document_readable(self, connection, principal, document):
@@ -223,14 +223,16 @@ class DocumentQueries:
         result, offset, batch_size = [], 0, max(64, limit)
         with self._read_snapshot() as connection:
             principal = self._read_actor(connection, principal)
-            from hive.access import document_readable, memory_compatible
+            from hive.enterprise.tool_read_access import document_readable, memory_compatible
             from hive.experience import compatible as ordinary_memory_compatible
+            from hive.security_workbench.integration import memory_compatible as security_memory_compatible
             while len(result) < limit:
                 rows = list(connection.execute(sql, [*values, batch_size, offset]))
                 for row in rows:
                     document = self._document(row)
                     if (self._parent_readable(connection, document, principal)
                             and memory_compatible(self, connection, principal, document, task)
+                            and security_memory_compatible(self, connection, principal, document, task)
                             and ordinary_memory_compatible(self, connection, document, task, features)
                             and document_readable(self, connection, principal, document)):
                         result.append(document)
@@ -284,7 +286,7 @@ class DocumentQueries:
             principal = self._read_actor(connection, principal)
             if not principal:
                 return [self._document(row) for row in connection.execute(sql+" LIMIT ? OFFSET ?", [*values,limit,offset])]
-            from hive.access import document_readable
+            from hive.enterprise.tool_read_access import document_readable
             results, skipped, scanned, batch_size = [], 0, 0, max(64, limit)
             while len(results) < limit:
                 rows = list(connection.execute(sql+" LIMIT ? OFFSET ?", [*values,batch_size,scanned]))
@@ -302,7 +304,7 @@ class DocumentQueries:
                     break
                 scanned += batch_size
             if kind == "agents":
-                from hive.access import safe_agent_projection
+                from hive.enterprise.tool_read_access import safe_agent_projection
                 return [safe_agent_projection(self,connection,principal,item) for item in results]
             return results
 
@@ -314,24 +316,29 @@ class DocumentQueries:
         lane = ""
         parameters = []
         if ordinary_only:
+            from hive.enterprise.proposal_worker import STATES
+
             # Apply routing BEFORE the fair window and LIMIT. Otherwise a backlog
             # owned by a separate consumer can hide every runnable ordinary job.
             field = self._json_text_field
-            parameters = list(SPECIALIST_ENGINES)
+            parameters = [*SPECIALIST_ENGINES, *sorted(STATES)]
             lane = f"""
               AND COALESCE({field("execution_engine")},'') NOT IN ({','.join('?' for _ in SPECIALIST_ENGINES)})
               AND COALESCE({field("security_project_id")},'')=''
-              AND COALESCE({field("mode")},'')<>'colony'
-              AND {field("enterprise_proposal_plan")} IS NULL
-              AND {field("enterprise_root_task_id")} IS NULL
-              AND {field("enterprise_delegation_id")} IS NULL
-              AND {field("enterprise_protection_protocol")} IS NULL"""
+              AND (COALESCE({field("mode")},'')<>'colony' OR
+                   (COALESCE({field("enterprise_proposal_plan")},'') NOT IN ('','[]','{{}}','false','0')
+                    AND COALESCE({field("parent_id")},'')=''
+                    AND {field("enterprise_proposal_state")} IN ({','.join('?' for _ in STATES)})))"""
             if cooling:
                 # One JSON argument avoids a growing parameter list at large tenant counts.
                 ids = ("SELECT jsonb_array_elements_text(?::jsonb)" if hasattr(self, "pool")
                        else "SELECT value FROM json_each(?)")
-                lane += f" AND COALESCE({field('provider_id')},'') NOT IN ({ids})"
-                parameters.append(json.dumps(list(cooling)))
+                lane += f"""
+                  AND (COALESCE({field('provider_id')},'') NOT IN ({ids})
+                       OR (COALESCE({field('enterprise_proposal_plan')},'') NOT IN ('','[]','{{}}','false','0')
+                           AND COALESCE({field('parent_id')},'')=''
+                           AND {field('enterprise_proposal_state')} IN ({','.join('?' for _ in STATES)})))"""
+                parameters.extend([json.dumps(list(cooling)), *sorted(STATES)])
         if worker_id is not None:
             lane += f"""
               AND (COALESCE({self._json_text_field('handoff_to')},'') IN ('',?)
@@ -366,7 +373,7 @@ class DocumentQueries:
 
     def counts(self, kind, principal):
         states = {}
-        from hive.access import document_readable
+        from hive.enterprise.tool_read_access import document_readable
         with self._read_snapshot() as connection:
             principal = self._read_actor(connection, principal)
             for row in connection.execute("SELECT * FROM documents WHERE kind=? AND tenant_id=? "

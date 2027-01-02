@@ -1,0 +1,87 @@
+.execution-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.execution-panel details {
+  margin-block: 1rem;
+}
+.execution-panel summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: 0.6rem;
+}
+.execution-panel fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.execution-panel label {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 0.65rem;
+  min-width: 0;
+}
+.execution-panel input,
+.execution-panel textarea,
+.execution-panel select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.execution-panel select[multiple] {
+  min-height: 6rem;
+}
+.execution-panel textarea {
+  min-height: 5rem;
+}
+.execution-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 0.75rem;
+}
+.execution-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+.execution-package,
+.execution-day {
+  border: 1px solid var(--ent-border, #d6dee8);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-block: 0.75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.execution-package h4 {
+  margin: 0 0 0.75rem;
+}
+.execution-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 0.75rem;
+}
+.execution-conflict {
+  border-color: #bd491d;
+  background: #fff5eb;
+}
+.execution-metrics {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.execution-metrics p {
+  margin: 0.4rem 0;
+}
+@media (max-width: 600px) {
+  .execution-package,
+  .execution-day {
+    padding: 0.75rem;
+  }
+  .execution-panel .ent-button {
+    white-space: normal;
+  }
+}

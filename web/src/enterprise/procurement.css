@@ -1,0 +1,133 @@
+.procurement-panel .ent-panel-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.procurement-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 13px;
+  margin: 19px 0 23px;
+}
+.procurement-metrics > div {
+  background: #f6f8fd;
+  border: 1px solid #e7ecf5;
+  border-radius: 8px;
+  padding: 15px 17px;
+  min-width: 0;
+}
+.procurement-metrics span {
+  display: block;
+  font-size: 11px;
+  color: #899bb7;
+  margin-bottom: 8px;
+}
+.procurement-metrics strong {
+  display: block;
+  color: #496991;
+  font-size: 21px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.procurement-lock {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 16px;
+  background: #f1f5fc;
+  border-radius: 9px;
+  margin: 18px 0;
+  color: #6f87ab;
+}
+.procurement-lock > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.procurement-lock strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.procurement-lock p {
+  font-size: 11px;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.procurement-budget-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 17px;
+}
+.procurement-budget-pages {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-bottom: 17px;
+}
+.procurement-budget-pages span {
+  font-size: 11px;
+  color: #94a2b7;
+  flex: 1;
+}
+.procurement-success {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 15px;
+  background: #eff8f4;
+  color: #478770;
+  border: 1px solid #dceee5;
+  border-radius: 8px;
+  font-size: 12px;
+  margin: 15px 0;
+}
+.procurement-panel > .ent-warning > strong {
+  display: block;
+  font-size: 12px;
+}
+.procurement-panel > .ent-warning > p {
+  margin: 7px 0;
+  font-size: 12px;
+}
+.procurement-panel > .ent-warning code {
+  display: block;
+  margin: 8px 0;
+}
+.procurement-panel label {
+  font-size: 12px;
+}
+.procurement-panel form > .ent-muted {
+  margin-top: 10px;
+}
+.procurement-panel table {
+  margin-top: 20px;
+}
+.procurement-panel .ent-error {
+  margin-bottom: 10px;
+}
+@media (max-width: 540px) {
+  .procurement-metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .procurement-metrics > div {
+    padding: 13px;
+  }
+  .procurement-metrics strong {
+    font-size: 18px;
+  }
+  .procurement-budget-picker {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .procurement-budget-pages span {
+    flex-basis: 100%;
+  }
+  .procurement-panel > .ent-warning .ent-button {
+    white-space: normal;
+  }
+  .procurement-panel .ent-panel-title {
+    align-items: flex-start;
+  }
+}

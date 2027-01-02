@@ -41,7 +41,6 @@ from jsonschema import ValidationError
 from jsonschema import validate as validate_schema
 from pydantic import ValidationError as ContractError
 
-from hive import swarm_publication as publication
 from hive.colony import CASTES, Colony, available, specialization, vote_weight
 from hive.comb import (
     CANDIDATE,
@@ -57,6 +56,7 @@ from hive.comb import (
     strength,
     verdict,
 )
+from hive.enterprise import swarm_publication as publication
 from hive.models import Contribution
 from hive.provider import ProviderError
 from hive.store import AccessError, ConflictError, NotFoundError
@@ -192,7 +192,8 @@ class ColonyEngine:
                 self._seen_tenants.clear()
             self._seen_tenants.update(item["tenant_id"] for item in missions)
         return [mission for mission in missions if not mission.get("parent_id")
-                and not mission.get("enterprise_proposal_plan")]
+                and (not mission.get("enterprise_proposal_plan")
+                     or mission.get("enterprise_proposal_state") == "modeling")]
 
     async def tick(self, now: float, slots: int) -> int:
         self.inflight = {key: task for key, task in self.inflight.items() if not task.done()}
@@ -225,7 +226,7 @@ class ColonyEngine:
                 mission = await asyncio.to_thread(self.store.get, "tasks", mission["id"], principal)
                 if mission["status"] not in {"queued", "running"}:
                     continue
-                self.runtime._admit_native(principal, mission)
+                await asyncio.to_thread(self.runtime._proposal_admit, principal, mission, require_model_phase=True)
                 if mission["status"] == "queued":
                     mission = await asyncio.to_thread(self.seed, principal, mission, agents)
                     if mission is None:
@@ -233,9 +234,21 @@ class ColonyEngine:
                 # Running legacy missions also need a native current seed. The
                 # new key leaves their historical seed and old votes untouched.
                 await asyncio.to_thread(publication.seed, self.runtime, principal, mission)
+                try:
+                    await asyncio.to_thread(self.runtime.recover_enterprise_operations, principal, mission)
+                except Exception:  # noqa: BLE001 - defer this universe without invoking models or blocking its neighbours
+                    # A failed proof/ledger read in one universe must not abort
+                    # independent roots or consume model tokens in this one.
+                    log.warning("Enterprise outcome recovery deferred for mission %s", mission["id"])
+                    continue
+                if await asyncio.to_thread(self.runtime.unresolved_enterprise_writes, principal, mission):
+                    await asyncio.to_thread(self.block, principal, mission, "external_write",
+                        "An external operation has an unconfirmed outcome; reconcile it before resuming")
+                    continue
                 cells = await asyncio.to_thread(self.store.list, CELLS, principal, mission["id"])
                 view = CurrentView(publication.validated_cells(self.store, principal, mission, cells), now)
-                if await asyncio.to_thread(self.check_commitment, principal, mission, view, weights):
+                pending = await asyncio.to_thread(self.runtime.enterprise_review_waits.pending_focuses, principal, mission["id"])
+                if not pending and await asyncio.to_thread(self.check_commitment, principal, mission, view, weights):
                     continue
                 active.append((principal, mission, view))
             except (AccessError, NotFoundError, ConflictError):
@@ -250,8 +263,19 @@ class ColonyEngine:
                     self.runtime.provider_backoffs.get(mission["provider_id"], 0) > now):
                 continue
             mission_offers = view.offers(mission, weights, self.focus_load)
+            try:
+                pending = await asyncio.to_thread(self.runtime.enterprise_review_waits.pending_focuses, principal, mission["id"])
+            except (AccessError, NotFoundError, ConflictError):
+                continue
+            mission_offers = [offer for offer in mission_offers if (offer["work"], offer["focus_id"]) not in pending]
             if not mission_offers and not self._mission_busy(mission["id"]):
-                await asyncio.to_thread(self.detect_stall, principal, mission, view, now)
+                if pending:
+                    try:
+                        await asyncio.to_thread(self.runtime.enterprise_review_waits.park_colony, principal, mission)
+                    except (AccessError, NotFoundError, ConflictError):
+                        continue
+                else:
+                    await asyncio.to_thread(self.detect_stall, principal, mission, view, now)
             boost = 1.0 + 0.08 * max(-5, min(10, mission.get("priority", 0)))
             for offer in mission_offers:
                 offers.append({**offer, "need": offer["need"] * boost, "mission": mission, "principal": principal})
@@ -407,12 +431,13 @@ class ColonyEngine:
             self.colony.reward(tenant, agent_id, True, amount=0.5, done=1)
         # Keepers turn the colony's verified result into experience for future missions.
         learned = False
-        try:
-            self.runtime.memory.distill(principal, mission, artifact)
-            self.store.update("tasks", mission["id"], principal, {"memory_pending": False})
-            learned = True
-        except (ConflictError, AccessError, NotFoundError, ValueError):
-            pass
+        if not mission.get("enterprise_proposal_plan"):
+            try:
+                self.runtime.memory.distill(principal, mission, artifact)
+                self.store.update("tasks", mission["id"], principal, {"memory_pending": False})
+                learned = True
+            except (ConflictError, AccessError, NotFoundError, ValueError):
+                pass
         keeper = next(
             (agent for agent in self.colony.roster(tenant) if agent["caste"] == "keeper" and not agent.get("paused")),
             None,
@@ -432,11 +457,11 @@ class ColonyEngine:
         agent = self.store._document(row) if row else {}
         if (not turn_id or agent.get("turn_id") != turn_id or agent.get("mission_id") != mission["id"]
                 or agent.get("lease_until", 0) <= time.time() or agent.get("paused") or agent.get("retired")):
-            raise ConflictError("The original worker turn stopped or was superseded.")
+            raise ConflictError("原工蜂回合已停止或被新的实际回合替换。")
 
     def block(self, principal, mission, reason: str, message: str, help_request: dict | None = None, *, execution=None) -> None:
         try:
-            from hive.access import authority_mutation_guard
+            from hive.enterprise.tool_read_access import authority_mutation_guard
 
             with self.store._transaction() as connection:
                 principal = self.store._admit(connection, principal)
@@ -444,7 +469,7 @@ class ColonyEngine:
                 current = self.store._get(connection, "tasks", mission["id"], principal, write=True)
                 if current["status"] not in {"queued", "running"} or not self.runtime.same_execution_generation(current, mission):
                     return
-                self.runtime._admit_native(principal, current)
+                self.runtime._proposal_admit(principal, current, connection, require_model_phase=True)
                 self._diagnosis_agent(connection, principal, current, execution)
                 self.store._update(connection, current, principal, {
                     "status": "blocked", "blocked_reason": reason, "error": message[:2000],
@@ -508,7 +533,7 @@ class ColonyEngine:
         outcome = {"contribution": None, "tokens": 0, "failed": False, "keep_focus": False, "focus_op": None, "blocked": False, "model": None}
         provider, record = None, None
         try:
-            self.runtime._admit_native(principal, mission)
+            await asyncio.to_thread(self.runtime._proposal_admit, principal, mission, require_model_phase=True)
             context, view, weights = await asyncio.to_thread(self.perceive, principal, agent, mission, offer)
             if work == "evaluate":
                 focus = view.by_id.get(focus_id)
@@ -522,7 +547,7 @@ class ColonyEngine:
             system = self.instructions(agent, offer, context)
             route = None
             router = self.runtime.model_router
-            if router.applies(mission, colony=True):
+            if router.applies(mission, colony=True) and not self.runtime.enterprise_proposals.is_business_task(mission):
                 estimate = len(system.encode()) + len(json.dumps(context, ensure_ascii=False).encode()) + 512
                 route = await asyncio.to_thread(
                     router.choose, principal, {**mission, "is_verifier": work == "evaluate"}, estimate,
@@ -580,6 +605,14 @@ class ColonyEngine:
             else:
                 await asyncio.to_thread(self._fault, principal, mission, error, execution=(agent["id"], turn_id))
         except AccessError as error:
+            if mission.get("enterprise_proposal_plan"):
+                try:
+                    current = await asyncio.to_thread(self.store.get, "tasks", mission["id"], principal)
+                except (AccessError, NotFoundError):
+                    pass
+                else:
+                    if current.get("enterprise_proposal_state") != "modeling":
+                        return  # a completed model phase cannot fault the business controller
             outcome["failed"] = True
             await asyncio.to_thread(self.block, principal, mission, "permission", str(error), execution=(agent["id"], turn_id))
         except (ValueError, ContractError, ValidationError, ToolError) as error:
@@ -599,7 +632,7 @@ class ColonyEngine:
                 pass
 
     def _fault(self, principal, mission, error, record=None, *, execution=None) -> None:
-        from hive.access import authority_mutation_guard
+        from hive.enterprise.tool_read_access import authority_mutation_guard
 
         try:
             with self.store._transaction() as connection:
@@ -608,13 +641,13 @@ class ColonyEngine:
                 current = self.store._get(connection, "tasks", mission["id"], principal, write=True)
                 if current["status"] not in {"queued", "running"} or not self.runtime.same_execution_generation(current, mission):
                     return
-                self.runtime._admit_native(principal, current)
+                self.runtime._proposal_admit(principal, current, connection, require_model_phase=True)
                 self._diagnosis_agent(connection, principal, current, execution)
                 attempt = self.mission_faults[mission["id"]] + 1
                 if record:
                     original = self.store._get(connection, "contributions", record["id"], principal, write=True)
                     if original["task_id"] != current["id"]:
-                        raise AccessError("The earlier failure belongs to another swarm task.")
+                        raise AccessError("旧故障不属于当前蜂群任务。")
                     self.store._update(connection, original, principal,
                         {"status": "rejected", "error": str(error)[:1500]}, original["version"])
                 if attempt >= MAX_CONSECUTIVE_FAULTS:
@@ -763,7 +796,7 @@ class ColonyEngine:
     # ------------------------------------------------------------------
 
     async def ask(self, principal, mission, provider, system, context, agent, offer, *, route=None):
-        self.runtime._admit_native(principal, mission)
+        await asyncio.to_thread(self.runtime._proposal_admit, principal, mission, require_model_phase=True)
         mission, context = deepcopy(mission), deepcopy(context)
         input_contract = {"input_contract_protocol": publication.INPUT_PROTOCOL,
             "task_input_digest": publication.task_input_digest(mission)}
@@ -875,6 +908,10 @@ class ColonyEngine:
             return {"blocked": True}
 
         if action == "tool":
+            if (work, offer["focus_id"]) in await asyncio.to_thread(
+                self.runtime.enterprise_review_waits.pending_focuses, principal, mission["id"]
+            ):
+                return {"keep_focus": False}
             if len(agent.get("focus_ops", [])) >= TOOL_CALLS_PER_FOCUS:
                 raise ValueError("This focus has used its tool calls; report, propose, critique, refine or rest")
             await asyncio.to_thread(self.colony.set_state, tenant_id, agent["id"], turn_id, "acting", f"Calling {contribution.tool}")
@@ -888,10 +925,32 @@ class ColonyEngine:
                     principal, mission, contribution.tool, contribution.arguments, operation_key, decision_id=record["id"]
                 )
             except Exception as error:
+                if contribution.tool == "enterprise.review.submit" and await asyncio.to_thread(
+                    self.runtime.enterprise_review_waits.after_operation, principal, mission, operation_key, update={}
+                ):
+                    return {"keep_focus": False}
+                if contribution.tool == "enterprise.review.submit" and (work, offer["focus_id"]) in await asyncio.to_thread(
+                    self.runtime.enterprise_review_waits.pending_focuses, principal, mission["id"]
+                ):
+                    # Another Worker committed this focus first. The new failed
+                    # intent remains a failed intent; do not call it successful.
+                    return {"keep_focus": False}
                 operation = next(
                     iter(self.store.query("operations", principal, filters={"operation_key": operation_key}, limit=1)),
                     None,
                 )
+                from hive.enterprise.tool_models import TOOL_NAMES
+                if operation and operation["name"] in TOOL_NAMES:
+                    await asyncio.to_thread(self.runtime._recovery_context, principal, mission)
+                    operation = await asyncio.to_thread(self.tools.recover_enterprise_operation, operation, principal=principal)
+                    await asyncio.to_thread(self.runtime._recovery_context, principal, mission)
+                    if operation["status"] == "completed" and operation.get("receipt", {}).get("enterprise_reference"):
+                        visible = await asyncio.to_thread(self.tools.resolve_receipt, principal, mission, operation["receipt"])
+                        if visible.get("protected_access") != "current_authorized_projection":
+                            raise AccessError("原企业结果当前不可读取，正式结果保持且不会重复执行。")
+                        if focus:
+                            await asyncio.to_thread(self._deposit_tool_receipt, principal, mission, agent["id"], turn_id, focus["id"])
+                        return {"keep_focus": True, "focus_op": operation["id"]}
                 if operation and operation["status"] == "unknown":
                     await asyncio.to_thread(
                         self.block,
@@ -905,8 +964,20 @@ class ColonyEngine:
                 if isinstance(error, ToolError):
                     raise
                 raise ValueError(f"Tool call failed: {error}") from error
+            if contribution.tool == "enterprise.review.submit" and await asyncio.to_thread(
+                self.runtime.enterprise_review_waits.after_operation, principal, mission, operation_key, update={}
+            ):
+                return {"keep_focus": False}
+            from hive.enterprise.tool_models import TOOL_NAMES
+            if contribution.tool in TOOL_NAMES:
+                await asyncio.to_thread(self.runtime._recovery_context, principal, mission)
+                if receipt.get("protected_access") != "current_authorized_projection":
+                    raise AccessError("原企业结果当前不可读取，正式结果保持且不会重复执行。")
             if focus:
-                self._deposit(principal, focus["id"], 0.15, now, (mission, agent, turn_id, record))
+                if contribution.tool in TOOL_NAMES:
+                    await asyncio.to_thread(self._deposit_tool_receipt, principal, mission, agent["id"], turn_id, focus["id"])
+                else:
+                    self._deposit(principal, focus["id"], 0.15, now, (mission, agent, turn_id, record))
             return {"keep_focus": True, "focus_op": receipt.get("operation_id")}
 
         if action == "ask":
@@ -1115,6 +1186,31 @@ class ColonyEngine:
     # ------------------------------------------------------------------
     # Signals
     # ------------------------------------------------------------------
+
+    def _deposit_tool_receipt(self, principal, mission, agent_id, turn_id, focus_id):
+        """A proved historical receipt is not authority for a superseded turn."""
+        from hive.enterprise.tool_read_access import authority_mutation_guard
+
+        with self.store._transaction() as connection:
+            authority_mutation_guard(self.store, connection, principal)
+            principal = self.store._admit(connection, principal)
+            _, current, _ = self.runtime._recovery_context(principal, mission, connection)
+            if current["owner_id"] != principal.user_id:
+                raise AccessError("仅当前任务本人可以推进此执行。")
+            # The transactional adapter locks the actual agent row on PG. Its
+            # next occupy cannot race the guarded cell write after this check.
+            row = connection.execute("SELECT * FROM documents WHERE kind=? AND tenant_id=? AND id=?",
+                ("agents", principal.tenant_id, agent_id)).fetchone()
+            if row is None:
+                raise ConflictError("原工蜂已经释放。")
+            agent = self.store._document(row)
+            if (agent.get("mission_id") != mission["id"] or agent.get("turn_id") != turn_id
+                    or agent.get("lease_until", 0) <= time.time() or agent.get("paused") or agent.get("retired")):
+                raise ConflictError("原工蜂执行租约已经被接替或停止。")
+            focus = self.store._get(connection, CELLS, focus_id, principal, write=True)
+            if focus["task_id"] != mission["id"]:
+                raise AccessError("回执不能修改其他任务的黑板。")
+            self.store._update(connection, focus, principal, deposit(focus, 0.15, time.time()), focus["version"])
 
     def _deposit(self, principal, cell_id: str, amount: float, now: float, execution=None) -> None:
         if execution:

@@ -1,0 +1,21 @@
+.project-review-panel, .project-review-recovery, .project-review-proposal {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.project-review-proposal p, .project-review-card p { white-space: pre-wrap; }
+.project-review-target, .project-review-comparison {
+  padding: .75rem;
+  margin-block: .75rem;
+  border-inline-start: 3px solid var(--ent-border, #d6dee8);
+  background: var(--ent-panel-bg, #f6f8fb);
+  min-width: 0;
+}
+.project-review-panel h3 { font-size: 1.05rem; }
+.project-review-recovery .ent-note { min-width: 0; }
+.project-review-panel .project-review-checkbox { display: flex; align-items: center; gap: .5rem; }
+.project-review-panel .project-review-checkbox input { width: auto; }
+@media (max-width: 600px) {
+  .project-review-panel .ent-button, .project-review-recovery .ent-button { max-width: 100%; white-space: normal; }
+  .project-review-panel .execution-buttons { align-items: stretch; }
+}

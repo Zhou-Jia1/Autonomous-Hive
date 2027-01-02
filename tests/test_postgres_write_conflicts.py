@@ -6,6 +6,7 @@ import psycopg
 import pytest
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
+from test_enterprise_decimal import decimal_pg_url
 
 from hive.auth import Auth
 from hive.postgres import PostgresStore
@@ -13,17 +14,17 @@ from hive.store import ConflictError
 
 
 @pytest.fixture
-def conflict_store(tmp_path, test_database_url):
+def conflict_store(tmp_path, decimal_pg_url):
     schema = 'abort_test_' + uuid.uuid4().hex
-    with psycopg.connect(test_database_url, autocommit=True) as connection:
+    with psycopg.connect(decimal_pg_url, autocommit=True) as connection:
         connection.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
-    store = PostgresStore(tmp_path, make_conninfo(test_database_url, options=f'-c search_path={schema}'))
+    store = PostgresStore(tmp_path, make_conninfo(decimal_pg_url, options=f'-c search_path={schema}'))
     try:
         user, _ = Auth(store).register('abort@test.example', 'Actual abort test password', '隔离回滚核对')
         yield store, user
     finally:
         store.close()
-        with psycopg.connect(test_database_url, autocommit=True) as connection:
+        with psycopg.connect(decimal_pg_url, autocommit=True) as connection:
             connection.execute(sql.SQL('DROP SCHEMA {} CASCADE').format(sql.Identifier(schema)))
 
 
@@ -38,7 +39,7 @@ def test_real_lock_timeout_rolls_back_prior_write_and_original_identifier_can_re
     thread = Thread(target=holder); thread.start()
     assert ready.wait(5)
     try:
-        with pytest.raises(ConflictError, match='rolled back') as failure:
+        with pytest.raises(ConflictError, match='已回滚') as failure:
             with store._transaction() as connection:
                 connection.execute("SET LOCAL lock_timeout='100ms'")
                 store._create(connection, 'abort_probe', {'value': '实际事务内写入'}, user, 'private', None, 'original-command')
@@ -56,7 +57,7 @@ def test_real_lock_timeout_rolls_back_prior_write_and_original_identifier_can_re
 @pytest.mark.parametrize('fault', [psycopg.errors.DeadlockDetected, psycopg.errors.SerializationFailure])
 def test_explicit_known_abort_injection_rolls_back_real_postgres_write(conflict_store, fault):
     store, user = conflict_store
-    with pytest.raises(ConflictError, match='request ID'):
+    with pytest.raises(ConflictError, match='原请求标识'):
         with store._transaction() as connection:
             store._create(connection, 'abort_probe', {'value': '实际SQL写入后注入明确abort异常'}, user, 'private', None, 'rollback-proof')
             raise fault('explicit test fault after a real SQL write; not a real deadlock claim')

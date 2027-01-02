@@ -1,6 +1,6 @@
 # 功能与源码索引
 
-[回到首页](../README.zh-CN.md) · [界面导览](tour.zh-CN.md) · [English](features.md) · [下载 v0.4.0 图解（50 项）](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-visual-guide.zip)
+[回到首页](../README.zh-CN.md) · [界面导览](tour.zh-CN.md) · [English](features.md) · [下载 v0.5.0 图解（50 项）](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-visual-guide.zip)
 
 从 50 个常用操作和机制找到对应界面、实现或测试。每一项都附有仓库内的参考链接。外部模型、检索服务和容器按需配置。
 
@@ -39,7 +39,7 @@
 | **任务图** | 在「蜂巢观测」按状态筛选节点，核对工具调用、已验证产物和运行历史。<br>[HiveMonitor](../web/src/pages/HiveMonitor.tsx) · [observability](../hive/observability.py) |
 | **共享黑板** | 未决问题、证据、候选版本和异议共同决定下一步工作。<br>[comb](../hive/comb.py) · [swarm](../hive/swarm.py) |
 | **独立评审** | 作者自评不计票。同一个人的重复支持不累加。评审要求还包括覆盖度和证据。<br>[swarm](../hive/swarm.py) · [指南](../docs/runtime.zh-CN.md) |
-| **迟到的结果** | 已封存目标只记录迟到调用的回执和消耗，结果与票数保持不变。<br>[swarm_publication](../hive/swarm_publication.py) · [测试](../tests/test_swarm_publication.py) |
+| **迟到的结果** | 已封存目标只记录迟到调用的回执和消耗，结果与票数保持不变。<br>[swarm_publication](../hive/enterprise/swarm_publication.py) · [测试](../tests/test_swarm_publication.py) |
 
 ## 资料和证据
 
@@ -51,7 +51,7 @@
 | **检索服务** | 按需自建检索或正文抓取服务。先确认服务连通、凭据和对应引擎能否返回数据。<br>[指南](../docs/local-search-stack.zh-CN.md) · [search_service](../hive/search_service.py) |
 | **来源校验** | 网页证据需要关联成功的访问回执。仅在文本中出现一个 URL 不能证明已经读取该页。<br>[evidence](../hive/evidence.py) · [测试](../tests/test_completion_evidence.py) |
 | **报告检索** | 在报告中心按标题或摘要检索。相同标题的多次交付可以结合完成时间区分。<br>[main](../web/src/report/main.tsx) · [model](../web/src/report/model.ts) |
-| **报告导出** | 核对验证状态、来源和原始 JSON，下载 Markdown 或 HTML，也可在浏览器中打印为 PDF。<br>[TaskReport](../web/src/report/TaskReport.tsx) · [artifact_proofs](../hive/artifact_proofs.py) |
+| **报告导出** | 核对验证状态、来源和原始 JSON，下载 Markdown 或 HTML，也可在浏览器中打印为 PDF。<br>[TaskReport](../web/src/report/TaskReport.tsx) · [artifact_proofs](../hive/enterprise/artifact_proofs.py) |
 
 ## 经验与复用
 
@@ -81,7 +81,7 @@
 | **MCP 接入** | 可选 Streamable HTTP、SSE 或 STDIO。保存连接后测试并发现工具，再为可用工具授予访问权。<br>[MCPSettings](../web/src/pages/MCPSettings.tsx) · [mcp_client](../hive/mcp_client.py) |
 | **OpenAPI 导入** | 先预览规格中的操作，再选择导入的能力。可导出单项能力配置。<br>[capability_api](../hive/capability_api.py) · [openapi](../hive/openapi.py) |
 | **自定义工具** | 为 HTTP 或隔离 Python 能力配置契约和用例，检查验证结果与调用回执。<br>[CapabilityLibrary](../web/src/pages/CapabilityLibrary.tsx) · [capability_catalog](../hive/capability_catalog.py) |
-| **长期授权** | 选择工具和适用范围，查看授权是否到期。工具被发现后仍须有有效授权才能用于任务。<br>[Resources](../web/src/pages/Resources.tsx) · [access](../hive/access.py) |
+| **长期授权** | 选择工具和适用范围，查看授权是否到期。工具被发现后仍须有有效授权才能用于任务。<br>[Resources](../web/src/pages/Resources.tsx) · [access](../hive/enterprise/tool_read_access.py) |
 | **团队可见性** | 选择私有或团队共享。任务详情、工作大屏和持续事件都按用户身份与当前范围展示。<br>[identity](../hive/identity.py) · [测试](../tests/test_identity_stream.py) |
 
 ## 执行与恢复

@@ -1,0 +1,65 @@
+.st-overview .spr-board {
+  --spr-line: #3d464a;
+  --spr-muted: #bdc8ca;
+  --spr-accent: #ffcf82;
+  color: #f6f2e8;
+  background-color: #232b30;
+  border: 1px solid #374449;
+  border-radius: 9px;
+  overflow: hidden;
+  margin: 0 0 16px;
+}
+
+.spr-board > header {
+  min-height: 46px;
+  padding: 12px 18px;
+  background: #1c2328;
+  border-bottom: 1px solid var(--spr-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.sc-app .spr-board h2, .sc-app .spr-board h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f6f2e8;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.sc-app .spr-board h2 { font-size: 17px; }
+.sc-app .spr-board h3 { font-size: 15px; font-weight: 620; }
+.spr-board h2 svg, .spr-board h3 svg { color: var(--spr-accent); flex: none; }
+.spr-board > header > span { display: inline-flex; align-items: center; gap: 5px; color: var(--spr-muted); font-size: 12px; }
+.spr-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.spr-steps article { display: flex; flex-direction: column; min-width: 0; gap: 6px; padding: 16px; }
+.spr-steps article + article { border-inline-start: 1px solid var(--spr-line); }
+.sc-app .spr-steps p, .sc-app .spr-feedback p { margin: 0; color: var(--spr-muted); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.sc-app .spr-steps .spr-metric, .sc-app .spr-steps .spr-scope { margin-top: 5px; color: #f6f2e8; font-size: 14px; }
+.spr-metric strong { font-size: 23px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sc-app .spr-steps .spr-attention { color: var(--spr-accent); }
+.spr-steps footer { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: auto; padding-top: 6px; }
+.sc-app .spr-steps a, .sc-app .spr-feedback button {
+  display: inline-flex; align-items: center; gap: 3px; font-size: 13px; line-height: 1.4;
+  min-height: 36px; color: var(--spr-accent); text-decoration: underline; text-underline-offset: 4px;
+}
+.sc-app .spr-steps a:hover { color: white; }
+.spr-steps a:focus-visible, .spr-board button:focus-visible { outline: 2px solid #ffe0ab; outline-offset: 2px; }
+.spr-feedback { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 13px 18px; }
+.sc-app .spr-feedback button { background: transparent; border-color: var(--spr-line); }
+@container test-overview (max-width: 950px) {
+  .spr-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spr-steps article:nth-child(3) { border-inline-start: 0; }
+  .spr-steps article:nth-child(n+3) { border-top: 1px solid var(--spr-line); }
+}
+@container test-overview (max-width: 510px) {
+  .spr-steps { grid-template-columns: 1fr; }
+  .spr-steps article { padding: 12px 16px; gap: 3px; }
+  .spr-steps article + article { border-inline-start: 0; border-top: 1px solid var(--spr-line); }
+  .spr-steps footer { padding-top: 0; }
+  .sc-app .spr-steps a, .sc-app .spr-feedback button { min-height: 44px; }
+}

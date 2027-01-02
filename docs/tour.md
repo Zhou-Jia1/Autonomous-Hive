@@ -1,6 +1,6 @@
 # From a goal to a report
 
-[Project](../README.md) · [简体中文](tour.zh-CN.md) · [Feature index](features.md) · [Run the rehearsal](rehearsal.md) · [Download the offline guide](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.4.0/Hive-visual-guide.zip)
+[Project](../README.md) · [简体中文](tour.zh-CN.md) · [Feature index](features.md) · [Run the rehearsal](rehearsal.md) · [Download the offline guide](https://github.com/sionmodis/Autonomous-Hive/releases/download/v0.5.0/Hive-visual-guide.zip)
 
 Explore 24 screenshots. The first two show a browser simulation. The others show the local application with synthetic data and scripted model responses. Timings and usage are illustrative. Select any image to enlarge it.
 

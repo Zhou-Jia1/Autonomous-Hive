@@ -32,7 +32,7 @@ def test_duplicate_reordered_replay_and_new_step(colony):
     with pytest.raises(ConflictError):
         runtime.spawn_children(user, parent, [{"goal": "不同结果"}])
     parent = store.update("tasks", parent["id"], user, {"step": 1})
-    with pytest.raises(ValueError, match="already exists"):
+    with pytest.raises(ValueError, match="已存在"):
         runtime.spawn_children(user, parent, batch)
     runtime.spawn_children(user, parent, [*batch, {"goal": "计算差额"}])
     assert len(runtime.children(user, parent)) == 3
@@ -70,7 +70,7 @@ def test_scoped_worker_enforced_at_catalogue_call_descendant_and_review(colony):
     assert child["tool_scope"] == ["json.query"]
     assert [item["name"] for item in runtime.tools.available(user, child)] == ["json.query"]
     assert runtime.tools.authorized(user, child, "json.query")["id"] == parent["grant_id"]
-    with pytest.raises(ToolError, match="tool"):
+    with pytest.raises(ToolError, match="工具"):
         runtime.tools.authorized(user, {**child, "tool_scope": None}, "files.write")
     child = runtime.claim(user, child["id"])
     with pytest.raises(AccessError):

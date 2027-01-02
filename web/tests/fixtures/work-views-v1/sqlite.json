@@ -1,0 +1,168 @@
+{
+  "protocol": "actual_private_work_view_http_v1",
+  "backend": "sqlite",
+  "settings": {
+    "views": [
+      {
+        "id": "14accc3bab20cdb725833bbc78654f98cee96426c1baea0ae075e81eb227f070",
+        "name": "HTTP实际保存",
+        "query": {
+          "sources": [],
+          "state": "open",
+          "responsible_user_ids": [],
+          "due_from": null,
+          "due_before": null,
+          "due_field": "station_due",
+          "undated": "include",
+          "sort": "station_due",
+          "timezone": "Asia/Shanghai"
+        },
+        "responsible_identity_versions": {},
+        "needs_adjustment": false
+      }
+    ],
+    "default_view_id": null,
+    "version": 1,
+    "default_query": {
+      "sources": [],
+      "state": "open",
+      "responsible_user_ids": [],
+      "due_from": null,
+      "due_before": null,
+      "due_field": "station_due",
+      "undated": "include",
+      "sort": "station_due",
+      "timezone": "Asia/Shanghai"
+    },
+    "identity_version": 0
+  },
+  "options": {
+    "responsible_users": [
+      {
+        "user_id": "f560b077f63a4c9cbb4eb88c326bf131",
+        "name": "审核人"
+      }
+    ],
+    "sources": [
+      "process",
+      "fulfillment",
+      "reconciliation",
+      "task"
+    ],
+    "sorts": [
+      "station_due",
+      "source_due",
+      "personal_priority"
+    ],
+    "default_sort": "station_due",
+    "undated_position": "last",
+    "priority_scope": "personal_item_stage",
+    "identity_version": 0
+  },
+  "query_result": {
+    "session_id": "KN2j1xowSqfWp_4AsBzOEsznMC6kqyZ4",
+    "query": {
+      "sources": [],
+      "state": "open",
+      "responsible_user_ids": [],
+      "due_from": null,
+      "due_before": null,
+      "due_field": "station_due",
+      "undated": "include",
+      "sort": "station_due",
+      "timezone": "Asia/Shanghai"
+    },
+    "items": [
+      {
+        "id": "4736e59098099da3e03deaea658a0d38ef4292c415a6507052479dc2ef7247fe",
+        "version": 1,
+        "state": "open",
+        "closed_reason": null,
+        "source": "process",
+        "source_id": "3a2b6d36d29e51eb22815bed3785877e1bc13961861c6c07a5273121ed66a3c6",
+        "source_version": 2,
+        "source_owner_id": "8bbb89a1a265475db4319b0c94f77761",
+        "record_id": "becbab5098d74ed19627cfedb4656e46",
+        "task_id": null,
+        "title": "唯一工作业务标题",
+        "source_status": "waiting_approval",
+        "responsible_user_ids": [
+          "f560b077f63a4c9cbb4eb88c326bf131"
+        ],
+        "due_at": null,
+        "timezone": "Asia/Shanghai",
+        "actions": [
+          "approve",
+          "reject",
+          "transfer"
+        ],
+        "action_endpoint": "/api/enterprise/processes/3a2b6d36d29e51eb22815bed3785877e1bc13961861c6c07a5273121ed66a3c6/actions",
+        "href": "/legacy/enterprise.html?record=becbab5098d74ed19627cfedb4656e46",
+        "source_updated_at": "2026-11-12T02:44:58.781071+00:00",
+        "recipient_role": "responsible",
+        "schedule": {
+          "due_at": null,
+          "timezone": "Asia/Shanghai",
+          "remind_before_minutes": 60,
+          "repeat_minutes": 1440,
+          "schedule_version": 0,
+          "reason": null,
+          "escalate_after_minutes": null,
+          "escalate_user_ids": []
+        },
+        "can_schedule": false,
+        "created_at": "2026-11-12T02:44:58.863811+00:00",
+        "updated_at": "2026-11-12T02:44:58.863811+00:00",
+        "completion_authority": "source_api",
+        "recipient_id": "f560b077f63a4c9cbb4eb88c326bf131",
+        "personal_priority": "none",
+        "personal_priority_version": 0,
+        "source_due_at": null,
+        "source_timezone": "Asia/Shanghai",
+        "station_due_at": null,
+        "station_timezone": "Asia/Shanghai"
+      }
+    ],
+    "next_cursor": null,
+    "has_more": false,
+    "count_is_total": false,
+    "expires_at": "2026-11-12T02:59:59.347917+00:00",
+    "consistency": "full_authorized_projection_revalidation",
+    "undated_position": "last",
+    "identity_version": 0
+  },
+  "create_receipt": {
+    "views": [
+      {
+        "id": "14accc3bab20cdb725833bbc78654f98cee96426c1baea0ae075e81eb227f070",
+        "name": "HTTP实际保存",
+        "query": {
+          "sources": [],
+          "state": "open",
+          "responsible_user_ids": [],
+          "due_from": null,
+          "due_before": null,
+          "due_field": "station_due",
+          "undated": "include",
+          "sort": "station_due",
+          "timezone": "Asia/Shanghai"
+        },
+        "responsible_identity_versions": {}
+      }
+    ],
+    "default_view_id": null,
+    "version": 1,
+    "view_id": "14accc3bab20cdb725833bbc78654f98cee96426c1baea0ae075e81eb227f070",
+    "action": "create",
+    "idempotency_key": "709e22433d024b26b14accbf4c393fe0",
+    "identity_version": 0
+  },
+  "version_conflict": {
+    "detail": {
+      "code": "version_conflict",
+      "message": "个人设置已变化，请刷新并核对后重试。"
+    }
+  },
+  "no_credentials": true,
+  "source": "Synthetic genuine Auth + RecordService + ProcessService transactions and HTTP"
+}

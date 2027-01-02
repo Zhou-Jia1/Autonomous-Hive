@@ -8,7 +8,7 @@ import httpx
 
 from hive.provider import ProviderError, api_bases
 from hive.store import AccessError, ConflictError
-from hive.task_protocols import result
+from hive.assistant.task_protocols import result
 
 DELEGATE = "ask_hive"
 OBJECT = {"type": "object", "properties": {}, "additionalProperties": False}

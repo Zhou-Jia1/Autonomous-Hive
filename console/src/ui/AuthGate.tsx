@@ -143,6 +143,7 @@ function SignIn({ api }: { api: HiveApi }) {
             <p className="dim small">{BRAND.name} is connected to a live hive backend. Its colony is private to your team.</p>
           </div>
         </header>
+        <a className="auth-locale" href="/console/zh/" lang="zh-CN">中文控制台</a>
 
         <div className="seg auth-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'on' : ''} onClick={() => setMode('signin')}>

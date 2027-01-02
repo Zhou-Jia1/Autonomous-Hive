@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from hive.auth import Auth, MemberStatusUpdate
-from hive.identity import MEMBER_STATES, active_principal, member_state, member_state_id
+from hive.identity import MEMBER_STATES, active_principal, member_state, member_state_id, membership_guard
 from hive.store import AccessError, ConflictError, NotFoundError, Principal, Store
 
 
@@ -68,7 +68,7 @@ def test_suspension_keeps_identity_authority_and_private_data_but_revokes_ticket
     invitation = auth.invite(member)
     _, second_token = auth.login(member.email, "identity password long")
     grant = store.create("grants", {"revoked": True, "name": "原授权"}, member)
-    private = store.create("private_notes", {"title": "秘密业务标题", "values": {"secret": "不能公开"}}, member)
+    private = store.create("enterprise_records", {"title": "秘密业务标题", "values": {"secret": "不能公开"}}, member)
     running = store.create("tasks", {"title": "私有工蜂标题", "goal": "私有目标", "status": "running",
         "lease_epoch": 4, "lease_until": 99999999999}, member)
     paused = store.create("tasks", {"status": "paused", "pre_pause_status": "waiting_children", "lease_epoch": 7}, member)
@@ -77,7 +77,7 @@ def test_suspension_keeps_identity_authority_and_private_data_but_revokes_ticket
     result = change(auth, admin, member, reason="仅管理员可见的停用说明")
     assert result["enabled"] is False and result["version"] == 1
     assert store.system_get(MEMBER_STATES, member_state_id(admin.tenant_id, member.user_id), admin.tenant_id)["scope"] == "private"
-    assert store.system_get("private_notes", private["id"], admin.tenant_id) == private
+    assert store.system_get("enterprise_records", private["id"], admin.tenant_id) == private
     assert store.system_get("grants", grant["id"], admin.tenant_id) == grant
     assert store.system_get("operations", unknown["id"], admin.tenant_id) == unknown
     fenced = store.system_get("tasks", running["id"], admin.tenant_id)
@@ -89,7 +89,7 @@ def test_suspension_keeps_identity_authority_and_private_data_but_revokes_ticket
     for old_token in (token, second_token):
         with pytest.raises(AccessError):
             auth.authenticate(old_token)
-    with pytest.raises(AccessError, match="disable"):
+    with pytest.raises(AccessError, match="停用"):
         auth.login(member.email, "identity password long")
     with pytest.raises(AccessError):
         auth.register("late@identity.test", "identity password long", "迟到邀请", invite_token=invitation)
@@ -125,7 +125,7 @@ def test_current_active_admin_only_no_self_suspension_and_scoped_target(identiti
         change(auth, member, admin)
     with pytest.raises(AccessError):
         change(auth, Principal(member.user_id, member.tenant_id, "", "", "admin"), admin)
-    with pytest.raises(AccessError, match="own accounts"):
+    with pytest.raises(AccessError, match="自己"):
         change(auth, admin, admin)
     with pytest.raises(NotFoundError):
         change(auth, admin, other)
@@ -133,7 +133,7 @@ def test_current_active_admin_only_no_self_suspension_and_scoped_target(identiti
     change(auth, admin, second)
     for operation in (lambda: change(auth, second, member), lambda: auth.invite(second),
                       lambda: auth.remove_member(second, member.user_id)):
-        with pytest.raises(AccessError, match="disable"):
+        with pytest.raises(AccessError, match="停用"):
             operation()
     with store._transaction() as connection:
         connection.execute("UPDATE users SET role='member' WHERE id=?", (admin.user_id,))
@@ -156,7 +156,7 @@ def test_stale_state_versions_and_simultaneous_admin_requests_have_one_winner(id
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(update, (admin, second)))
     assert sum(result is not None for result in results) == 1
-    with pytest.raises(ConflictError, match="version changed"):
+    with pytest.raises(ConflictError, match="版本"):
         change(auth, admin, member, enabled=True, version=0)
     assert change(auth, admin, member, enabled=True, version=1)["version"] == 2
 
@@ -202,9 +202,9 @@ def test_even_legacy_reinserted_session_or_invite_cannot_bypass_disabled_state(i
     with store._transaction() as connection:
         connection.execute("INSERT INTO sessions(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)", tuple(old_session.values()))
         connection.execute("INSERT INTO invitations(token_hash,tenant_id,creator_id,created_at,expires_at,used_at) VALUES(?,?,?,?,?,?)", tuple(old_invite.values()))
-    with pytest.raises(AccessError, match="disable"):
+    with pytest.raises(AccessError, match="停用"):
         auth.authenticate(token)
-    with pytest.raises(AccessError, match="disable"):
+    with pytest.raises(AccessError, match="停用"):
         auth.register("restored-invite@identity.test", "identity password long", "不能加入", invite_token=invitation)
 
 
@@ -221,15 +221,21 @@ def test_status_contract_forbids_coercion_unknown_role_and_empty_reason(body):
         MemberStatusUpdate.model_validate(body)
 
 
+def test_membership_guard_compatibility_reexport_is_same_public_function():
+    from hive.enterprise.lifecycle import membership_guard as old_guard
+
+    assert old_guard is membership_guard
+
+
 def test_reenable_does_not_restore_pre_suspension_cached_identity_or_expose_internal_version(identities):
     store, auth, admin, member, _, _, token = identities
     cached = auth.authenticate(token)
     assert cached.identity_version == 0
     change(auth, admin, member)
     change(auth, admin, member, enabled=True, version=1)
-    with pytest.raises(AccessError, match="generation changed"):
+    with pytest.raises(AccessError, match="代际"):
         store.create("examples", {"late_request": True}, cached)
-    with store._transaction() as connection, pytest.raises(AccessError, match="generation changed"):
+    with store._transaction() as connection, pytest.raises(AccessError, match="代际"):
         active_principal(store, connection, cached)
     with pytest.raises(AccessError):
         auth.authenticate(token)

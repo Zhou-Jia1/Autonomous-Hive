@@ -6,86 +6,86 @@ import shutil
 from collections import Counter
 
 CATEGORIES = {
-    "security": {"label": "Security testing", "terms": "security audit evidence finding 安全 测试 审计 证据 覆盖 漏洞 候选"},
-    "research": {"label": "Web research", "terms": "search web news research 网页 搜索 新闻 调查 资料"},
+    "security": {"label": "安全测试", "terms": "security audit evidence finding 安全 测试 审计 证据 覆盖 漏洞 候选"},
+    "research": {"label": "联网研究", "terms": "search web news research 网页 搜索 新闻 调查 资料"},
     "files": {
-        "label": "Files and archives",
+        "label": "文件与归档",
         "terms": "file directory search copy move patch zip archive 文件 目录 搜索 复制 修改 压缩 解压",
     },
     "data": {
-        "label": "Data and spreadsheets",
+        "label": "数据与表格",
         "terms": "data csv excel xlsx sqlite sql table statistics 数据 表格 分析 统计 查询",
     },
     "documents": {
-        "label": "Documents and reports",
+        "label": "文档与报告",
         "terms": "document pdf word docx report read write 文档 报告 阅读 生成",
     },
     "integration": {
-        "label": "Services and APIs",
+        "label": "服务与业务接口",
         "terms": "http api service integration system crm erp 服务 接口 业务 集成",
     },
     "development": {
-        "label": "Coding and engineering",
+        "label": "编码与工程交付",
         "terms": "python code coding git swarm process build test 编程 编码 开发 工程 代码 执行 构建 测试 交付",
     },
-    "utilities": {"label": "Conversion and validation", "terms": "json hash transform convert validate 转换 校验 摘要"},
+    "utilities": {"label": "转换与校验", "terms": "json hash transform convert validate 转换 校验 摘要"},
     "discovery": {
-        "label": "Capability discovery and extensions",
+        "label": "能力发现与扩展",
         "terms": "capability tool discover create extend 能力 工具 发现 扩展",
     },
-    "mcp": {"label": "External MCP tools", "terms": "mcp external connector 外部 连接 工具"},
+    "mcp": {"label": "MCP 外部工具", "terms": "mcp external connector 外部 连接 工具"},
 }
 CORE = {
-    "web.search": ("Web search", "research"),
-    "web.read": ("Read web page", "research"),
-    "image.ocr": ("Image OCR", "documents"),
-    "files.read": ("Read text file", "files"),
-    "files.write": ("Write text file", "files"),
-    "files.list": ("List task files", "files"),
-    "artifacts.read": ("Read blackboard evidence", "research"),
-    "evidence.search": ("Search existing evidence", "research"),
-    "http.request": ("Authorized HTTP request", "integration"),
-    "http.download": ("Download remote file", "integration"),
-    "json.query": ("Query JSON path", "utilities"),
-    "python.run": ("Sandboxed Python", "development"),
-    "process.run": ("Sandboxed command", "development"),
-    "capabilities.propose": ("Propose and register capability", "discovery"),
-    "capabilities.evaluate": ("Verify and enable capability", "discovery"),
+    "web.search": ("联网搜索", "research"),
+    "web.read": ("网页正文阅读", "research"),
+    "image.ocr": ("图片文字识别 OCR", "documents"),
+    "files.read": ("读取文本文件", "files"),
+    "files.write": ("写入文本文件", "files"),
+    "files.list": ("列出任务文件", "files"),
+    "artifacts.read": ("读取黑板证据", "research"),
+    "evidence.search": ("检索已有证据", "research"),
+    "http.request": ("授权 HTTP 调用", "integration"),
+    "http.download": ("下载远程文件", "integration"),
+    "json.query": ("JSON 路径查询", "utilities"),
+    "python.run": ("隔离 Python 执行", "development"),
+    "process.run": ("隔离命令执行", "development"),
+    "capabilities.propose": ("提议并注册新能力", "discovery"),
+    "capabilities.evaluate": ("真实验证并启用能力", "discovery"),
 }
 SUMMARIES = {
-    "materials.list": "List task attachments and their integrity information.",
-    "materials.copy": "Copy an attachment into a worker's workspace while preserving the original.",
-    "knowledge.search": "Search authorized knowledge sources for text excerpts, page numbers and references.",
-    "knowledge.read": "Expand a reference by snippet ID and recheck access and integrity.",
-    "web.search": "Search public pages, optionally filtering by domain for official sources.",
-    "web.read": "Read page content, source URL and any publication date declared by the page.",
-    "image.ocr": "Extract Chinese and English text from public or task images. Preserve image checksums and text coordinates for table verification.",
-    "files.read": "Read a UTF-8 text file from the task workspace.",
-    "files.write": "Write text, code, Markdown or structured data to a file.",
-    "files.list": "List files in the task workspace.",
-    "files.stat": "Inspect file size, modification time and SHA-256 digest.",
-    "files.search": "Search file contents by keyword. Return file paths, line numbers and matching excerpts.",
-    "files.patch": "Patch a file using exact text anchors. Stop if the match count differs from the expected count.",
-    "files.copy": "Copy files within the task workspace. Overwriting an existing file requires explicit permission.",
-    "files.move": "Move or rename files within the task workspace.",
-    "artifacts.read": "Expand artifacts and tool evidence from this task tree on demand.",
-    "table.read": "Read a CSV or Excel sheet in pages, preserving headers and rows.",
-    "table.write": "Write structured rows to a CSV or Excel file, treating text as literal values.",
-    "table.query": "Filter, group, sort, join and aggregate CSV or Excel data with SQL.",
-    "database.query": "Run a read-only query on a workspace SQLite database with time and row limits.",
-    "document.read": "Extract content from PDF, Word, text and Markdown files. Scanned PDFs require a separate OCR tool.",
-    "document.create": "Create a PDF or Word report from a title and sections, with Chinese text support.",
-    "archive.pack": "Bundle selected task files or directories into a ZIP archive.",
-    "archive.unpack": "Validate entry paths and sizes before extracting a ZIP in the task workspace.",
-    "hash.compute": "Compute SHA-256 or SHA-512 digests of text or files to check evidence.",
-    "http.request": "Call a remote API within the authorized domains and credential scope.",
-    "http.download": "Stream a remote file to disk to keep large payloads out of the model context.",
-    "json.query": "Extract JSON fields or array elements by path.",
-    "python.run": "Run Python in an isolated environment for custom computation and data processing.",
-    "process.run": "Run commands, builds and tests in an isolated environment.",
-    "capabilities.propose": "Propose a new capability with a contract and test cases for the current task.",
-    "capabilities.evaluate": "Test a candidate capability under the task grant. Successful tests enable reuse. Tests can have real side effects.",
-    "capabilities.search": "Find authorized capabilities for the task and load matching tool contracts.",
+    "materials.list": "查看当前任务宇宙中上传的附件及完整性信息。",
+    "materials.copy": "将附件复制到工蜂自己的工作区，原件独立保存。",
+    "knowledge.search": "检索任务允许使用的知识资料，返回正文片段、页码与来源引用。",
+    "knowledge.read": "按片段 ID 展开知识引用，并重新检查来源权限和完整性。",
+    "web.search": "搜索当前公开网页，支持按域名查找官方来源。",
+    "web.read": "读取网页正文、来源链接及页面声明的发布日期。",
+    "image.ocr": "识别公开图片或任务图片中的中英文文字，保存原图校验值和文字坐标，供核验表格。",
+    "files.read": "读取任务工作区中的 UTF-8 文本文件。",
+    "files.write": "写入文本、代码、Markdown 和结构化数据文件。",
+    "files.list": "列出当前任务工作区内可用的文件。",
+    "files.stat": "查看文件大小、修改时间及 SHA-256 校验值。",
+    "files.search": "按关键词检索文件内容，返回文件路径、行号及匹配片段。",
+    "files.patch": "用精确文本锚点修改文件，匹配数量不符时停止修改。",
+    "files.copy": "在任务工作区内复制文件，覆盖已有文件需要明确指定。",
+    "files.move": "在任务工作区内移动或重命名文件。",
+    "artifacts.read": "按需展开同一任务宇宙中的产物与工具证据。",
+    "table.read": "分页读取 CSV 或 Excel 工作表，保留表头与行数据。",
+    "table.write": "将结构化行数据生成 CSV 或 Excel 文件，文本按字面值写入。",
+    "table.query": "用 SQL 对 CSV / Excel 表格做筛选、分组、排序、关联和统计分析。",
+    "database.query": "对任务工作区中的 SQLite 数据库执行有时间及行数限制的只读查询。",
+    "document.read": "提取 PDF、Word、文本及 Markdown 内容；扫描 PDF 需要另接 OCR 能力。",
+    "document.create": "从标题和章节生成支持中文的 PDF 或 Word 报告。",
+    "archive.pack": "选择任务文件或目录，生成 ZIP 压缩包。",
+    "archive.unpack": "校验成员路径与体积后，在任务工作区解压 ZIP。",
+    "hash.compute": "计算文本或文件的 SHA-256 / SHA-512 摘要，用于证据校验。",
+    "http.request": "在授权域名和凭据范围内调用远程业务接口。",
+    "http.download": "流式下载远程文件，避免把大型数据放入模型上下文。",
+    "json.query": "按路径提取 JSON 字段或数组中的数据。",
+    "python.run": "在隔离环境运行 Python，适合定制计算与数据处理。",
+    "process.run": "在隔离环境运行命令、构建和测试。",
+    "capabilities.propose": "根据当前任务提议带契约和测试案例的新能力。",
+    "capabilities.evaluate": "按任务授权运行候选能力的真实测试，通过后启用并复用。测试可能产生实际副作用。",
+    "capabilities.search": "根据任务意图检索授权范围内的能力，并挂载匹配的调用契约。",
 }
 
 
@@ -98,23 +98,23 @@ def metadata(item, source):
     item["summary"] = SUMMARIES.get(item["name"], item.get("description", ""))
     requirements = []
     if item["name"] == "coding.run":
-        requirements.append({"name": "Parallel coding Docker image hive-swarm:633eab4", "ready": bool(shutil.which("docker"))})
+        requirements.append({"name": "Docker 并行编码镜像 hive-swarm:633eab4", "ready": bool(shutil.which("docker"))})
     if item["name"] == "image.ocr":
         from hive.ocr import executable
 
-        requirements.append({"name": "Windows OCR with the appropriate language packs", "ready": executable() is not None})
+        requirements.append({"name": "Windows OCR 与对应语言包", "ready": executable() is not None})
     if (
         item["name"] in {"python.run", "process.run"}
         or item.get("executor_kind") == "python"
         or item.get("mcp_transport") == "stdio"
     ):
-        requirements.append({"name": "Docker runtime", "ready": bool(shutil.which("docker"))})
+        requirements.append({"name": "Docker 执行环境", "ready": bool(shutil.which("docker"))})
     modules = {
-        "document.read": [("pypdf", "PDF parser"), ("docx", "Word parser")],
-        "document.create": [("reportlab", "PDF generator"), ("docx", "Word generator")],
-        "table.read": [("openpyxl", "Excel support")],
-        "table.write": [("openpyxl", "Excel support")],
-        "table.query": [("openpyxl", "Excel support")],
+        "document.read": [("pypdf", "PDF 解析器"), ("docx", "Word 解析器")],
+        "document.create": [("reportlab", "PDF 生成器"), ("docx", "Word 生成器")],
+        "table.read": [("openpyxl", "Excel 处理器")],
+        "table.write": [("openpyxl", "Excel 处理器")],
+        "table.query": [("openpyxl", "Excel 处理器")],
     }
     for module, title in modules.get(item["name"], []):
         requirements.append({"name": title, "ready": importlib.util.find_spec(module) is not None})
@@ -160,5 +160,5 @@ def catalogue_response(tools, principal):
     return {
         "items": definitions,
         "categories": [{"id": key, "label": value["label"]} for key, value in CATEGORIES.items()],
-        "usage_window": "Latest 5,000 actions visible to this account",
+        "usage_window": "最近 5000 条当前身份可见的操作",
     }

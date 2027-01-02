@@ -1,0 +1,53 @@
+{
+  "total": 562,
+  "status_counts": {
+    "external_dependency": 9,
+    "missing": 21,
+    "partial": 254,
+    "unverified": 278,
+    "verified": 0
+  },
+  "by_layer": {
+    "工作入口与协作": {
+      "partial": 19,
+      "unverified": 46,
+      "external_dependency": 1
+    },
+    "组织与业务构建": {
+      "partial": 64,
+      "missing": 18,
+      "unverified": 12
+    },
+    "经营与客户业务": {
+      "unverified": 49,
+      "partial": 20,
+      "external_dependency": 3
+    },
+    "资源与履约业务": {
+      "unverified": 69,
+      "partial": 31,
+      "external_dependency": 4
+    },
+    "知识、数据与集成": {
+      "unverified": 45,
+      "external_dependency": 1,
+      "partial": 18
+    },
+    "AI执行与进化": {
+      "partial": 60,
+      "unverified": 20,
+      "missing": 2
+    },
+    "平台运行保障": {
+      "partial": 33,
+      "unverified": 15
+    },
+    "治理、行业与生态": {
+      "partial": 9,
+      "unverified": 22,
+      "missing": 1
+    }
+  },
+  "all_features_verified": false,
+  "scope": "功能条目证据状态，不等同测试用例数量或企业成熟度评分"
+}

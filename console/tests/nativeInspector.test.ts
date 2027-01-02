@@ -106,8 +106,8 @@ describe('native Inspector integration', () => {
   });
 
   it('routes only to workspaces included in Hive', () => {
-    expect(nativeWorkspaceLink({ ...detail.task, assistant_session_id: 'session / id' }, 'assistant')).toBe('/work-screen/');
-    expect(nativeWorkspaceLink({ ...detail.task, security_project_id: 'project / id' }, 'security')).toBe('/work-screen/');
+    expect(nativeWorkspaceLink({ ...detail.task, assistant_session_id: 'session / id' }, 'assistant')).toBe('/assistant/?session=session%20%2F%20id');
+    expect(nativeWorkspaceLink({ ...detail.task, security_project_id: 'project / id' }, 'security')).toBe('/security/?project=project%20%2F%20id');
     expect(nativeWorkspaceLink(undefined, 'coding')).toBe('/legacy/coding.html');
     expect(nativeWorkspaceLink(undefined, 'hive')).toBe('/work-screen/');
   });
@@ -118,11 +118,13 @@ function render(component: React.ComponentType) {
 }
 
 describe('native console controls and display-window disclosure', () => {
-  it('links to the native console workspaces without separate products', () => {
+  it('opens the unified application directory with all workspaces', () => {
     const html = render(TopBar);
     expect(html).toMatch(/<a\b[^>]*href="\/legacy\/"[^>]*>Workspace<\/a>/);
     expect(html).toMatch(/<a\b[^>]*href="\/work-screen\/"[^>]*>Work screen<\/a>/);
-    expect(html).not.toMatch(/href="\/(?:security|enterprise|platform|assistant)\b/);
+    for (const path of ['/security/', '/enterprise', '/platform/', '/assistant/', '/report/', '/console/zh/']) {
+      expect(html).toContain('href="' + path + '"');
+    }
   });
 
   it('shows actual native state and engine without colony pause or retirement controls', () => {

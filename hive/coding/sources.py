@@ -19,16 +19,16 @@ EXCLUDED = {".git", ".swarm", "node_modules", "__pycache__", ".venv"}
 
 def relative_name(value):
     if not isinstance(value, str) or not value or "\\" in value or ":" in value or any(ord(x) < 32 for x in value):
-        raise ValueError("Invalid source file path.")
+        raise ValueError("源码文件路径格式无效。")
     parsed = PurePosixPath(value)
     if parsed.is_absolute() or ".." in parsed.parts or not parsed.parts:
-        raise ValueError("Source path outside the workspace.")
+        raise ValueError("源码文件路径超出工作区。")
     for part in parsed.parts:
         stem = part.split(".", 1)[0].upper()
         if part.endswith((".", " ")) or any(char in part for char in '<>"|?*') or stem in {
             "CON", "PRN", "AUX", "NUL", *(f"COM{x}" for x in range(1, 10)), *(f"LPT{x}" for x in range(1, 10)),
         }:
-            raise ValueError("The source path contains a Windows-incompatible filename.")
+            raise ValueError("源码路径包含不兼容的 Windows 文件名。")
     return parsed
 
 
@@ -37,43 +37,43 @@ def digest_tree(root):
     count, size = 0, 0
     for file in sorted(root.rglob("*")):
         if file.is_symlink() or getattr(file, "is_junction", lambda: False)():
-            raise ValueError("The source contains a symbolic link or junction.")
+            raise ValueError("源码包含符号链接或目录联接。")
         if file.is_file():
             count += 1
             size += file.stat().st_size
             if count > MAX_FILES or size > MAX_SOURCE:
-                raise ValueError("The source exceeds the file count or extracted size limit.")
+                raise ValueError("源码超过文件数量或展开体积限制。")
             digest.update(file.relative_to(root).as_posix().encode())
             digest.update(b"\0")
             with file.open("rb") as stream:
                 digest.update(hashlib.file_digest(stream, "sha256").digest())
     if not count:
-        raise ValueError("Source directory empty.")
+        raise ValueError("源码目录为空。")
     return {"sha256": digest.hexdigest(), "files": count, "bytes": size}
 
 
 def unpack_source(content, target):
     if len(content) > MAX_UPLOAD:
-        raise ValueError("Source ZIP files must be 50 MB or smaller.")
+        raise ValueError("源码 ZIP 最大为 50 MB。")
     target.mkdir(parents=True, exist_ok=False)
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
             if len(archive.infolist()) > MAX_FILES:
-                raise ValueError("Too many entries in the source ZIP.")
+                raise ValueError("源码 ZIP 的成员数量过多。")
             seen, total = set(), 0
             for info in archive.infolist():
                 name = relative_name(info.filename.rstrip("/"))
                 if any(part.casefold() in EXCLUDED for part in name.parts):
                     continue
                 if info.flag_bits & 1 or stat.S_IFMT(info.external_attr >> 16) == stat.S_IFLNK:
-                    raise ValueError("The source ZIP contains encrypted files or symbolic links.")
+                    raise ValueError("源码 ZIP 包含加密文件或符号链接。")
                 key = str(name).casefold()
                 if key in seen:
-                    raise ValueError("The source ZIP contains duplicate paths or paths differing only in case.")
+                    raise ValueError("源码 ZIP 包含重复或大小写冲突路径。")
                 seen.add(key)
                 output = target.joinpath(*name.parts)
                 if not output.resolve().is_relative_to(target.resolve()):
-                    raise ValueError("Source path out of bounds.")
+                    raise ValueError("源码路径越界。")
                 if info.is_dir():
                     output.mkdir(parents=True, exist_ok=True)
                     continue
@@ -82,7 +82,7 @@ def unpack_source(content, target):
                     while chunk := source.read(65536):
                         total += len(chunk)
                         if total > MAX_SOURCE:
-                            raise ValueError("Extracted source ZIP exceeds 250 MB.")
+                            raise ValueError("源码 ZIP 展开体积超过 250 MB。")
                         dest.write(chunk)
         # ZIP downloads commonly wrap all files in one directory.
         children = list(target.iterdir())
@@ -100,11 +100,11 @@ def copy_workspace(source, task_workspace, target):
         relative_name(source)
     selected = boundary.joinpath(*PurePosixPath(source).parts)
     if not selected.resolve().is_relative_to(boundary) or not selected.is_dir():
-        raise AccessError("Source must be in the current task workspace.")
+        raise AccessError("源码须位于当前任务工作区。")
     current = selected
     while current != boundary:
         if current.is_symlink() or getattr(current, "is_junction", lambda: False)():
-            raise AccessError("The source path contains a junction or symbolic link.")
+            raise AccessError("源码路径包含联接或符号链接。")
         current = current.parent
     target.mkdir(parents=True, exist_ok=False)
     files, total = 0, 0
@@ -114,21 +114,21 @@ def copy_workspace(source, task_workspace, target):
             for name in [*folders, *names]:
                 file = Path(directory) / name
                 if file.is_symlink() or getattr(file, "is_junction", lambda: False)():
-                    raise AccessError("The source contains a junction or symbolic link.")
+                    raise AccessError("源码包含联接或符号链接。")
             for name in names:
                 if name in EXCLUDED:
                     continue
                 file = Path(directory) / name
                 files += 1
                 if files > MAX_FILES:
-                    raise ValueError("The source exceeds the file count or extracted size limit.")
+                    raise ValueError("源码超过文件数量或展开体积限制。")
                 dest = target / file.relative_to(selected)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 with file.open("rb") as reader, dest.open("xb") as writer:
                     while chunk := reader.read(65536):
                         total += len(chunk)
                         if total > MAX_SOURCE:
-                            raise ValueError("The source exceeds the extracted size limit.")
+                            raise ValueError("源码超过展开体积限制。")
                         writer.write(chunk)
         return target, digest_tree(target)
     except Exception:

@@ -1,4 +1,6 @@
 """Exercise the production adapter against an actual PostgreSQL server."""
+
+import os
 import threading
 import time
 import uuid
@@ -16,21 +18,23 @@ from hive.store import AccessError, ConflictError
 
 
 @pytest.fixture
-def pg_store(tmp_path, test_database_url):
-    database_url = test_database_url
+def pg_store(tmp_path):
+    database_url = os.environ.get("HIVE_TEST_DATABASE_URL")
+    if not database_url:
+        pgserver = pytest.importorskip(
+            "pgserver", reason="Set HIVE_TEST_DATABASE_URL for PostgreSQL integration"
+        )
+        server = pgserver.get_server(tmp_path / "pgdata", cleanup_mode="stop")
+        database_url = server.get_uri()
     schema = "hive_test_" + uuid.uuid4().hex
     with psycopg.connect(database_url, autocommit=True) as connection:
         connection.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
-    try:
-        scoped_url = make_conninfo(database_url, options=f"-c search_path={schema}")
-        store = PostgresStore(tmp_path, scoped_url)
-        try:
-            yield store
-        finally:
-            store.close()
-    finally:
-        with psycopg.connect(database_url, autocommit=True) as connection:
-            connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+    scoped_url = make_conninfo(database_url, options=f"-c search_path={schema}")
+    store = PostgresStore(tmp_path, scoped_url)
+    yield store
+    store.close()
+    with psycopg.connect(database_url, autocommit=True) as connection:
+        connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
 
 
 def test_postgres_fault_commit_fences_leases_and_preserves_other_owners_and_goal_versions(pg_store):

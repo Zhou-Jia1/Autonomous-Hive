@@ -1,0 +1,152 @@
+{
+  "protocol": "actual_work_item_http_fixture_v1",
+  "backend": "postgres",
+  "work_items": {
+    "items": [
+      {
+        "id": "0ff1525cd7b2a07b1e8d754f6f7766da78492f3f0736fe85566c716491cf6469",
+        "version": 1,
+        "state": "open",
+        "closed_reason": null,
+        "source": "process",
+        "source_id": "0ce3b171835e6fbbaf74f6849fd4451048bad0295ecdad6921cfd633a5a31ec5",
+        "source_version": 2,
+        "source_owner_id": "ed696958f9fa48aa8976921dda9f6560",
+        "record_id": "d265369c46c64cc9b01d6c8fd60dcbd3",
+        "task_id": null,
+        "title": "唯一工作业务标题",
+        "source_status": "waiting_approval",
+        "due_at": null,
+        "timezone": "Asia/Shanghai",
+        "actions": [
+          "approve",
+          "reject",
+          "transfer"
+        ],
+        "action_endpoint": "/api/enterprise/processes/0ce3b171835e6fbbaf74f6849fd4451048bad0295ecdad6921cfd633a5a31ec5/actions",
+        "href": "/legacy/enterprise.html?record=d265369c46c64cc9b01d6c8fd60dcbd3",
+        "source_updated_at": "2026-11-12T00:24:23.152951+00:00",
+        "recipient_role": "responsible",
+        "schedule": {
+          "due_at": null,
+          "timezone": "Asia/Shanghai",
+          "remind_before_minutes": 60,
+          "repeat_minutes": 1440,
+          "schedule_version": 0,
+          "reason": null,
+          "escalate_after_minutes": null,
+          "escalate_user_ids": []
+        },
+        "can_schedule": false,
+        "created_at": "2026-11-12T00:24:23.230886+00:00",
+        "updated_at": "2026-11-12T00:24:23.230886+00:00",
+        "completion_authority": "source_api",
+        "recipient_id": "e9f43ae5117d4be785f06a5521a71749"
+      }
+    ],
+    "next_cursor": null,
+    "has_more": false,
+    "count_is_total": false
+  },
+  "detail": {
+    "id": "0ff1525cd7b2a07b1e8d754f6f7766da78492f3f0736fe85566c716491cf6469",
+    "version": 1,
+    "state": "open",
+    "closed_reason": null,
+    "source": "process",
+    "source_id": "0ce3b171835e6fbbaf74f6849fd4451048bad0295ecdad6921cfd633a5a31ec5",
+    "source_version": 2,
+    "source_owner_id": "ed696958f9fa48aa8976921dda9f6560",
+    "record_id": "d265369c46c64cc9b01d6c8fd60dcbd3",
+    "task_id": null,
+    "title": "唯一工作业务标题",
+    "source_status": "waiting_approval",
+    "due_at": null,
+    "timezone": "Asia/Shanghai",
+    "actions": [
+      "approve",
+      "reject",
+      "transfer"
+    ],
+    "action_endpoint": "/api/enterprise/processes/0ce3b171835e6fbbaf74f6849fd4451048bad0295ecdad6921cfd633a5a31ec5/actions",
+    "href": "/legacy/enterprise.html?record=d265369c46c64cc9b01d6c8fd60dcbd3",
+    "source_updated_at": "2026-11-12T00:24:23.152951+00:00",
+    "recipient_role": "responsible",
+    "schedule": {
+      "due_at": null,
+      "timezone": "Asia/Shanghai",
+      "remind_before_minutes": 60,
+      "repeat_minutes": 1440,
+      "schedule_version": 0,
+      "reason": null,
+      "escalate_after_minutes": null,
+      "escalate_user_ids": []
+    },
+    "can_schedule": false,
+    "created_at": "2026-11-12T00:24:23.230886+00:00",
+    "updated_at": "2026-11-12T00:24:23.230886+00:00",
+    "completion_authority": "source_api",
+    "recipient_id": "e9f43ae5117d4be785f06a5521a71749"
+  },
+  "notifications": {
+    "items": [
+      {
+        "id": "40a395cbee599f2c745d39790e91fff98e0bf8d745d98f8595fcaf5d0f839b03",
+        "tenant_id": "2f00c81754c14a918d1f03ab16699e04",
+        "recipient_id": "e9f43ae5117d4be785f06a5521a71749",
+        "item_id": "0ff1525cd7b2a07b1e8d754f6f7766da78492f3f0736fe85566c716491cf6469",
+        "phase": "assigned",
+        "slot": "initial",
+        "read_at": null,
+        "version": 1,
+        "created_at": "2026-11-12T00:24:23.230886+00:00",
+        "item": {
+          "id": "0ff1525cd7b2a07b1e8d754f6f7766da78492f3f0736fe85566c716491cf6469",
+          "version": 1,
+          "state": "open",
+          "closed_reason": null,
+          "source": "process",
+          "source_id": "0ce3b171835e6fbbaf74f6849fd4451048bad0295ecdad6921cfd633a5a31ec5",
+          "source_version": 2,
+          "source_owner_id": "ed696958f9fa48aa8976921dda9f6560",
+          "record_id": "d265369c46c64cc9b01d6c8fd60dcbd3",
+          "task_id": null,
+          "title": "唯一工作业务标题",
+          "source_status": "waiting_approval",
+          "due_at": null,
+          "timezone": "Asia/Shanghai",
+          "actions": [
+            "approve",
+            "reject",
+            "transfer"
+          ],
+          "action_endpoint": "/api/enterprise/processes/0ce3b171835e6fbbaf74f6849fd4451048bad0295ecdad6921cfd633a5a31ec5/actions",
+          "href": "/legacy/enterprise.html?record=d265369c46c64cc9b01d6c8fd60dcbd3",
+          "source_updated_at": "2026-11-12T00:24:23.152951+00:00",
+          "recipient_role": "responsible",
+          "schedule": {
+            "due_at": null,
+            "timezone": "Asia/Shanghai",
+            "remind_before_minutes": 60,
+            "repeat_minutes": 1440,
+            "schedule_version": 0,
+            "reason": null,
+            "escalate_after_minutes": null,
+            "escalate_user_ids": []
+          },
+          "can_schedule": false,
+          "created_at": "2026-11-12T00:24:23.230886+00:00",
+          "updated_at": "2026-11-12T00:24:23.230886+00:00",
+          "completion_authority": "source_api",
+          "recipient_id": "e9f43ae5117d4be785f06a5521a71749"
+        },
+        "delivery": "internal_inbox"
+      }
+    ],
+    "next_cursor": null,
+    "has_more": false,
+    "count_is_total": false
+  },
+  "no_credentials": true,
+  "source": "real synthetic RecordService/ProcessService + authenticated HTTP"
+}

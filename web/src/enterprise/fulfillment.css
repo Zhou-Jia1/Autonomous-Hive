@@ -1,0 +1,60 @@
+.fulfillment-panel {
+  margin-block: 1rem;
+}
+.fulfillment-card {
+  padding: 1rem;
+  border: 1px solid #e4e5ef;
+  border-radius: 12px;
+  margin-block: 1rem;
+  min-width: 0;
+}
+.fulfillment-card p,
+.fulfillment-card details,
+.fulfillment-panel .ent-note {
+  overflow-wrap: anywhere;
+}
+.fulfillment-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.fulfillment-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.fulfillment-form .wide {
+  grid-column: 1 / -1;
+}
+.fulfillment-form input,
+.fulfillment-form select,
+.fulfillment-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.fulfillment-form .ent-checkbox {
+  flex-direction: row;
+  align-items: center;
+}
+.fulfillment-form .ent-checkbox input {
+  width: auto;
+}
+.fulfillment-reminder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block: 0.7rem;
+}
+@media (max-width: 600px) {
+  .fulfillment-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fulfillment-reminder {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

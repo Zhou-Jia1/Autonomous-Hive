@@ -1,0 +1,19 @@
+.coding-layout { max-width: 1440px; margin: 0 auto; padding: 28px; color: var(--text, #e5e7eb); }
+.coding-header { display: flex; gap: 20px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.coding-header h1 { margin: 12px 0 0; }
+.coding-columns { display: grid; grid-template-columns: minmax(280px, 400px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.coding-panel { border: 1px solid var(--line, #30343f); border-radius: 14px; padding: 22px; min-width: 0; background: var(--panel, #161a22); }
+.coding-panel h2 { font-size: 20px; margin-top: 0; }
+.coding-panel label { display: grid; gap: 8px; margin: 18px 0; }
+.coding-panel select, .coding-panel textarea { width: 100%; max-width: 100%; }
+.coding-panel p { line-height: 1.7; overflow-wrap: anywhere; }
+.coding-panel pre { overflow: auto; max-height: 400px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.coding-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 20px 0; }
+.coding-runs { display: grid; gap: 8px; max-height: 300px; overflow: auto; }
+.coding-runs button { display: flex; justify-content: space-between; gap: 16px; text-align: left; }
+.coding-runs button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.coding-runs button small { flex-shrink: 0; }
+.coding-events { padding-left: 22px; }
+.coding-events li { border-bottom: 1px solid var(--line, #30343f); padding: 12px 0; }
+.coding-events summary { cursor: pointer; font-size: 12px; margin-top: 7px; }
+@media (max-width: 767px) { .coding-layout { padding: 16px; } .coding-columns { grid-template-columns: minmax(0, 1fr); } .coding-header { align-items: start; flex-direction: column; } }

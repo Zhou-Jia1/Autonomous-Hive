@@ -1,0 +1,14 @@
+.procurement-operations-panel { min-width: 0; }
+.procurement-operations-panel p, .procurement-operations-panel code { overflow-wrap: anywhere; }
+.procurement-operation-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.procurement-operation-comparison article, .procurement-operation-entry { padding: 16px; background: var(--ent-bg, #f7f9fc); border: 1px solid var(--ent-border, #dfe5ed); border-radius: 10px; margin: 12px 0; min-width: 0; }
+.procurement-operation-comparison h3, .procurement-operation-entry h4 { margin-top: 0; }
+.procurement-operation-form { margin: 18px 0; }
+.procurement-operation-form form, .procurement-operation-confirm form { margin-top: 14px; }
+.procurement-operations-panel fieldset { display: grid; gap: 12px; min-width: 0; border: 0; padding: 0; }
+.procurement-operations-panel label { display: grid; gap: 6px; min-width: 0; }
+.procurement-operations-panel input, .procurement-operations-panel select, .procurement-operations-panel textarea { min-width: 0; width: 100%; box-sizing: border-box; }
+.procurement-operation-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.procurement-operation-confirm { border-left: 3px solid #3c79bb; padding: 10px 16px; margin: 16px 0; }
+.procurement-operation-recovery { margin-bottom: 20px; }
+@media (max-width: 600px) { .procurement-operation-comparison { grid-template-columns: 1fr; } .procurement-operation-actions .ent-button { width: 100%; } .procurement-operations-panel .procurement-metrics { grid-template-columns: 1fr; } }

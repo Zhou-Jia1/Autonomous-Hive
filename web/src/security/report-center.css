@@ -1,0 +1,10 @@
+.sc-report-format, .sc-report-compare label {display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; margin-block:1rem}
+.sc-report-center .sc-report-list article {display:flex; flex-wrap:wrap; justify-content:space-between; gap:1rem; align-items:center}
+.sc-report-center .sc-reading {flex:1 0 100%; min-width:0; overflow-wrap:anywhere}
+.sc-reading-counts {display:grid; grid-template-columns:repeat(auto-fit,minmax(7rem,1fr)); gap:1rem; margin:0 0 1.25rem}
+.sc-reading-counts dt {font-size:.85rem}
+.sc-reading-counts dd {font-size:1.55rem; font-weight:650; margin:.25rem 0}
+.sc-reading details {padding:.65rem 0; border-top:1px solid currentColor; border-color:color-mix(in srgb,currentColor 16%,transparent)}
+.sc-reading summary {cursor:pointer; padding:.25rem 0}
+.sc-reading .sc-panel {padding:1rem}
+.sc-report-compare select {max-width:100%; min-width:0}

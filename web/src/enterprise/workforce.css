@@ -1,0 +1,205 @@
+.wf-workbench {
+  min-width: 0;
+}
+.wf-intro {
+  border-top: 3px solid #54769c;
+}
+.wf-intro h2 {
+  font-size: 22px;
+}
+.wf-intro p {
+  max-width: 76ch;
+}
+.wf-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.wf-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 20px 0 14px;
+}
+.wf-tabs button {
+  border: 1px solid #d8e0ec;
+  background: #fff;
+  color: #36516d;
+  border-radius: 6px;
+  padding: 9px 12px;
+}
+.wf-tabs button.active {
+  background: #365879;
+  color: #fff;
+  border-color: #365879;
+}
+.wf-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.8fr);
+  gap: 16px;
+  align-items: start;
+}
+.wf-list,
+.wf-detail {
+  min-width: 0;
+}
+.wf-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  padding: 14px;
+  margin: 9px 0;
+  color: #25364d;
+}
+.wf-row.selected {
+  border-color: #54769c;
+  background: #f0f5fa;
+}
+.wf-row code,
+.wf-workbench code {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.wf-row span {
+  font-size: 12px;
+  color: #62768e;
+}
+.wf-form {
+  margin-top: 24px;
+  border-top: 1px solid #dce3ed;
+  padding-top: 20px;
+  display: grid;
+  gap: 14px;
+}
+.wf-form label,
+.wf-busy-form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.wf-form input,
+.wf-form textarea,
+.wf-form select,
+.wf-busy-form input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #cfd9e6;
+  border-radius: 6px;
+  padding: 10px;
+  color: #25364d;
+  background: #fff;
+}
+.wf-form textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.wf-form select[multiple] {
+  min-height: 112px;
+}
+.wf-form small {
+  color: #62768e;
+  line-height: 1.6;
+}
+.wf-pending,
+.wf-receipt {
+  padding: 18px 22px;
+  border: 1px solid #decdaa;
+  background: #fffbf1;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.wf-receipt {
+  border-color: #bcd8c9;
+  background: #f3faf6;
+}
+.wf-pending .ent-button {
+  margin: 5px 7px 0 0;
+}
+.wf-material {
+  padding: 15px 0;
+  border-top: 1px solid #e3e8ef;
+  overflow-wrap: anywhere;
+}
+.wf-material code {
+  display: block;
+  margin-bottom: 12px;
+}
+.wf-values {
+  margin: 18px 0;
+  display: grid;
+  gap: 0;
+}
+.wf-values > div {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 12px;
+  border-bottom: 1px solid #e3e8ef;
+  padding: 10px 0;
+}
+.wf-values dt {
+  color: #62768e;
+}
+.wf-values dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.wf-detail p {
+  overflow-wrap: anywhere;
+}
+.wf-availability {
+  margin-top: 18px;
+}
+.wf-busy-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.wf-busy-form > .ent-button {
+  justify-self: start;
+  align-self: end;
+}
+.wf-interval {
+  display: grid;
+  gap: 5px;
+  border-left: 3px solid #afbdcc;
+  background: #f4f7fa;
+  padding: 12px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.wf-interval.busy {
+  border-color: #b77935;
+}
+.wf-interval small {
+  color: #62768e;
+}
+@media (max-width: 800px) {
+  .wf-layout {
+    grid-template-columns: 1fr;
+  }
+  .wf-busy-form {
+    grid-template-columns: 1fr;
+  }
+  .wf-list {
+    max-height: 450px;
+    overflow-y: auto;
+  }
+  .wf-values > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .wf-tabs button {
+    padding: 8px;
+  }
+  .wf-workbench .ent-button {
+    white-space: normal;
+    text-align: center;
+  }
+}

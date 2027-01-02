@@ -1,0 +1,140 @@
+// Finance: chart of accounts, periods, vouchers with maker-checker posting,
+// receivables, payables with 3-way match, payments, budgets, expenses,
+// fixed assets, tax and bank reconciliation. All money is decimal-string.
+import { CURRENCIES, documentLifecycle, entity, F, flow, postingLifecycle, step } from "../meta.ts";
+
+export const FINANCE = [
+  entity({
+    key: "fin.account", system: "fin", module: "fin", name: "会计科目", icon: "BookOpen", path: "/fin/accounts", master: true, scope: "company", owners: ["FIN-GL"],
+    titleField: "name", codeField: "code", features: ["FIN-02"], seed: 0,
+    fields: [F.text("code", "科目编码", { required: true, unique: true, list: true, pattern: "^\\d{4}(\\d{2})*$", patternMsg: "4 位一级科目，每级 2 位" }), F.text("name", "科目名称", { required: true, list: true }), F.enum("type", "类别", "asset:资产|liability:负债|equity:权益|revenue:收入|expense:费用|cost:成本", { required: true, list: true, filter: true }), F.enum("direction", "余额方向", "debit:借|credit:贷", { required: true, list: true }), F.multi("aux", "辅助核算", "customer:客户|supplier:供应商|project:项目|dept:部门|employee:员工"), F.bool("foreign_currency", "外币核算")],
+  }),
+  entity({
+    key: "fin.period", system: "fin", module: "fin", name: "会计期间", icon: "CalendarCheck", path: "/fin/periods", scope: "company", owners: ["FIN-GL"],
+    titleField: "code", features: ["FIN-01", "FIN-02"], seed: 0,
+    fields: [F.text("code", "期间", { required: true, list: true, pattern: "^\\d{4}-\\d{2}$" }), F.date("start", "开始", { required: true, list: true }), F.date("end", "结束", { required: true, list: true }), F.json("close_checks", "关账检查", { system: true })],
+    lifecycle: flow("open", "open:开放:success|closing:关账中:warning|closed:已关闭:neutral:l", [
+      step("start_close", "开始关账检查", ["open"], "closing", { effect: "period.check" }),
+      step("close", "关闭期间", ["closing"], "closed", { sensitive: true, effect: "period.close", confirm: "关闭后不能在本期间过账，需调整请在开放期间生成调整凭证。" }),
+      step("reopen", "重新开放", ["closing", "closed"], "open", { reason: true, sensitive: true, permission: "fin.period:reopen" }),
+    ]),
+  }),
+  entity({
+    key: "fin.voucher", system: "fin", module: "fin", name: "记账凭证", icon: "Receipt", path: "/fin/vouchers", scope: "company", owners: ["FIN-GL"],
+    titleField: "code", codeField: "code", numbering: "V", features: ["FIN-01", "FIN-02", "PT-01"], seed: 0,
+    lines: { key: "lines", label: "分录", min: 2, fields: [F.text("summary", "摘要", { required: true }), F.ref("account", "科目", "fin.account", { required: true }), F.money("debit", "借方", { default: "0" }), F.money("credit", "贷方", { default: "0" }), F.enum("currency", "币种", CURRENCIES, { default: "CNY" }), F.rate("fx_rate", "汇率", { default: "1" }), F.ref("aux_customer", "客户", "mdm.customer"), F.ref("aux_supplier", "供应商", "mdm.supplier"), F.ref("aux_project", "项目", "pm.project")] },
+    fields: [
+      F.code("code", "凭证号"), F.date("date", "凭证日期", { required: true, list: true, defaultExpr: "TODAY()" }), F.text("period", "会计期间", { system: true, list: true }),
+      F.enum("type", "凭证字", "general:记|receipt:收|payment:付|transfer:转", { default: "general", list: true }),
+      F.enum("source", "来源", "manual:手工|ar:应收|ap:应付|receipt:收款|payment:付款|payroll:薪资|asset:资产|inventory:存货|project:项目|expense:费用|reversal:冲销", { system: true, list: true, filter: true }),
+      F.text("source_ref", "来源单据", { system: true }), F.money("total_debit", "借方合计", { formula: "SUM(lines.debit)", list: true }), F.money("total_credit", "贷方合计", { formula: "SUM(lines.credit)" }),
+      F.bool("balanced", "借贷平衡", { formula: "total_debit == total_credit && total_debit > 0" }), F.text("period_status", "期间状态", { system: true }), F.ref("reversal_of", "冲销原凭证", "fin.voucher", { system: true }),
+    ],
+    lifecycle: postingLifecycle({ postEffect: "voucher.post", reverseEffect: "voucher.reverse", sod: true }),
+  }),
+  entity({
+    key: "fin.ar_invoice", system: "fin", module: "fin", name: "销售发票（应收）", icon: "FileText", path: "/fin/ar-invoices", scope: "company", owners: ["FIN-ARAP"],
+    titleField: "code", codeField: "code", numbering: "ARI", features: ["FIN-09", "FIN-11", "CRM-03"], seed: 0,
+    lines: { key: "lines", label: "开票明细", min: 1, fields: [F.ref("item", "产品", "mdm.item", { required: true }), F.qty("qty", "数量", { required: true, min: 0.0001 }), F.money("price", "单价", { required: true }), F.money("amount", "金额", { formula: "ROUND(qty * price, 2)" })] },
+    fields: [
+      F.code("code", "发票流水号"), F.ref("customer", "客户", "mdm.customer", { required: true, list: true }), F.ref("sales_order", "销售订单", "erp.sales_order", { list: true }), F.ref("project", "项目", "pm.project"), F.ref("service_ticket", "服务工单", "svc.ticket"),
+      F.date("invoice_date", "开票日期", { required: true, defaultExpr: "TODAY()", list: true }), F.date("due_date", "到期日", { required: true, list: true }), F.enum("currency", "币种", CURRENCIES, { default: "CNY" }), F.rate("fx_rate", "汇率", { default: "1" }),
+      F.money("amount", "不含税金额", { formula: "SUM(lines.amount)" }), F.pct("tax_rate", "税率%", { default: 13 }), F.money("tax", "税额", { formula: "ROUND(amount * tax_rate / 100, 2)" }), F.money("total", "价税合计", { formula: "amount + tax", list: true }),
+      F.money("paid_amount", "已收金额", { system: true, list: true }), F.money("open_amount", "未收金额", { formula: "total - paid_amount", list: true }), F.text("golden_tax_no", "税控发票号", { help: "开具电子发票后由税控/电子发票平台回写（外部依赖）" }),
+    ],
+    lifecycle: flow("draft", "draft:草稿:muted:e|issued:已开具:info:l|partially_paid:部分收款:progress:l|paid:已收清:success:l|reversed:已红冲:neutral:t|cancelled:已作废:muted:t", [
+      step("issue", "开具发票（生成凭证）", ["draft"], "issued", { tone: "primary", effect: "ar.issue", sensitive: true }),
+      step("reverse", "红字冲销", ["issued"], "reversed", { reason: true, sensitive: true, tone: "danger", effect: "ar.reverse", guard: "paid_amount == 0", guardMsg: "已有收款核销的发票需先撤销核销" }),
+      step("cancel", "作废", ["draft"], "cancelled", { reason: true }),
+    ]),
+  }),
+  entity({
+    key: "fin.receipt", system: "fin", module: "fin", name: "收款单", icon: "Banknote", path: "/fin/receipts", scope: "company", owners: ["FIN-ARAP", "FIN-TR"],
+    titleField: "code", codeField: "code", numbering: "RCV", features: ["FIN-04", "FIN-09", "EC-06"], seed: 0,
+    lines: { key: "lines", label: "核销明细", min: 0, fields: [F.ref("invoice", "应收发票", "fin.ar_invoice", { required: true }), F.money("amount", "核销金额", { required: true, min: 0.01 })] },
+    fields: [
+      F.code("code", "收款单号"), F.ref("customer", "客户", "mdm.customer", { required: true, list: true }), F.date("received_date", "到账日期", { required: true, list: true }), F.money("amount", "收款金额", { required: true, min: 0.01, list: true }),
+      F.enum("currency", "币种", CURRENCIES, { default: "CNY" }), F.rate("fx_rate", "汇率", { default: "1" }), F.enum("method", "方式", "bank:银行转账|draft:承兑汇票|cash:现金|online:线上支付", { list: true, default: "bank" }),
+      F.text("bank_ref", "银行流水号", { required: true, unique: true, help: "用于防止同一笔到账重复入账" }), F.money("applied_amount", "已核销", { formula: "SUM(lines.amount)", list: true }), F.money("unapplied", "未核销（预收）", { formula: "amount - applied_amount", list: true }), F.money("refunded", "已退款", { system: true }),
+    ],
+    lifecycle: flow("draft", "draft:待确认:muted:e|confirmed:已确认:success:l|reversed:已冲销:neutral:t", [
+      step("confirm", "确认到账并核销", ["draft"], "confirmed", { tone: "primary", effect: "collection.confirm", guard: "applied_amount <= amount", guardMsg: "核销金额不能超过收款金额" }),
+      step("refund", "退还预收款", ["confirmed"], "", { reason: true, sensitive: true, effect: "collection.refund", guard: "unapplied - refunded > 0", guardMsg: "没有可退的未核销金额" }),
+      step("reverse", "冲销", ["confirmed"], "reversed", { reason: true, sensitive: true, tone: "danger", effect: "collection.reverse" }),
+    ]),
+  }),
+  entity({
+    key: "fin.ap_invoice", system: "fin", module: "fin", name: "采购发票（应付）", icon: "FileInput", path: "/fin/ap-invoices", scope: "company", owners: ["FIN-ARAP"],
+    titleField: "code", codeField: "code", numbering: "API", features: ["FIN-09", "FIN-11", "ERP-01"], seed: 0,
+    lines: { key: "lines", label: "发票明细", min: 1, fields: [F.ref("item", "物料", "mdm.item", { required: true }), F.qty("qty", "数量", { required: true, min: 0.0001 }), F.money("price", "单价", { required: true }), F.money("amount", "金额", { formula: "ROUND(qty * price, 2)" })] },
+    fields: [
+      F.code("code", "登记号"), F.ref("supplier", "供应商", "mdm.supplier", { required: true, list: true }), F.ref("purchase_order", "采购订单", "erp.purchase_order", { required: true, list: true }),
+      F.text("invoice_no", "发票号码", { required: true, list: true, help: "同一供应商发票号不可重复" }), F.date("invoice_date", "发票日期", { required: true }), F.date("due_date", "付款到期", { required: true, list: true }),
+      F.money("amount", "不含税金额", { formula: "SUM(lines.amount)" }), F.pct("tax_rate", "税率%", { default: 13 }), F.money("tax", "税额", { formula: "ROUND(amount * tax_rate / 100, 2)" }), F.money("total", "价税合计", { formula: "amount + tax", list: true }),
+      F.enum("match_status", "三单匹配", "unmatched:未匹配:muted|matched:匹配:success|variance:差异待批:warning", { system: true, list: true, filter: true }), F.json("match_detail", "匹配明细", { system: true }), F.money("paid_amount", "已付金额", { system: true, list: true }), F.money("open_amount", "未付金额", { formula: "total - paid_amount" }),
+    ],
+    lifecycle: flow("draft", "draft:草稿:muted:e|pending_approval:差异审批:progress|approved:已确认应付:info:l|partially_paid:部分付款:progress:l|paid:已付清:success:l|reversed:已冲销:neutral:t|cancelled:已作废:muted:t", [
+      step("check", "执行三单匹配", ["draft"], "", { effect: "ap.check" }),
+      step("match", "确认应付（匹配通过）", ["draft"], "approved", { tone: "primary", effect: "ap.post", guard: "match_status == 'matched'", guardMsg: "请先执行三单匹配；有差异的发票需提交差异审批" }),
+      step("submit", "提交差异审批", ["draft"], "pending_approval", { workflow: "generic_approval", guard: "match_status == 'variance'", guardMsg: "仅有差异的发票需审批" }),
+      step("approve", "差异批准", ["pending_approval"], "approved", { internal: true, effect: "ap.post" }),
+      step("reject", "驳回", ["pending_approval"], "draft", { internal: true, reason: true }),
+      step("pay", "生成付款申请", ["approved", "partially_paid"], "", { effect: "ap.create_payment", permission: "fin.payment:create" }),
+      step("reverse", "冲销", ["approved"], "reversed", { reason: true, sensitive: true, tone: "danger", effect: "ap.reverse", guard: "paid_amount == 0", guardMsg: "已付款的发票不能冲销" }),
+      step("cancel", "作废", ["draft"], "cancelled", { reason: true }),
+    ]),
+  }),
+  entity({
+    key: "fin.payment", system: "fin", module: "fin", name: "付款单", icon: "Send", path: "/fin/payments", scope: "company", owners: ["FIN-ARAP", "FIN-TR"],
+    titleField: "code", codeField: "code", numbering: "PAY", features: ["FIN-04", "FIN-09"], seed: 0,
+    lines: { key: "lines", label: "付款明细", min: 0, fields: [F.ref("invoice", "应付发票", "fin.ap_invoice"), F.ref("expense", "费用报销", "fin.expense"), F.money("amount", "金额", { required: true, min: 0.01 })] },
+    fields: [
+      F.code("code", "付款单号"), F.enum("type", "付款类型", "supplier:供应商货款|expense:费用报销|refund:客户退款|payroll:工资发放|tax:税费", { required: true, list: true, filter: true }),
+      F.ref("supplier", "供应商", "mdm.supplier", { list: true, requiredIf: "type == 'supplier'" }), F.text("payee", "收款方", { list: true }), F.money("amount", "付款金额", { required: true, min: 0.01, list: true }), F.money("amount_base", "本位币金额", { formula: "ROUND(amount * fx_rate, 2)", sensitive: "financial" }),
+      F.enum("currency", "币种", CURRENCIES, { default: "CNY" }), F.rate("fx_rate", "汇率", { default: "1" }), F.enum("method", "方式", "bank:银行转账|draft:票据|cash:现金", { default: "bank" }),
+      F.text("payee_account", "收款账号", { sensitive: "credential" }), F.date("planned_date", "计划付款日", { list: true }), F.text("bank_txn", "银行回单号", { system: true, list: true }),
+    ],
+    lifecycle: flow("draft", "draft:草稿:muted:e|pending_approval:审批中:progress|approved:待支付:info:l|executing:支付处理中:progress:l|executed:已支付:success:l|failed:支付失败:danger|reconciled:已对账:success:t|cancelled:已作废:muted:t|withdrawn:已撤回:warning:e|rejected:已驳回:danger:e", [
+      step("submit", "提交审批", ["draft", "withdrawn", "rejected"], "pending_approval", { workflow: "payment", tone: "primary", guard: "amount == SUM(lines.amount) || LEN(lines) == 0", guardMsg: "付款明细合计需等于付款金额" }),
+      step("withdraw", "撤回", ["pending_approval"], "withdrawn", { reason: true }),
+      step("approve", "批准", ["pending_approval"], "approved", { internal: true }),
+      step("reject", "驳回", ["pending_approval"], "rejected", { internal: true, reason: true }),
+      step("execute", "执行支付", ["approved", "failed"], "executing", { tone: "primary", sensitive: true, sod: "creator", effect: "payment.execute", confirm: "将向银行提交支付指令（演示环境为模拟银行通道）。" }),
+      step("confirm_paid", "银行回单确认", ["executing"], "executed", { internal: true, effect: "payment.settle" }),
+      step("mark_failed", "银行退回", ["executing"], "failed", { internal: true, reason: true, effect: "payment.fail" }),
+      step("reconcile", "对账", ["executed"], "reconciled", { internal: true }),
+      step("cancel", "作废", ["draft", "withdrawn", "rejected", "failed"], "cancelled", { reason: true, tone: "danger" }),
+    ]),
+  }),
+  entity({
+    key: "fin.budget", system: "fin", module: "fin", name: "预算", icon: "PiggyBank", path: "/fin/budgets", scope: "company", owners: ["FIN-GL"],
+    titleField: "name", features: ["FIN-06"], seed: 0,
+    fields: [F.text("name", "预算项目", { required: true, list: true }), F.dept("dept", "预算部门", { required: true, list: true, filter: true }), F.int("year", "年度", { required: true, list: true, min: 2020, max: 2100 }), F.enum("category", "费用类别", "travel:差旅|meal:招待|office:办公|training:培训|marketing:市场|project:项目", { required: true, list: true, filter: true }), F.money("amount", "预算金额", { required: true, list: true }), F.money("committed", "已占用", { system: true, list: true }), F.money("spent", "已发生", { system: true, list: true }), F.money("available", "可用", { formula: "amount - committed - spent", list: true }), F.pct("warn_at", "预警线%", { default: 80 })],
+    lifecycle: documentLifecycle({ workflow: "generic_approval" }),
+    dedupe: [["dept", "year", "category"]],
+  }),
+  entity({
+    key: "fin.expense", system: "fin", module: "fin", name: "费用报销", icon: "Wallet", path: "/fin/expenses", scope: "department", owners: ["FIN-ARAP"],
+    titleField: "title", codeField: "code", numbering: "EXP", features: ["FIN-07", "PM-05", "MO-01"], seed: 0,
+    fields: [F.code("code", "报销单号"), F.text("title", "事由", { required: true, list: true }), F.user("claimant", "报销人", { required: true, list: true }), F.enum("category", "类别", "travel:差旅|meal:招待|office:办公|training:培训|marketing:市场|project:项目", { required: true, list: true, filter: true }), F.ref("project", "项目", "pm.project", { requiredIf: "category == 'project'" }), F.date("date", "发生日期", { required: true, list: true }), F.money("amount", "金额", { required: true, min: 0.01, list: true }), F.bool("has_invoice", "已附发票", { default: true }), F.area("detail", "说明")],
+    lifecycle: documentLifecycle({ workflow: "expense", approveEffect: "expense.approve", complete: true, completeEffect: "expense.post" }),
+  }),
+  entity({
+    key: "fin.asset", system: "fin", module: "fin", name: "固定资产", icon: "Landmark", path: "/fin/assets", scope: "company", owners: ["FIN-GL", "ADM"],
+    titleField: "name", codeField: "code", numbering: "FA", features: ["FIN-08", "OA-08"], seed: 10, views: ["table", "cards"],
+    fields: [F.code("code", "资产编号"), F.text("name", "资产名称", { required: true, list: true }), F.enum("category", "类别", "building:房屋|machine:机器设备|vehicle:运输工具|it:电子设备|office:办公家具", { required: true, list: true, filter: true }), F.dept("dept", "使用部门", { list: true }), F.user("custodian", "保管人", { list: true }), F.date("acquire_date", "入账日期", { required: true }), F.money("original_value", "原值", { required: true, list: true }), F.pct("salvage_rate", "残值率%", { default: 5 }), F.int("life_months", "使用年限（月）", { required: true, min: 1 }), F.enum("method", "折旧方法", "straight_line:年限平均法|double_declining:双倍余额递减", { default: "straight_line" }), F.money("accumulated", "累计折旧", { system: true }), F.money("net_value", "净值", { formula: "original_value - accumulated", list: true }), F.text("location", "存放地点")],
+    lifecycle: flow("in_use", "in_use:在用:success:e|idle:闲置:warning:e|repair:维修:warning|disposed:已处置:muted:t", [step("idle", "转闲置", ["in_use"], "idle"), step("use", "转在用", ["idle", "repair"], "in_use"), step("repair", "送修", ["in_use", "idle"], "repair"), step("dispose", "处置", ["in_use", "idle"], "disposed", { reason: true, sensitive: true, effect: "asset.dispose" })]),
+  }),
+  entity({
+    key: "fin.tax", system: "fin", module: "fin", name: "税务申报", icon: "Scale", path: "/fin/taxes", scope: "company", owners: ["FIN-GL"],
+    titleField: "period", features: ["FIN-07"], seed: 0,
+    fields: [F.text("period", "所属期", { required: true, list: true }), F.enum("tax_type", "税种", "vat:增值税|cit:企业所得税|iit:个人所得税（代扣）|stamp:印花税", { required: true, list: true, filter: true }), F.money("output_tax", "销项/应纳税额", { list: true }), F.money("input_tax", "进项/可抵扣", { list: true }), F.money("payable", "应缴税额", { formula: "MAX(output_tax - input_tax, 0)", list: true }), F.date("deadline", "申报截止", { list: true })],
+    lifecycle: flow("draft", "draft:草稿:muted:e|declared:已申报:info:l|paid:已缴款:success:l", [step("declare", "提交申报（外部税局）", ["draft"], "declared", { tone: "primary", sensitive: true, effect: "tax.declare" }), step("pay", "确认缴款", ["declared"], "paid")]),
+  }),
+  entity({
+    key: "fin.bank_statement", system: "fin", module: "fin", name: "银行流水", icon: "Building2", path: "/fin/bank-statements", scope: "company", owners: ["FIN-TR"],
+    titleField: "ref", features: ["FIN-04"], seed: 0, attachments: false,
+    fields: [F.text("ref", "流水号", { required: true, unique: true, list: true }), F.date("date", "日期", { required: true, list: true }), F.enum("direction", "方向", "in:收入|out:支出", { required: true, list: true, filter: true }), F.money("amount", "金额", { required: true, list: true }), F.text("counterparty", "对方户名", { list: true }), F.text("memo", "摘要"), F.text("matched_ref", "匹配单据", { system: true, list: true })],
+    lifecycle: flow("unmatched", "unmatched:未匹配:warning|matched:已匹配:success", [step("match", "自动匹配", ["unmatched"], "matched", { effect: "bank.match" }), step("unmatch", "取消匹配", ["matched"], "unmatched", { reason: true, effect: "bank.unmatch" })]),
+  }),
+];

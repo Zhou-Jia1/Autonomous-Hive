@@ -3,15 +3,19 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from test_postgres import pg_store as postgres_fixture
+from test_enterprise_postgres import enterprise_pg_url as postgres_url_fixture
+from test_enterprise_postgres import pg_store as postgres_fixture
 
 from hive.auth import Auth
+from hive.enterprise.organisation import AssignmentCreate, OrganisationService, PositionCreate, UnitCreate
+from hive.enterprise.processes import ProcessService
 from hive.models import Decision, TaskCreate
 from hive.postgres import open_store
 from hive.provider import ModelResult, ProviderError
 from hive.runtime import Runtime
 from hive.store import AccessError, Principal, Store
 
+enterprise_pg_url = postgres_url_fixture
 pg_store = postgres_fixture
 
 
@@ -58,6 +62,22 @@ def test_factories_and_runtime_require_real_identities_bare_adapter_is_trusted(t
     assert application.identity_required
     with pytest.raises(AccessError):
         application.create("example", {}, fictional)
+
+
+def test_disabled_target_cannot_get_new_assignment_or_approval(environment):
+    store, owner, vault, *_ = environment
+    person = member(store, owner)
+    org = OrganisationService(store)
+    unit = org.create_unit(owner, UnitCreate(name="部门"))
+    position = org.create_position(owner, PositionCreate(name="岗位", unit_id=unit["id"]))
+    disable(store, owner, person)
+    with pytest.raises(AccessError):
+        org.create_assignment(owner, AssignmentCreate(user_id=person.user_id, position_id=position["id"]))
+    process = ProcessService(store, Runtime(store, vault, store.data_dir))
+    with pytest.raises(AccessError):
+        process.create_definition(owner, {"name": "不能分派", "nodes": [
+            {"id": "a", "type": "approval", "assignee_ids": [person.user_id]}]})
+    assert next(row for row in org.snapshot(owner)["members"] if row["id"] == person.user_id)["enabled"] is False
 
 
 def test_store_rebinds_current_role_instead_of_cached_admin(environment):

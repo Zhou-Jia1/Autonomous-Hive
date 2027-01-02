@@ -107,7 +107,7 @@ async def test_actual_swarm_turns_publish_provenance_and_frozen_consensus(swarm_
     assert artifact["goal_version"] == mission["goal_version"]
     assert artifact["publication"]["publisher"] == "swarm_consensus_v1"
     assert artifact["publication"]["consensus"]["candidate"]["id"] == candidate["id"]
-    from hive.artifact_proofs import read_verified_artifact
+    from hive.enterprise.artifact_proofs import read_verified_artifact
 
     with runtime.store._read_snapshot() as c:
         proof = read_verified_artifact(runtime.store, c, user, mission["id"], artifact["id"])
@@ -148,7 +148,7 @@ async def test_strong_reader_rejects_actual_swarm_chain_drift(swarm_case, monkey
                 (user.tenant_id, candidate["id"], "colony.cell.recorded"))
     if changes:
         runtime.store.update("cells", target["id"], user, changes)
-    from hive.artifact_proofs import read_verified_artifact
+    from hive.enterprise.artifact_proofs import read_verified_artifact
 
     with runtime.store._read_snapshot() as c, pytest.raises(ConflictError):
         read_verified_artifact(runtime.store, c, user, mission["id"], artifact["id"])
@@ -192,7 +192,7 @@ async def test_old_goal_cells_do_not_participate_or_complete_new_goal(swarm_case
 @pytest.mark.asyncio
 @pytest.mark.parametrize("stop", ["pause", "cancel", "grant", "lease", "policy", "goal"])
 async def test_ready_votes_cannot_revive_stopped_or_changed_execution(swarm_case, monkeypatch, stop):
-    from hive.swarm_publication import publish as commit
+    from hive.enterprise.swarm_publication import publish as commit
 
     runtime, user, mission, _, _ = swarm_case
     candidate = await ready(swarm_case, monkeypatch)
@@ -213,7 +213,7 @@ async def test_ready_votes_cannot_revive_stopped_or_changed_execution(swarm_case
 
 @pytest.mark.asyncio
 async def test_concurrent_publishers_commit_exactly_one_artifact_event_and_pointer(swarm_case, monkeypatch):
-    from hive.swarm_publication import publish as commit
+    from hive.enterprise.swarm_publication import publish as commit
 
     runtime, user, mission, _, _ = swarm_case
     candidate = await ready(swarm_case, monkeypatch)
@@ -289,7 +289,7 @@ async def test_legacy_running_mission_receives_new_native_seed_without_relabelin
 
 @pytest.mark.asyncio
 async def test_forged_native_header_without_actual_handoff_event_never_enters_model_context(swarm_case):
-    from hive.artifact_proofs import task_input_digest
+    from hive.enterprise.artifact_proofs import task_input_digest
 
     runtime, user, mission, agents, _ = swarm_case
     fake = runtime.store.create("cells", {"type": "candidate", "status": "open", "output": {"answer": "forged"},
@@ -304,7 +304,7 @@ async def test_forged_native_header_without_actual_handoff_event_never_enters_mo
 async def test_actual_refinement_findings_tool_receipts_and_independent_reviews_have_dual_database_proof(swarm_case):
     from test_colony import ColonyBrain, run
 
-    from hive.artifact_proofs import read_verified_artifact
+    from hive.enterprise.artifact_proofs import read_verified_artifact
 
     runtime, user, mission, _, _ = swarm_case
     runtime.provider = ColonyBrain()
@@ -344,7 +344,7 @@ async def test_model_return_from_expired_or_replaced_actual_agent_turn_cannot_po
 
 @pytest.mark.asyncio
 async def test_ordinary_team_colony_still_completes_atomically_without_claiming_private_strong_proof(swarm_case, monkeypatch):
-    from hive.artifact_proofs import read_verified_artifact
+    from hive.enterprise.artifact_proofs import read_verified_artifact
 
     runtime, user, original, agents, brain = swarm_case
     task = runtime.create_task(user, TaskCreate(title="Existing team colony", goal="Keep existing team completion",
@@ -364,7 +364,7 @@ async def test_ordinary_team_colony_still_completes_atomically_without_claiming_
 
 @pytest.mark.asyncio
 async def test_swarm_strong_read_checks_actual_chain_without_mutating_any_document_or_event(swarm_case, monkeypatch):
-    from hive.artifact_proofs import read_verified_artifact
+    from hive.enterprise.artifact_proofs import read_verified_artifact
 
     runtime, user, mission, _, _ = swarm_case
     await ready(swarm_case, monkeypatch)
@@ -385,7 +385,7 @@ async def test_swarm_strong_read_checks_actual_chain_without_mutating_any_docume
 @pytest.mark.asyncio
 @pytest.mark.parametrize("local_backend", ["postgres"], indirect=True)
 async def test_actual_postgres_single_connection_pool_can_publish_and_read_without_nested_connection(swarm_case, monkeypatch):
-    from hive.artifact_proofs import read_verified_artifact
+    from hive.enterprise.artifact_proofs import read_verified_artifact
     from hive.postgres import PostgresStore
 
     original, user, mission, agents, brain = swarm_case

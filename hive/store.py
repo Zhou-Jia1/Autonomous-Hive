@@ -333,17 +333,24 @@ class Store(DocumentQueries):
         if row is None:
             raise NotFoundError(f"{kind} document not found")
         document = self._document(row)
-        if not self._readable(document, principal):
+        from hive.enterprise.workforce_protection import readable as workforce_readable
+        workforce_access = workforce_readable(self, connection, principal, document)
+        if not (self._readable(document, principal) if workforce_access is None else workforce_access):
             raise AccessError("Document is private to its owner")
         if not self._parent_readable(connection, document, principal):
             raise AccessError("The parent task is private to its owner")
-        from hive.access import document_readable
+        from hive.enterprise.tool_read_access import control_projection, document_readable
+        projected_control = control_projection(self,principal,document,connection)
+        if projected_control is not None:
+            if write and not self._writable(document,principal):
+                raise AccessError("任务控制状态只能由本人修改。")
+            return projected_control
         if not document_readable(self, connection, principal, document):
-            raise AccessError("The material linked to this task is unavailable.")
+            raise AccessError("此任务业务资料当前不可读取。")
         if write and not self._writable(document, principal):
             raise AccessError("Only the owner or a team administrator can edit this document")
         if kind == "agents" and not write:
-            from hive.access import safe_agent_projection
+            from hive.enterprise.tool_read_access import safe_agent_projection
             return safe_agent_projection(self,connection,principal,document)
         return document
 
@@ -364,6 +371,15 @@ class Store(DocumentQueries):
         return row
 
     def _parent_readable(self, connection, document, principal):
+        from hive.security_workbench.access import readable as security_readable
+        if security_readable(self, connection, principal, document) is False:
+            return False
+        from hive.assistant.access import task_readable as assistant_task_readable
+        if assistant_task_readable(self, connection, principal, document) is False:
+            return False
+        from hive.enterprise.workforce_protection import readable as workforce_readable
+        if workforce_readable(self, connection, principal, document) is False:
+            return False
         parent_id, visited = document["task_id"], set()
         while parent_id:
             if parent_id in visited:
@@ -427,9 +443,12 @@ class Store(DocumentQueries):
         source_id=None,
     ):
         owner_id = owner_id or principal.user_id
-        from hive.access import EVENT_TAG
+        from hive.enterprise.tool_read_access import EVENT_TAG, event_protection
         if EVENT_TAG in payload:
-            raise AccessError("External application event scopes are unsupported.")
+            raise AccessError("事件任务保护标记由服务端维护。")
+        protection = event_protection(self, connection, principal.tenant_id, task_id, source_kind, source_id)
+        if protection:
+            payload = {**payload, EVENT_TAG: protection}
         task_scope, task_owner_id = self._task_snapshot(connection, task_id, principal.tenant_id)
         if task_scope == "private" and scope == "team":
             scope, owner_id = "private", task_owner_id
@@ -492,8 +511,8 @@ class Store(DocumentQueries):
         self._scope(scope)
         fields = self._fields(data)
         billing = fields.pop("_billing_receipt", None) if kind in {"decisions", "contributions", "chat_calls"} else None
-        from hive.access import admit_record
-        admit_record(kind, fields)
+        from hive.security_workbench.access import check_create as security_create
+        security_create(self, connection, kind, fields, principal, scope, task_id, document_id)
         if task_id:
             if trusted:
                 task = self._visibility(connection, "tasks", task_id, principal.tenant_id)
@@ -506,6 +525,10 @@ class Store(DocumentQueries):
             else:
                 self._get(connection, "tasks", task_id, principal)
         stamp, document_id = utc_now(), document_id or uuid.uuid4().hex
+        from hive.enterprise.tool_read_access import creation_tags
+        fields = creation_tags(self, connection, kind, fields, principal, scope, task_id, document_id)
+        from hive.enterprise.workforce_protection import check_create as workforce_create
+        workforce_create(self, connection, kind, fields, principal, scope, task_id, document_id)
         try:
             connection.execute(
                 """INSERT INTO documents
@@ -551,10 +574,10 @@ class Store(DocumentQueries):
         with self._transaction() as connection:
             principal = self._admit(connection, principal)
             if kind in {"tasks","grants"}:
-                from hive.access import authority_mutation_guard
+                from hive.enterprise.tool_read_access import authority_mutation_guard
                 authority_mutation_guard(self,connection,principal)
             elif task_id:
-                from hive.access import authority_guard
+                from hive.enterprise.tool_invocation import authority_guard
                 authority_guard(self,connection,principal.tenant_id,principal.user_id)
             return self._create(connection, kind, data, principal, scope, task_id)
 
@@ -570,10 +593,10 @@ class Store(DocumentQueries):
         with self._transaction() as connection:
             principal = self._admit(connection, principal)
             if kind in {"tasks","grants"}:
-                from hive.access import authority_mutation_guard
+                from hive.enterprise.tool_read_access import authority_mutation_guard
                 authority_mutation_guard(self,connection,principal)
             elif guard or task_id:
-                from hive.access import authority_guard
+                from hive.enterprise.tool_invocation import authority_guard
                 authority_guard(self,connection,principal.tenant_id,principal.user_id)
             self._check_guard(connection, principal, guard)
             exists = connection.execute(
@@ -611,13 +634,13 @@ class Store(DocumentQueries):
                 values.append(task_id)
             query += " ORDER BY created_at,id"
             documents = [self._document(row) for row in connection.execute(query, values)]
-            from hive.access import document_readable
+            from hive.enterprise.tool_read_access import document_readable
             result = [
                 document for document in documents if self._parent_readable(connection, document, principal)
                 and document_readable(self, connection, principal, document)
             ]
             if kind == "agents":
-                from hive.access import safe_agent_projection
+                from hive.enterprise.tool_read_access import safe_agent_projection
                 return [safe_agent_projection(self,connection,principal,item) for item in result]
             return result
 
@@ -629,10 +652,15 @@ class Store(DocumentQueries):
         changes = dict(changes)
         scope = changes.pop("scope", document["scope"])
         self._scope(scope)
+        from hive.enterprise.tool_read_access import control_update_document
+        document = control_update_document(self,connection,principal,document,changes,scope)
         fields = {key: value for key, value in document.items() if key not in _METADATA}
-        from hive.access import admit_record
-        changes = self._fields(changes)
-        admit_record(document["kind"], {**fields, **changes})
+        from hive.enterprise.tool_read_access import validate_changes
+        changes = validate_changes(self, connection, document, self._fields(changes), scope, principal)
+        from hive.security_workbench.access import check_update as security_update
+        security_update(self, connection, document, principal, changes, scope)
+        from hive.enterprise.workforce_protection import check_update as workforce_update
+        workforce_update(self, connection, document, changes, scope, principal)
         fields.update(changes)
         updated = {
             **document,
@@ -656,13 +684,14 @@ class Store(DocumentQueries):
         if document["kind"] == "memories" and set(changes) & {"problem", "solution", "applicability"}:
             self._index_memory(connection, updated)
         self._changed(connection, principal, updated, "updated")
-        return updated
+        from hive.enterprise.tool_read_access import control_projection
+        return control_projection(self,principal,updated,connection) or updated
 
     def update(self, kind, document_id, principal, changes, expected_version=None) -> dict:
         with self._transaction() as connection:
             principal = self._admit(connection, principal)
             if kind in {"tasks","grants"}:
-                from hive.access import authority_mutation_guard
+                from hive.enterprise.tool_read_access import authority_mutation_guard
                 authority_mutation_guard(self,connection,principal)
             document = self._get(connection, kind, document_id, principal, write=True)
             return self._update(connection, document, principal, changes, expected_version)
@@ -671,7 +700,7 @@ class Store(DocumentQueries):
         with self._transaction() as connection:
             principal = self._admit(connection, principal)
             if kind in {"tasks","grants"}:
-                from hive.access import authority_mutation_guard
+                from hive.enterprise.tool_read_access import authority_mutation_guard
                 authority_mutation_guard(self,connection,principal)
             document = self._get(connection, kind, document_id, principal, write=True)
             # Callers may edit their copy, but the stored before-state must stay intact.
@@ -682,7 +711,7 @@ class Store(DocumentQueries):
         """Fence a failed turn before atomically changing its task and decisions."""
         with self._transaction() as connection:
             principal = self._admit(connection, principal)
-            from hive.access import authority_mutation_guard
+            from hive.enterprise.tool_read_access import authority_mutation_guard
             authority_mutation_guard(self,connection,principal)
             task = self._get(connection, "tasks", task_id, principal, write=True)
             if (
@@ -714,7 +743,7 @@ class Store(DocumentQueries):
         """Reconcile only confirmed read-only receipts under the current worker fence."""
         with self._transaction() as connection:
             principal = self._admit(connection, principal)
-            from hive.access import authority_mutation_guard
+            from hive.enterprise.tool_read_access import authority_mutation_guard
             authority_mutation_guard(self,connection,principal)
             task = self._get(connection, "tasks", task_id, principal, write=True)
             if (
@@ -761,11 +790,15 @@ class Store(DocumentQueries):
         with self._transaction() as connection:
             principal = self._admit(connection, principal)
             if kind in {"tasks","grants"}:
-                from hive.access import authority_mutation_guard
+                from hive.enterprise.tool_read_access import authority_mutation_guard
                 authority_mutation_guard(self,connection,principal)
             document = self._get(connection, kind, document_id, principal, write=True)
-            from hive.access import admit_record
-            admit_record(kind, document)
+            from hive.enterprise.workforce_protection import check_delete as workforce_delete
+            workforce_delete(self, connection, principal, document)
+            from hive.security_workbench.access import check_delete as security_delete
+            security_delete(self, connection, principal, document)
+            if kind == "enterprise_proposal_handover_acceptances":
+                raise AccessError("已验收的提案交接事实不可删除。")
             connection.execute(
                 """INSERT OR REPLACE INTO document_tombstones
                 (kind,id,tenant_id,owner_id,scope,task_id) VALUES(?,?,?,?,?,?)""",
@@ -804,15 +837,28 @@ class Store(DocumentQueries):
             )
 
     def _event_readable(self, connection, row, principal):
+        from hive.security_workbench.access import event_readable as security_event_readable
+        if security_event_readable(self, connection, principal, row) is False:
+            return False
+        from hive.assistant.access import event_readable as assistant_event_readable
+        if assistant_event_readable(self, connection, principal, row) is False:
+            return False
+        from hive.enterprise.workforce_protection import event_readable as workforce_event_readable
+        if workforce_event_readable(self, connection, principal, row) is False:
+            return False
         # Sharing a resource later must not publish events recorded while it was private.
         # Current ACLs can only narrow the audience saved with the event.
         if not self._readable(row, principal):
             return False
-        from hive.access import EVENT_TAG, require_task_read
-        if (row["source_kind"] or "").startswith(("enterprise_","security_","assistant_","platform_")):
-            return False
+        if row["event_type"] == "enterprise.work_item.scheduled":
+            from hive.enterprise.work_items import work_item_event_readable
+
+            if not work_item_event_readable(self, connection, principal, row):
+                return False
+        from hive.enterprise.tool_read_access import EVENT_TAG, require_task_read
         try:
             payload = json.loads(row["payload"])
+            tagged = payload.get(EVENT_TAG)
             task_ids = [row["task_id"]] if row["task_id"] else []
             if row["source_kind"] == "tasks":
                 task_ids.append(row["source_id"])
@@ -820,8 +866,10 @@ class Store(DocumentQueries):
                 linked = self._visibility(connection, row["source_kind"], row["source_id"], principal.tenant_id)
                 if linked and linked["task_id"]:
                     task_ids.append(linked["task_id"])
-            if EVENT_TAG in payload:
-                return False
+            if tagged:
+                if not isinstance(tagged, dict) or not tagged.get("root_id"):
+                    return False
+                task_ids.append(tagged["root_id"])
             for identifier in set(task_ids):
                 require_task_read(self, connection, principal, identifier)
         except (AccessError, ConflictError, NotFoundError, ValueError, TypeError):
@@ -933,8 +981,11 @@ class Store(DocumentQueries):
         with self._transaction() as connection:
             self._system_admit(connection, tenant_id)
             if kind in {"tasks","grants"}:
-                from hive.access import authority_mutation_guard
+                from hive.enterprise.tool_read_access import authority_mutation_guard
                 authority_mutation_guard(self,connection,principal)
+            elif data.get("enterprise_root_task_id"):
+                from hive.enterprise.tool_invocation import authority_guard
+                authority_guard(self,connection,tenant_id,owner_id)
             return self._create(connection, kind, data, principal, scope, None, document_id)
 
     def system_create_once(
@@ -945,10 +996,10 @@ class Store(DocumentQueries):
         with self._transaction() as connection:
             self._system_admit(connection, tenant_id)
             if kind in {"tasks","grants"}:
-                from hive.access import authority_mutation_guard
+                from hive.enterprise.tool_read_access import authority_mutation_guard
                 authority_mutation_guard(self,connection,principal)
             elif task_id:
-                from hive.access import authority_guard
+                from hive.enterprise.tool_invocation import authority_guard
                 authority_guard(self,connection,tenant_id,owner_id)
             if hasattr(self, "pool"):
                 connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", (document_id,))
@@ -968,7 +1019,7 @@ class Store(DocumentQueries):
         with self._transaction() as connection:
             self._system_admit(connection, tenant_id)
             if kind in {"tasks","grants"}:
-                from hive.access import authority_mutation_guard_for_tenant
+                from hive.enterprise.tool_read_access import authority_mutation_guard_for_tenant
                 authority_mutation_guard_for_tenant(self,connection,tenant_id)
             row = connection.execute(
                 "SELECT * FROM documents WHERE kind=? AND id=? AND tenant_id=?",
@@ -1025,7 +1076,7 @@ class Store(DocumentQueries):
         """Revise a goal and fence its derived work in the same transaction."""
         with self._transaction() as connection:
             principal = self._admit(connection, principal)
-            from hive.access import authority_mutation_guard
+            from hive.enterprise.tool_read_access import authority_mutation_guard
             authority_mutation_guard(self,connection,principal)
             task = self._get(connection, "tasks", task_id, principal, write=True)
             if task["status"] in {"completed", "cancelled", "failed"}:
@@ -1038,7 +1089,7 @@ class Store(DocumentQueries):
         """A live autonomous parent may revise only its own current derived subgoal."""
         with self._transaction() as connection:
             principal = self._admit(connection, principal)
-            from hive.access import authority_mutation_guard
+            from hive.enterprise.tool_read_access import authority_mutation_guard
             authority_mutation_guard(self,connection,principal)
             parent = self._get(connection, "tasks", parent_id, principal, write=True)
             child = self._get(connection, "tasks", child_id, principal, write=True)
@@ -1093,7 +1144,7 @@ class Store(DocumentQueries):
 
     def _revise_goal(self, connection, principal, task, goal, *, reason=None, repair_id=None):
         task_id = task["id"]
-        reason = reason or "The objective changed. A new plan supersedes the previous branches."
+        reason = reason or "任务目标已更新，旧分支由新方案接替。"
         revision = {
             "task_id": task_id,
             "goal_version": task.get("goal_version", 1) + 1,
@@ -1184,7 +1235,7 @@ class Store(DocumentQueries):
         """Publish acceptance and task completion together under the parent version fence."""
         with self._transaction() as connection:
             principal = self._admit(connection, principal)
-            from hive.access import authority_mutation_guard
+            from hive.enterprise.tool_read_access import authority_mutation_guard
             authority_mutation_guard(self,connection,principal)
             task = self._get(connection, "tasks", task_id, principal, write=True)
             if (
@@ -1205,8 +1256,11 @@ class Store(DocumentQueries):
             ):
                 raise ConflictError("Verification evidence does not match the pending artifact")
             passed = verdict.get("passed") is True
-            from hive.artifact_proofs import record_publication, runtime_publication
+            from hive.enterprise.artifact_proofs import record_publication, runtime_publication
             publication = runtime_publication(self, connection, principal, task, artifact, review, verifier)
+            from hive.enterprise.proposal_handoff import handoff_changes
+
+            handoff = handoff_changes(self, connection, principal, task, publication) if passed else None
             published = self._update(
                 connection,
                 artifact,
@@ -1225,6 +1279,7 @@ class Store(DocumentQueries):
                     "verified_artifact": artifact_id if passed else None,
                     "memory_pending": passed,
                     "error": None if passed else "\n".join(verdict.get("issues", [])),
+                    **(handoff or {}),
                 },
                 expected_version=expected_version,
             )

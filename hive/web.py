@@ -36,11 +36,11 @@ def failure(error, name, arguments):
     timeout = isinstance(error, (TimeoutError, httpx.TimeoutException))
     code = f"http_{status}" if status else ("timeout" if timeout else "retrieval_error")
     message = (
-        f"Source returned HTTP {status}."
+        f"来源返回 HTTP {status}。"
         if status
         else str(error)[:600]
         if isinstance(error, ValueError)
-        else f"Public request failed: {type(error).__name__}."
+        else f"公网请求失败：{type(error).__name__}。"
     )
     return {
         "ok": False,
@@ -53,8 +53,8 @@ def failure(error, name, arguments):
             "retryable": timeout or status == 429 or bool(status and status >= 500),
         },
         "guidance": (
-            "No verifiable content was retrieved. Do not cite this result as evidence. Try another query, search provider or official source. "
-            "Avoid repeating an identical request after access denial, a missing page or an empty response. Back off on rate limits or timeouts."
+            "本次没有取得可核验内容，不可作为成功证据。切换检索词、搜索入口或其他官方来源；"
+            "不要对相同的拒绝访问、未找到页面或空结果盲目重试。限流或超时应退避后再试。"
         ),
         "retrieved_at": now(),
         "tool": name,
@@ -64,9 +64,9 @@ def failure(error, name, arguments):
 
 def extract_page(content, url, content_type="text/html"):
     if "pdf" in content_type or content.startswith(b"%PDF"):
-        raise ValueError("This source is a PDF. Find its HTML publication page or use authorized download and document tools.")
+        raise ValueError("该来源是 PDF，请检索对应的 HTML 发布页，或通过已授权的下载与文档处理工具读取。")
     if not any(kind in content_type for kind in ("html", "text/", "json", "xml")):
-        raise ValueError("This URL returned no readable text.")
+        raise ValueError("该地址没有返回可阅读的网页文本。")
     soup = BeautifulSoup(content, "html.parser")
     title = soup.title.get_text(" ", strip=True) if soup.title else url
     publication, modification = None, None
@@ -132,7 +132,7 @@ def extract_page(content, url, content_type="text/html"):
         tag.decompose()
     text = re.sub(r"\n{3,}", "\n\n", main.get_text("\n", strip=True))
     if not text.strip():
-        raise ValueError("The page returned no extractable text. It may require sign-in or JavaScript.")
+        raise ValueError("网页没有返回可提取的正文，可能需要登录或由 JavaScript 动态加载。")
     return {
         "url": url,
         "title": title[:500],
@@ -155,10 +155,10 @@ class WebResearch:
     async def search(self, grant, arguments, operation_key):
         query = arguments["query"].strip()
         if not query:
-            raise ValueError("Enter a search query.")
+            raise ValueError("搜索词不能为空。")
         domains = [domain.lower().strip().removeprefix("*.") for domain in arguments.get("domains", [])]
         if any(not re.fullmatch(r"[a-z0-9.-]+", domain) for domain in domains):
-            raise ValueError("Use a bare domain such as federalreserve.gov for the search filter.")
+            raise ValueError("搜索域名筛选请填写纯域名，例如 federalreserve.gov。")
         search_query = query + (
             " (" + " OR ".join("site:" + domain for domain in domains) + ")" if domains else ""
         )
@@ -317,8 +317,8 @@ class WebResearch:
                 attempts.append({"engine": backend, "status": "unavailable", "error": detail})
         if not results:
             raise SearchUnavailable(
-                "No usable public results. Try a more specific query or use web.read with a known official URL."
-                + " Provider status: "
+                "公网搜索未返回可用结果，请换用更具体的检索词或直接使用 web.read 读取已知官方网址。"
+                + " 入口状态："
                 + "; ".join(f"{item['engine']}: {item.get('error', item['status'])}" for item in attempts),
                 attempts,
             )

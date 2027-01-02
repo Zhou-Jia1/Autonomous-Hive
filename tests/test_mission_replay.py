@@ -5,8 +5,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-from test_swarm_publication import ProtocolProvider, actual_turn, pg_store  # noqa: F401
-from test_swarm_publication import swarm_case as swarm_fixture
+from test_enterprise_swarm_publication import ProtocolProvider, actual_turn, decimal_case, decimal_pg_url  # noqa: F401
+from test_enterprise_swarm_publication import swarm_case as swarm_fixture
 
 from hive.auth import Auth
 from hive.mission_replay import mission_replay

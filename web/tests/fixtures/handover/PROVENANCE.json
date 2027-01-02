@@ -1,0 +1,16 @@
+{
+  "fixtures": [
+    {
+      "path": "sqlite-hybrid.json",
+      "sha256": "67188ab98ae0961055216efaf9d4ca60f6cb0dcc3ad3e12c933548aed5ea9ad9",
+      "origin": "output/handover-http-fixtures-v1/handover-sqlite-hybrid.json",
+      "scope": "Synthetic owner HTTP, actual four native tools and human approval, actual acceptance and Parent advancement; no paid model or external certification"
+    },
+    {
+      "path": "postgres-hybrid.json",
+      "sha256": "cb4632bb64fd94b83c5ad7be80fdae55625bbf3841deaf8f7393f55c9748cc5d",
+      "origin": "output/handover-http-fixtures-v1/handover-postgres-hybrid.json",
+      "scope": "Synthetic owner HTTP, actual four native tools and human approval, actual acceptance and Parent advancement; no paid model or external certification"
+    }
+  ]
+}

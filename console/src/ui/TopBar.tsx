@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { PlatformMenu } from './PlatformMenu';
 import { BRAND, OFFLINE, PROJECT, RELEASE } from '../config/brand';
 import type { MetricPoint } from '../state/reducer';
 import { useAccount } from '../state/account';
@@ -34,8 +35,7 @@ export function TopBar() {
           <a className="btn hide-sm" href={PROJECT} target="_blank" rel="noopener">GitHub ↗</a>
           <a className="btn hide-sm" href={RELEASE} target="_blank" rel="noopener">Run locally ↗</a>
         </> : <>
-          <a className="btn hide-sm" href="/legacy/" title="Open the Hive workspace">Workspace</a>
-          <a className="btn hide-sm" href="/work-screen/" title="Monitor progress and results">Work screen</a>
+          <PlatformMenu />
         </>}
         <button className="btn primary" onClick={() => open('command')} title="Give the colony an objective (K)">
           <Icon name="spark" size={16} />

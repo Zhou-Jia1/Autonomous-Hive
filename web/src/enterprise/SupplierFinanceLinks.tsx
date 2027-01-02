@@ -1,0 +1,5 @@
+import type { SupplierFinanceProfile } from './supplier-governance-types';
+export function supplierAccountMask(value:string){return typeof value==='string'&&!/^\d{6,}$/.test(value.replace(/[\s-]/g,''))?value:'遮罩尚不能核对，请查看实际账户来源';}
+export function SupplierFinanceLinks({profiles,onOpen}:{profiles:SupplierFinanceProfile[];onOpen:(id:string)=>void}){
+  return <section className="supplier-finance-links"><h3>N 独立账户与买方适用档案</h3><p>以下只读关联既有财务档案和账户遮罩。联系人变更、准入或退出均不改变账户；关键收款资料继续通过 N 独立人员核对。</p>{!profiles.length&&<p className="ent-muted">当前没有可完整读取的适用财务档案；可打开供应商主档继续正式办理。</p>}{profiles.map(profile=><article className="supplier-fact" key={profile.id}><h4>{profile.label}</h4><button type="button" className="ent-button" onClick={()=>onOpen(profile.source_id)}>查看实际买方适用财务档案</button>{profile.accounts.map(account=><article className="supplier-fact" key={account.id}><p>{account.current?'当前正式账户版本':'保留的历史账户版本'} · {supplierAccountMask(account.mask)} · {account.currency}</p><p className="ent-note">本地独立核对不等于银行真实性认证；银行核验未接入。</p><button className="ent-button" type="button" onClick={()=>onOpen(account.source_id)}>查看账户原件、独立审批与版本依据</button></article>)}</article>)}</section>;
+}

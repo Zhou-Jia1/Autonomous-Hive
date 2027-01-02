@@ -19,14 +19,13 @@ async def test_event_stream_closes_cleanly_when_stop_races_its_authentication(tm
 
     class Request:
         def __init__(self):
-            from starlette.datastructures import Headers
-            self.headers = Headers({"authorization": "Bearer " + token})
+            self.headers = {"authorization": "Bearer " + token}
             self.cookies = {}
 
         async def is_disconnected(self):
             return False
 
-    route = next(route for route in app.routes if getattr(route, "path", None) == "/api/events/stream")
+    route = next(route for route in app.routes if route.path == "/api/events/stream")
     response = await route.endpoint(Request(), user=user)
     with pytest.raises(StopAsyncIteration):
         await response.body_iterator.__anext__()

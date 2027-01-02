@@ -29,7 +29,7 @@ class MemberStatusUpdate(BaseModel):
     @classmethod
     def meaningful(cls, value):
         if not value.strip():
-            raise ValueError("Provide a reason for the account status change.")
+            raise ValueError("账号状态变更须说明原因。")
         return value.strip()
 
 
@@ -200,6 +200,8 @@ class Auth:
             ]
 
     def remove_member(self, principal, user_id):
+        from hive.enterprise.lifecycle import LifecycleService
+
         with self.store._transaction() as connection:
             membership_guard(self.store, connection, principal.tenant_id, exclusive=True)
             principal = self._current(connection, principal, admin=True)
@@ -214,10 +216,11 @@ class Auth:
                 self.store, connection, principal.tenant_id, user_id
             )["enabled"] and self._enabled_admins(connection, principal.tenant_id) <= 1):
                 raise AccessError("Cannot remove the last administrator")
+            LifecycleService(self.store).assert_removable(connection, principal, user_id)
             # Cascades revoke this member's sessions and any invitations they issued.
             connection.execute("DELETE FROM users WHERE id=?", (user_id,))
             self.store._event(
-                connection, principal, None, "member.removed", {"user_id": user_id}, scope="team"
+                connection, principal, None, "enterprise.member.removed", {"user_id": user_id}, scope="team"
             )
 
     def _enabled_admins(self, connection, tenant_id):
@@ -256,15 +259,15 @@ class Auth:
                 "SELECT * FROM users WHERE id=? AND tenant_id=?", (user_id, principal.tenant_id)
             ).fetchone()
             if target is None:
-                raise NotFoundError("Team member not found.")
+                raise NotFoundError("当前团队成员不存在。")
             if not body.enabled and user_id == principal.user_id:
-                raise AccessError("Administrators cannot disable their own accounts.")
+                raise AccessError("管理员不能停用自己的账号。")
             current = member_state(self.store, connection, principal.tenant_id, user_id)
             if current["status_version"] != body.version:
-                raise ConflictError("Member status version changed. Refresh the member list and retry.")
+                raise ConflictError("成员状态版本已变化，请刷新成员列表后重试。")
             if (not body.enabled and target["role"] == "admin" and current["enabled"]
                     and self._enabled_admins(connection, principal.tenant_id) <= 1):
-                raise AccessError("Cannot disable the last active administrator.")
+                raise AccessError("不能停用最后一个有效管理员。")
             identifier = member_state_id(principal.tenant_id, user_id)
             row = connection.execute(
                 "SELECT kind,id,tenant_id,owner_id,scope,task_id,data,version,created_at,updated_at "

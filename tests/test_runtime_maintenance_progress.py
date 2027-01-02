@@ -4,13 +4,16 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from test_postgres import pg_store  # noqa: F401
+from test_enterprise_decimal import decimal_case as decimal_fixture
+from test_enterprise_decimal import decimal_pg_url as pg_fixture
 
 from hive.auth import Auth, SecretVault
 from hive.models import Decision, TaskCreate
 from hive.runtime import Runtime
 
 DEPENDENCY_ERROR = "A dependent task requires intervention"
+decimal_case = decimal_fixture
+decimal_pg_url = pg_fixture
 
 
 class NoModel:
@@ -23,9 +26,8 @@ class NoModel:
 
 
 @pytest.fixture
-def maintenance_case(local_backend):
-    store = local_backend
-    owner, _ = Auth(store).register("owner@maintenance.test", "maintenance login fixture", "Owner")
+def maintenance_case(decimal_case):
+    store, owner, _ = decimal_case
     model = NoModel()
     runtime = Runtime(store, SecretVault(store.data_dir), store.data_dir, model)
     grant = store.create("grants", {"name": "Local maintenance fixture", "tools": ["files.read"],

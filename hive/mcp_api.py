@@ -21,7 +21,7 @@ def validate_server(configuration):
             parsed = urlsplit(configuration.url)
             _ = parsed.port
         except ValueError as error:
-            raise ValueError("Invalid MCP address.") from error
+            raise ValueError("MCP 地址格式不正确。") from error
         if (
             parsed.scheme not in {"http", "https"}
             or not parsed.hostname
@@ -30,7 +30,7 @@ def validate_server(configuration):
             or parsed.query
             or parsed.fragment
         ):
-            raise ValueError("Use an HTTP(S) address without credentials or query parameters. Put secrets in headers.")
+            raise ValueError("MCP 地址须为无账号密码及查询参数的 HTTP(S) 地址；密钥请放入请求头。")
 
 
 def install_mcp_routes(app, store, vault, runtime, principal):
@@ -106,13 +106,13 @@ def install_mcp_routes(app, store, vault, runtime, principal):
                 or not all(isinstance(value, str) for value in body["server_ids"])
             )
         ):
-            raise ValueError("Use a list of server IDs for server_ids or null to inherit the parent scope.")
+            raise ValueError("server_ids 须为服务 ID 列表，或 null 表示使用上级授权范围。")
         for server_id in body["server_ids"] or []:
             store.get("mcp_servers", server_id, user)
 
         def restrict(task):
             if task["status"] in {"completed", "cancelled", "failed"}:
-                raise ValueError("Cannot change access for a worker that has finished.")
+                raise ValueError("已结束工蜂的执行权限不能修改。")
             return {
                 "mcp_server_ids": body["server_ids"],
                 "lease_epoch": task.get("lease_epoch", 0) + 1,

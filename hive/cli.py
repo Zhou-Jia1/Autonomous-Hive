@@ -51,6 +51,10 @@ async def run_worker(data_dir, database_url, queues="general", drain_file=None):
             resources.callback(store.close)
         runtime = Runtime(store, SecretVault(data_dir), data_dir)
         resources.push_async_callback(runtime.stop)
+        if queues == "general":
+            from hive.platform_v1.delivery import EventDelivery
+            from hive.platform_v1.persistence import PlatformRepository
+            runtime.outbox = EventDelivery(PlatformRepository(store))
         loop = asyncio.get_running_loop()
         exiting = asyncio.Event()
         if os.name == "posix":
@@ -60,7 +64,7 @@ async def run_worker(data_dir, database_url, queues="general", drain_file=None):
         try:
             while not exiting.is_set() and not (drain_file and drain_file.exists()):
                 if getattr(store, "cluster", None) and store.cluster.fenced.is_set():
-                    raise RuntimeError("The worker lost its cluster lease. Check shared storage and database connectivity before restarting.")
+                    raise RuntimeError("工作节点的集群租约已失效，请检查共享目录和数据库连接后重新启动")
                 done, _ = await asyncio.wait([runtime.loop_task], timeout=0.25)
                 if done:
                     return runtime.loop_task.result()

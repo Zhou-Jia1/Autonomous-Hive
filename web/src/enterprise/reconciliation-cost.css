@@ -1,0 +1,109 @@
+.reconciliation-panel,
+.project-cost-panel {
+  min-width: 0;
+}
+.reconciliation-panel p,
+.reconciliation-panel code,
+.project-cost-panel p,
+.project-cost-panel code {
+  overflow-wrap: anywhere;
+}
+.recon-form,
+.cost-form {
+  margin: 16px 0;
+}
+.recon-form fieldset,
+.cost-form fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.recon-form label,
+.cost-form label,
+.recon-filters label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.recon-form input,
+.recon-form textarea,
+.recon-form select,
+.cost-form input,
+.cost-form textarea,
+.cost-form select,
+.recon-filters input,
+.recon-filters select {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.recon-form-grid,
+.recon-cases,
+.cost-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.recon-case,
+.cost-entry {
+  padding: 15px;
+  border: 1px solid #e2e9f2;
+  border-radius: 8px;
+  margin: 12px 0;
+  min-width: 0;
+}
+.recon-case h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.recon-case details,
+.project-cost-panel details {
+  margin-top: 14px;
+}
+.recon-case summary,
+.project-cost-panel summary,
+.reconciliation-panel > details > summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.recon-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-top: 18px;
+}
+.recon-filters label {
+  flex: 1;
+  min-width: 140px;
+}
+.cost-metrics > div {
+  padding: 14px;
+  background: #f3f7fc;
+  border-radius: 8px;
+  min-width: 0;
+}
+.cost-metrics span {
+  display: block;
+  color: #7c91af;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.cost-metrics strong {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .recon-form-grid,
+  .recon-cases,
+  .cost-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .recon-case .ent-card-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

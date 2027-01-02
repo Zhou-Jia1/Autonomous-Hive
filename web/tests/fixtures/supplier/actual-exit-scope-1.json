@@ -1,0 +1,656 @@
+{
+  "summary": {
+    "supplier": {
+      "object_key": "supplier",
+      "title": "supplier",
+      "values": {
+        "supplier_code": "79f0bb048ee84ef4a5e309a6a0926735",
+        "company_name": "测试真实审批供应商",
+        "qualification": "资料由本地人工核对，并非外部资格认证"
+      },
+      "schema_revision": 1,
+      "schema_snapshot": [
+        {
+          "key": "supplier_code",
+          "label": "供应商编码",
+          "type": "string",
+          "required": true,
+          "options": [],
+          "minimum": null,
+          "maximum": null,
+          "decimal_places": null,
+          "max_length": 20000,
+          "unique": true,
+          "reference_key": null
+        },
+        {
+          "key": "company_name",
+          "label": "供应商名称",
+          "type": "string",
+          "required": true,
+          "options": [],
+          "minimum": null,
+          "maximum": null,
+          "decimal_places": null,
+          "max_length": 20000,
+          "unique": false,
+          "reference_key": null
+        },
+        {
+          "key": "contact",
+          "label": "联系人",
+          "type": "string",
+          "required": false,
+          "options": [],
+          "minimum": null,
+          "maximum": null,
+          "decimal_places": null,
+          "max_length": 20000,
+          "unique": false,
+          "reference_key": null
+        },
+        {
+          "key": "qualification",
+          "label": "资质说明",
+          "type": "text",
+          "required": false,
+          "options": [],
+          "minimum": null,
+          "maximum": null,
+          "decimal_places": null,
+          "max_length": 20000,
+          "unique": false,
+          "reference_key": null
+        },
+        {
+          "key": "qualification_expiry",
+          "label": "资质到期日",
+          "type": "date",
+          "required": false,
+          "options": [],
+          "minimum": null,
+          "maximum": null,
+          "decimal_places": null,
+          "max_length": 20000,
+          "unique": false,
+          "reference_key": null
+        }
+      ],
+      "status": "approved",
+      "active_process_id": null,
+      "last_process_id": "3431b16401f3d778fbfce9bb77706f357d7f0b6a2a3edc38df012ed9ed737c50",
+      "domain_locks": {
+        "procurement_sourcing": true
+      },
+      "task_id": null,
+      "kind": "enterprise_records",
+      "id": "873e42166b37483ab329afd756f3a370",
+      "updated_at": "2026-11-10T16:46:01.588942+00:00",
+      "owner_id": "7d3d01cb0ee54065b61c66e10ef8cdab",
+      "scope": "team",
+      "created_at": "2026-11-10T16:46:00.208590+00:00",
+      "tenant_id": "7a972418db7d44d8b635c751f94aa32b",
+      "version": 4,
+      "access": {
+        "actions": {
+          "read": true,
+          "create": true,
+          "update": true,
+          "archive": true,
+          "submit": true,
+          "export": true,
+          "domain": true
+        },
+        "readable_fields": [
+          "company_name",
+          "contact",
+          "qualification",
+          "qualification_expiry",
+          "supplier_code"
+        ],
+        "writable_fields": [
+          "company_name",
+          "contact",
+          "qualification",
+          "qualification_expiry",
+          "supplier_code"
+        ],
+        "policy_version": 0
+      }
+    },
+    "boundary": {
+      "identity": "manual_rule_v1",
+      "official_registry": "not_connected",
+      "external_supplier_login": "not_connected",
+      "qualification_registry": "not_connected",
+      "bank_verification": "not_connected",
+      "account_authority": "procurement_finance_profiles"
+    },
+    "legacy_status": "identity_linked_not_automatically_admitted",
+    "as_of": "2026-11-11",
+    "registrations": [
+      {
+        "operation": "registration",
+        "supplier_id": "873e42166b37483ab329afd756f3a370",
+        "jurisdiction": "declared-local",
+        "identity_scheme": "manual_exact_v1",
+        "identity_value": "MANUAL-6c8fce8eec7d40e08c98f2c9d80a4e1d",
+        "legal_name": "测试真实审批供应商",
+        "aliases": [],
+        "submitted_date": "2026-11-11",
+        "submitter_kind": "internal_reentry",
+        "responsible_user_id": "7d3d01cb0ee54065b61c66e10ef8cdab",
+        "submitted_by": "7d3d01cb0ee54065b61c66e10ef8cdab",
+        "identity_verification": "manual_rule_v1",
+        "official_verification": "not_connected",
+        "status": "linked",
+        "source_id": "12c3591ecf546ae33ddd07855f851f582bcebac47564915cfa3d188ef831c6f4",
+        "record_ids": [
+          "12c3591ecf546ae33ddd07855f851f582bcebac47564915cfa3d188ef831c6f4",
+          "873e42166b37483ab329afd756f3a370"
+        ],
+        "fact_refs": [],
+        "actor_id": "7d3d01cb0ee54065b61c66e10ef8cdab",
+        "actual_approval_actor_ids": [
+          "7d3d01cb0ee54065b61c66e10ef8cdab"
+        ],
+        "recorded_at": "2026-11-10T16:46:20.416033+00:00",
+        "id": "b60f22381b35987d2c97335e991b4d21c44ee9c4935ec1e6cdfabbf3e574a52f",
+        "updated_at": "2026-11-10T16:46:20.416033+00:00",
+        "created_at": "2026-11-10T16:46:20.416033+00:00",
+        "version": 1
+      }
+    ],
+    "identity_candidates": [],
+    "identity_resolutions": [],
+    "entity_links": [
+      {
+        "supplier_id": "873e42166b37483ab329afd756f3a370",
+        "entity_id": "f2df133ccc47e58a1255c4bd24d8a425334f6f5cc5066e4e528f23665ed75cb0",
+        "registration_id": "b60f22381b35987d2c97335e991b4d21c44ee9c4935ec1e6cdfabbf3e574a52f",
+        "connection": "original_claim",
+        "source_id": "12c3591ecf546ae33ddd07855f851f582bcebac47564915cfa3d188ef831c6f4",
+        "record_ids": [
+          "12c3591ecf546ae33ddd07855f851f582bcebac47564915cfa3d188ef831c6f4",
+          "873e42166b37483ab329afd756f3a370"
+        ],
+        "fact_refs": [
+          {
+            "kind": "enterprise_supplier_legal_entities",
+            "id": "f2df133ccc47e58a1255c4bd24d8a425334f6f5cc5066e4e528f23665ed75cb0"
+          }
+        ],
+        "actor_id": "7d3d01cb0ee54065b61c66e10ef8cdab",
+        "actual_approval_actor_ids": [
+          "7d3d01cb0ee54065b61c66e10ef8cdab"
+        ],
+        "recorded_at": "2026-11-10T16:46:20.436295+00:00",
+        "id": "d1a106017880f74816131a92a597f7f410d4da0b2391bf988158154a02ea613c",
+        "updated_at": "2026-11-10T16:46:20.436295+00:00",
+        "created_at": "2026-11-10T16:46:20.436295+00:00",
+        "version": 1
+      }
+    ],
+    "qualifications": [],
+    "qualification_withdrawals": [],
+    "admissions": [],
+    "capabilities": [],
+    "contacts": [],
+    "performances": [],
+    "performance_reviews": [],
+    "risks": [],
+    "exits": [
+      {
+        "operation": "exit",
+        "supplier_id": "873e42166b37483ab329afd756f3a370",
+        "policy_ids": [
+          "91d44a36349eec0c51eb85b7b8213b483f8524cd739cfc62ce470cb91c920d6d"
+        ],
+        "exit_date": "2026-11-11",
+        "handling_owner_id": "7d3d01cb0ee54065b61c66e10ef8cdab",
+        "handling_due": "2027-11-11",
+        "reviewer_user_ids": [
+          "7d3d01cb0ee54065b61c66e10ef8cdab"
+        ],
+        "obligations_strategy": "retain_actual_obligations",
+        "scope_keys": [
+          "b45242ee6ea3b321df776f9efa64202e2f576cca3ac9c72ab206cb304c0135a1"
+        ],
+        "display": {
+          "supplier_name": "测试真实审批供应商",
+          "obligations": {
+            "authority_complete": true,
+            "scope_keys": [
+              "b45242ee6ea3b321df776f9efa64202e2f576cca3ac9c72ab206cb304c0135a1"
+            ],
+            "items": [],
+            "local_financial_balances": [
+              {
+                "payable_id": "af40e3c92c7df19b216af767c571141b3d2626075662b848b368ab93eb805a4c",
+                "currency": "CNY",
+                "debt_amount": "82.5",
+                "settled_amount": "82.5",
+                "reserved_amount": "0",
+                "open_amount": "0",
+                "credit_amount": "0"
+              }
+            ],
+            "locally_closed": true,
+            "bank_status": "not_connected",
+            "external_accounting_status": "not_connected",
+            "statement": "未结清单按实际本地事实计算，不证明外部银行或会计结清。",
+            "digest": "f6c894d3ea073365b5e792b7cefcdad8dc65c69ceb5f256444c9125eef02b25f"
+          },
+          "history_preserved": true
+        },
+        "actual_reviewers": [
+          "7d3d01cb0ee54065b61c66e10ef8cdab"
+        ],
+        "status": "exited_closed_local",
+        "obligations_at_exit": {
+          "authority_complete": true,
+          "scope_keys": [
+            "b45242ee6ea3b321df776f9efa64202e2f576cca3ac9c72ab206cb304c0135a1"
+          ],
+          "items": [],
+          "local_financial_balances": [
+            {
+              "payable_id": "af40e3c92c7df19b216af767c571141b3d2626075662b848b368ab93eb805a4c",
+              "currency": "CNY",
+              "debt_amount": "82.5",
+              "settled_amount": "82.5",
+              "reserved_amount": "0",
+              "open_amount": "0",
+              "credit_amount": "0"
+            }
+          ],
+          "locally_closed": true,
+          "bank_status": "not_connected",
+          "external_accounting_status": "not_connected",
+          "statement": "未结清单按实际本地事实计算，不证明外部银行或会计结清。",
+          "digest": "f6c894d3ea073365b5e792b7cefcdad8dc65c69ceb5f256444c9125eef02b25f"
+        },
+        "source_id": "fed6d08b9304187db2c860084cabb37726648e1ef569fce80d6275a4c252a60f",
+        "record_ids": [
+          "3126aec7cfe3951e6a7f581566525e933011e8fc2fefc747a3cd8317fe1cc0bb",
+          "3370775f299f4d3ca2629b29cbcc2314",
+          "873e42166b37483ab329afd756f3a370",
+          "b76981ed0f011ff6663d9f7f8753e0aaf6c53997034e097a56f6f503fd878caa",
+          "ea13b540d04112eada520bbb9de66525c56350239104b0f5a65662c563a03064",
+          "fed6d08b9304187db2c860084cabb37726648e1ef569fce80d6275a4c252a60f"
+        ],
+        "fact_refs": [
+          {
+            "kind": "enterprise_payable_payment_events",
+            "id": "78f6f0986716180aeafb8be8c1932e0346ff8a4b83631f77e83f8932aba6ff95"
+          },
+          {
+            "kind": "enterprise_payable_recognitions",
+            "id": "af40e3c92c7df19b216af767c571141b3d2626075662b848b368ab93eb805a4c"
+          },
+          {
+            "kind": "enterprise_procurement_lot_order_issues",
+            "id": "2626ad996ce344e8a26942fcd584a2cc40c377b7423df55fb63a55c11973afb6"
+          },
+          {
+            "kind": "enterprise_procurement_receipt_bindings",
+            "id": "56ca4a347f0d379fa9236c3c52790a9ba5abb2f17ba49f5d07df0959ba0cffc3"
+          },
+          {
+            "kind": "enterprise_receipt_postings",
+            "id": "42f193b6fc626522f235fde347eedfa93da53f8aecc95a777683e195094ca9e4"
+          },
+          {
+            "kind": "enterprise_supplier_governance_policies",
+            "id": "91d44a36349eec0c51eb85b7b8213b483f8524cd739cfc62ce470cb91c920d6d"
+          },
+          {
+            "kind": "enterprise_supplier_origin_scopes",
+            "id": "e9f56bac845b0a385c287733571c2eff9441d8dede8bac7e9baadebc95d49861"
+          }
+        ],
+        "actor_id": "7d3d01cb0ee54065b61c66e10ef8cdab",
+        "actual_approval_actor_ids": [
+          "7d3d01cb0ee54065b61c66e10ef8cdab"
+        ],
+        "recorded_at": "2026-11-10T16:47:05.252912+00:00",
+        "id": "11b8469356f9138697f512be8ce955c303712d54488ebf92bfd11651139b0b38",
+        "updated_at": "2026-11-10T16:47:05.252912+00:00",
+        "created_at": "2026-11-10T16:47:05.252912+00:00",
+        "version": 1,
+        "closures": [
+          {
+            "operation": "exit_close",
+            "exit_id": "11b8469356f9138697f512be8ce955c303712d54488ebf92bfd11651139b0b38",
+            "reviewer_user_ids": [
+              "7d3d01cb0ee54065b61c66e10ef8cdab"
+            ],
+            "closure_basis": "逐项核实本范围实际订单与N结算；其他范围债务保持原归属",
+            "supplier_id": "873e42166b37483ab329afd756f3a370",
+            "scope_keys": [
+              "b45242ee6ea3b321df776f9efa64202e2f576cca3ac9c72ab206cb304c0135a1"
+            ],
+            "display": {
+              "supplier_name": "测试真实审批供应商",
+              "obligations": {
+                "authority_complete": true,
+                "scope_keys": [
+                  "b45242ee6ea3b321df776f9efa64202e2f576cca3ac9c72ab206cb304c0135a1"
+                ],
+                "items": [],
+                "local_financial_balances": [
+                  {
+                    "payable_id": "af40e3c92c7df19b216af767c571141b3d2626075662b848b368ab93eb805a4c",
+                    "currency": "CNY",
+                    "debt_amount": "82.5",
+                    "settled_amount": "82.5",
+                    "reserved_amount": "0",
+                    "open_amount": "0",
+                    "credit_amount": "0"
+                  }
+                ],
+                "locally_closed": true,
+                "bank_status": "not_connected",
+                "external_accounting_status": "not_connected",
+                "statement": "未结清单按实际本地事实计算，不证明外部银行或会计结清。",
+                "digest": "f6c894d3ea073365b5e792b7cefcdad8dc65c69ceb5f256444c9125eef02b25f"
+              },
+              "history_preserved": true
+            },
+            "actual_reviewers": [
+              "7d3d01cb0ee54065b61c66e10ef8cdab"
+            ],
+            "status": "exited_closed_local",
+            "closure_snapshot": {
+              "authority_complete": true,
+              "scope_keys": [
+                "b45242ee6ea3b321df776f9efa64202e2f576cca3ac9c72ab206cb304c0135a1"
+              ],
+              "items": [],
+              "local_financial_balances": [
+                {
+                  "payable_id": "af40e3c92c7df19b216af767c571141b3d2626075662b848b368ab93eb805a4c",
+                  "currency": "CNY",
+                  "debt_amount": "82.5",
+                  "settled_amount": "82.5",
+                  "reserved_amount": "0",
+                  "open_amount": "0",
+                  "credit_amount": "0"
+                }
+              ],
+              "locally_closed": true,
+              "bank_status": "not_connected",
+              "external_accounting_status": "not_connected",
+              "statement": "未结清单按实际本地事实计算，不证明外部银行或会计结清。",
+              "digest": "f6c894d3ea073365b5e792b7cefcdad8dc65c69ceb5f256444c9125eef02b25f"
+            },
+            "source_id": "d46ef498e5143c36c1f39f0ebbcfdb21de1e3ca852360fbb9bd65690600d48bd",
+            "record_ids": [
+              "3126aec7cfe3951e6a7f581566525e933011e8fc2fefc747a3cd8317fe1cc0bb",
+              "3370775f299f4d3ca2629b29cbcc2314",
+              "873e42166b37483ab329afd756f3a370",
+              "b76981ed0f011ff6663d9f7f8753e0aaf6c53997034e097a56f6f503fd878caa",
+              "d46ef498e5143c36c1f39f0ebbcfdb21de1e3ca852360fbb9bd65690600d48bd",
+              "ea13b540d04112eada520bbb9de66525c56350239104b0f5a65662c563a03064"
+            ],
+            "fact_refs": [
+              {
+                "kind": "enterprise_payable_payment_events",
+                "id": "78f6f0986716180aeafb8be8c1932e0346ff8a4b83631f77e83f8932aba6ff95"
+              },
+              {
+                "kind": "enterprise_payable_recognitions",
+                "id": "af40e3c92c7df19b216af767c571141b3d2626075662b848b368ab93eb805a4c"
+              },
+              {
+                "kind": "enterprise_procurement_lot_order_issues",
+                "id": "2626ad996ce344e8a26942fcd584a2cc40c377b7423df55fb63a55c11973afb6"
+              },
+              {
+                "kind": "enterprise_procurement_receipt_bindings",
+                "id": "56ca4a347f0d379fa9236c3c52790a9ba5abb2f17ba49f5d07df0959ba0cffc3"
+              },
+              {
+                "kind": "enterprise_receipt_postings",
+                "id": "42f193b6fc626522f235fde347eedfa93da53f8aecc95a777683e195094ca9e4"
+              },
+              {
+                "kind": "enterprise_supplier_exit_decisions",
+                "id": "11b8469356f9138697f512be8ce955c303712d54488ebf92bfd11651139b0b38"
+              },
+              {
+                "kind": "enterprise_supplier_governance_policies",
+                "id": "91d44a36349eec0c51eb85b7b8213b483f8524cd739cfc62ce470cb91c920d6d"
+              },
+              {
+                "kind": "enterprise_supplier_origin_scopes",
+                "id": "e9f56bac845b0a385c287733571c2eff9441d8dede8bac7e9baadebc95d49861"
+              }
+            ],
+            "actor_id": "7d3d01cb0ee54065b61c66e10ef8cdab",
+            "actual_approval_actor_ids": [
+              "7d3d01cb0ee54065b61c66e10ef8cdab"
+            ],
+            "recorded_at": "2026-11-10T16:47:38.318763+00:00",
+            "id": "7e29e9aa9feba740ec12120611dd17f546899bc759a5fdfcd1fce860f79dbf7b",
+            "updated_at": "2026-11-10T16:47:38.318763+00:00",
+            "created_at": "2026-11-10T16:47:38.318763+00:00",
+            "version": 1
+          }
+        ],
+        "current_obligations": {
+          "authority_complete": true,
+          "scope_keys": [
+            "b45242ee6ea3b321df776f9efa64202e2f576cca3ac9c72ab206cb304c0135a1"
+          ],
+          "items": [],
+          "local_financial_balances": [
+            {
+              "payable_id": "af40e3c92c7df19b216af767c571141b3d2626075662b848b368ab93eb805a4c",
+              "currency": "CNY",
+              "debt_amount": "82.5",
+              "settled_amount": "82.5",
+              "reserved_amount": "0",
+              "open_amount": "0",
+              "credit_amount": "0"
+            }
+          ],
+          "locally_closed": true,
+          "bank_status": "not_connected",
+          "external_accounting_status": "not_connected",
+          "statement": "未结清单按实际本地事实计算，不证明外部银行或会计结清。",
+          "digest": "f6c894d3ea073365b5e792b7cefcdad8dc65c69ceb5f256444c9125eef02b25f"
+        }
+      }
+    ],
+    "exit_closures": [
+      {
+        "operation": "exit_close",
+        "exit_id": "11b8469356f9138697f512be8ce955c303712d54488ebf92bfd11651139b0b38",
+        "reviewer_user_ids": [
+          "7d3d01cb0ee54065b61c66e10ef8cdab"
+        ],
+        "closure_basis": "逐项核实本范围实际订单与N结算；其他范围债务保持原归属",
+        "supplier_id": "873e42166b37483ab329afd756f3a370",
+        "scope_keys": [
+          "b45242ee6ea3b321df776f9efa64202e2f576cca3ac9c72ab206cb304c0135a1"
+        ],
+        "display": {
+          "supplier_name": "测试真实审批供应商",
+          "obligations": {
+            "authority_complete": true,
+            "scope_keys": [
+              "b45242ee6ea3b321df776f9efa64202e2f576cca3ac9c72ab206cb304c0135a1"
+            ],
+            "items": [],
+            "local_financial_balances": [
+              {
+                "payable_id": "af40e3c92c7df19b216af767c571141b3d2626075662b848b368ab93eb805a4c",
+                "currency": "CNY",
+                "debt_amount": "82.5",
+                "settled_amount": "82.5",
+                "reserved_amount": "0",
+                "open_amount": "0",
+                "credit_amount": "0"
+              }
+            ],
+            "locally_closed": true,
+            "bank_status": "not_connected",
+            "external_accounting_status": "not_connected",
+            "statement": "未结清单按实际本地事实计算，不证明外部银行或会计结清。",
+            "digest": "f6c894d3ea073365b5e792b7cefcdad8dc65c69ceb5f256444c9125eef02b25f"
+          },
+          "history_preserved": true
+        },
+        "actual_reviewers": [
+          "7d3d01cb0ee54065b61c66e10ef8cdab"
+        ],
+        "status": "exited_closed_local",
+        "closure_snapshot": {
+          "authority_complete": true,
+          "scope_keys": [
+            "b45242ee6ea3b321df776f9efa64202e2f576cca3ac9c72ab206cb304c0135a1"
+          ],
+          "items": [],
+          "local_financial_balances": [
+            {
+              "payable_id": "af40e3c92c7df19b216af767c571141b3d2626075662b848b368ab93eb805a4c",
+              "currency": "CNY",
+              "debt_amount": "82.5",
+              "settled_amount": "82.5",
+              "reserved_amount": "0",
+              "open_amount": "0",
+              "credit_amount": "0"
+            }
+          ],
+          "locally_closed": true,
+          "bank_status": "not_connected",
+          "external_accounting_status": "not_connected",
+          "statement": "未结清单按实际本地事实计算，不证明外部银行或会计结清。",
+          "digest": "f6c894d3ea073365b5e792b7cefcdad8dc65c69ceb5f256444c9125eef02b25f"
+        },
+        "source_id": "d46ef498e5143c36c1f39f0ebbcfdb21de1e3ca852360fbb9bd65690600d48bd",
+        "record_ids": [
+          "3126aec7cfe3951e6a7f581566525e933011e8fc2fefc747a3cd8317fe1cc0bb",
+          "3370775f299f4d3ca2629b29cbcc2314",
+          "873e42166b37483ab329afd756f3a370",
+          "b76981ed0f011ff6663d9f7f8753e0aaf6c53997034e097a56f6f503fd878caa",
+          "d46ef498e5143c36c1f39f0ebbcfdb21de1e3ca852360fbb9bd65690600d48bd",
+          "ea13b540d04112eada520bbb9de66525c56350239104b0f5a65662c563a03064"
+        ],
+        "fact_refs": [
+          {
+            "kind": "enterprise_payable_payment_events",
+            "id": "78f6f0986716180aeafb8be8c1932e0346ff8a4b83631f77e83f8932aba6ff95"
+          },
+          {
+            "kind": "enterprise_payable_recognitions",
+            "id": "af40e3c92c7df19b216af767c571141b3d2626075662b848b368ab93eb805a4c"
+          },
+          {
+            "kind": "enterprise_procurement_lot_order_issues",
+            "id": "2626ad996ce344e8a26942fcd584a2cc40c377b7423df55fb63a55c11973afb6"
+          },
+          {
+            "kind": "enterprise_procurement_receipt_bindings",
+            "id": "56ca4a347f0d379fa9236c3c52790a9ba5abb2f17ba49f5d07df0959ba0cffc3"
+          },
+          {
+            "kind": "enterprise_receipt_postings",
+            "id": "42f193b6fc626522f235fde347eedfa93da53f8aecc95a777683e195094ca9e4"
+          },
+          {
+            "kind": "enterprise_supplier_exit_decisions",
+            "id": "11b8469356f9138697f512be8ce955c303712d54488ebf92bfd11651139b0b38"
+          },
+          {
+            "kind": "enterprise_supplier_governance_policies",
+            "id": "91d44a36349eec0c51eb85b7b8213b483f8524cd739cfc62ce470cb91c920d6d"
+          },
+          {
+            "kind": "enterprise_supplier_origin_scopes",
+            "id": "e9f56bac845b0a385c287733571c2eff9441d8dede8bac7e9baadebc95d49861"
+          }
+        ],
+        "actor_id": "7d3d01cb0ee54065b61c66e10ef8cdab",
+        "actual_approval_actor_ids": [
+          "7d3d01cb0ee54065b61c66e10ef8cdab"
+        ],
+        "recorded_at": "2026-11-10T16:47:38.318763+00:00",
+        "id": "7e29e9aa9feba740ec12120611dd17f546899bc759a5fdfcd1fce860f79dbf7b",
+        "updated_at": "2026-11-10T16:47:38.318763+00:00",
+        "created_at": "2026-11-10T16:47:38.318763+00:00",
+        "version": 1
+      }
+    ],
+    "cases": [],
+    "visibility_basis": "currently_authorized_sources",
+    "obligations": {
+      "authority_complete": true,
+      "scope_keys": null,
+      "items": [
+        {
+          "type": "open_payable",
+          "payable_id": "03b3ada95995d16625f435d3641f1ce537e882c7a9982f28fc0b73da88e5713e",
+          "amount": "82.5",
+          "currency": "CNY",
+          "label": "本地实际未结财务事项"
+        }
+      ],
+      "local_financial_balances": [
+        {
+          "payable_id": "af40e3c92c7df19b216af767c571141b3d2626075662b848b368ab93eb805a4c",
+          "currency": "CNY",
+          "debt_amount": "82.5",
+          "settled_amount": "82.5",
+          "reserved_amount": "0",
+          "open_amount": "0",
+          "credit_amount": "0"
+        },
+        {
+          "payable_id": "03b3ada95995d16625f435d3641f1ce537e882c7a9982f28fc0b73da88e5713e",
+          "currency": "CNY",
+          "debt_amount": "82.5",
+          "settled_amount": "0",
+          "reserved_amount": "0",
+          "open_amount": "82.5",
+          "credit_amount": "0"
+        }
+      ],
+      "locally_closed": false,
+      "bank_status": "not_connected",
+      "external_accounting_status": "not_connected",
+      "statement": "未结清单按实际本地事实计算，不证明外部银行或会计结清。",
+      "digest": "5fb9d6586436f08665fea46de06263c9a352db14e691f3820c3c1f2a77e1c043"
+    },
+    "finance_profiles": [
+      {
+        "id": "969af122f8d20c3d467f5f49f88826cea9e86d2eb167340761b2f38c83273d05",
+        "supplier_id": "873e42166b37483ab329afd756f3a370",
+        "buyer_id": "8284273aea0b3c6707acc0eff49cb5a36c8721500ba16401fe65d0ff78ebc696",
+        "source_id": "461aeb4999cb1f223245a833ab1a5e75145567bdee0ae8c3e98f6706c05549c1",
+        "label": "实际供应商资料",
+        "accounts": [
+          {
+            "id": "10d78a26ec6af925c3d4080b83dbcc14af5604d3c1690e23d63d6f3c77827fd7",
+            "source_id": "d1ddeb515c5b3f884077530ae594e740d818c619b20c51fd365150872d3192ed",
+            "mask": "•••• 5140",
+            "currency": "CNY",
+            "current": true,
+            "external_verified": false
+          }
+        ],
+        "account_authority": "procurement_finance_profiles",
+        "bank_verification": "not_connected"
+      }
+    ]
+  },
+  "pure_read_before": {
+    "documents": "9cb0f44adae4b7dd6758928dbd5d04fd0c3df82a63708e7a2f7c998289333821",
+    "events": "11aac7e4c97086927d362ec73992f952abd0228fcbd97d4ca56b1661bc7f122c"
+  },
+  "pure_read_after": {
+    "documents": "9cb0f44adae4b7dd6758928dbd5d04fd0c3df82a63708e7a2f7c998289333821",
+    "events": "11aac7e4c97086927d362ec73992f952abd0228fcbd97d4ca56b1661bc7f122c"
+  }
+}

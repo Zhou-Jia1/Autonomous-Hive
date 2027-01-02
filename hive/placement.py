@@ -35,40 +35,40 @@ def eligible(task):
 def check_target(task, worker_id, now):
     if (task.get("handoff_to") and task["handoff_to"] != worker_id
             and task.get("handoff_until", 0) > now):
-        raise ConflictError("A node has been selected for the next handoff")
+        raise ConflictError("任务已指定下一次接管节点")
 
 
 def request_handoff(store, principal, task_id, target, expected_version):
     if type(expected_version) is not int or expected_version < 1:
-        raise ValueError("Provide the current task version")
+        raise ValueError("请提供当前任务版本")
     if not isinstance(target, str) or not target:
-        raise ValueError("Select a valid worker node")
-    from hive.access import authority_mutation_guard
+        raise ValueError("请选择有效工作节点")
+    from hive.enterprise.tool_read_access import authority_mutation_guard
 
     with store._transaction() as c:
         actor = store._admit(c, principal)
         authority_mutation_guard(store, c, actor)
         current = store._get(c, "tasks", task_id, actor, write=True)
         if current["owner_id"] != actor.user_id or not eligible(current):
-            raise AccessError("You can only transfer Hive tasks you are allowed to run")
+            raise AccessError("仅可转移本人有权执行的普通任务")
         if current["version"] != expected_version or current["status"] not in {"running", "queued"}:
-            raise ConflictError("The task changed. Refresh and retry")
+            raise ConflictError("任务已变化，请刷新后重试")
         now = time.time()
         row = c.execute("SELECT metrics FROM runtime_nodes WHERE id=? AND expires_at>?", (target, now)).fetchone()
         if row is None:
-            raise ConflictError("Target node offline")
+            raise ConflictError("目标节点已离线")
         node = json.loads(row["metrics"])
         if getattr(store, "cluster", None):
             live = c.execute("""SELECT 1 FROM hive_members WHERE node_id=? AND generation=?
                                AND expires_at>EXTRACT(EPOCH FROM clock_timestamp()) FOR SHARE""",
                              (node.get("node_id"), node.get("node_generation"))).fetchone()
             if not live:
-                raise ConflictError("The target node's cluster lease expired")
+                raise ConflictError("接管节点的集群租约已失效")
         if (node.get("placement_protocol") != 1 or node.get("worker_id") != target
                 or node.get("draining") is not False or node.get("pool") not in {"general", "tasks"}):
-            raise ConflictError("Target node not accepting tasks")
+            raise ConflictError("目标节点当前不接收任务")
         if current.get("lease_owner") == target and current.get("lease_until", 0) > now:
-            raise ConflictError("This node already holds the task")
+            raise ConflictError("该节点已持有当前任务")
         # Never revoke a live lease. The existing turn may have an external effect
         # in flight. Heartbeats keep this preference alive until its checkpoint.
         saved = store._update(c, current, actor, {

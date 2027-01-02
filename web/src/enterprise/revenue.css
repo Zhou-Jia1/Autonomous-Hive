@@ -1,0 +1,221 @@
+.revenue-panel {
+  min-width: 0;
+}
+.revenue-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.revenue-panel h3 {
+  font-size: 14px;
+  margin: 18px 0 12px;
+}
+.revenue-panel p,
+.revenue-panel code,
+.revenue-panel strong {
+  overflow-wrap: anywhere;
+}
+.revenue-panel .ent-panel-title {
+  gap: 12px;
+}
+.revenue-panel .ent-panel-title > div {
+  min-width: 0;
+}
+.revenue-panel form {
+  margin: 24px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e3e9f1;
+}
+.revenue-panel fieldset {
+  min-width: 0;
+}
+.revenue-panel label {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+.revenue-panel input,
+.revenue-panel select,
+.revenue-panel textarea {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+.revenue-panel fieldset:disabled {
+  opacity: 0.67;
+}
+.revenue-form-grid,
+.revenue-ledgers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.revenue-picker {
+  min-width: 0;
+}
+.revenue-picker select {
+  text-overflow: ellipsis;
+}
+.revenue-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 16px;
+}
+.revenue-pagination span {
+  flex: 1;
+  font-size: 11px;
+  color: #8495ac;
+}
+.revenue-pagination .ent-button {
+  padding: 6px 9px;
+}
+.revenue-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.revenue-metrics > div {
+  padding: 14px;
+  background: #f3f7fc;
+  border: 1px solid #e2eaf4;
+  border-radius: 8px;
+  min-width: 0;
+}
+.revenue-metrics span {
+  color: #7c91af;
+  font-size: 11px;
+  display: block;
+  margin-bottom: 9px;
+}
+.revenue-metrics strong {
+  font-size: 20px;
+  color: #456890;
+  font-variant-numeric: tabular-nums;
+}
+.revenue-ledger {
+  min-width: 0;
+}
+.revenue-ledger h3 span {
+  font-size: 11px;
+  color: #8e9db3;
+  margin-left: 6px;
+}
+.revenue-ledger > ul,
+.revenue-materials {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.revenue-ledger > ul > li {
+  border: 1px solid #e2e9f2;
+  border-radius: 8px;
+  padding: 13px;
+  margin-bottom: 10px;
+}
+.revenue-ledger code,
+.revenue-materials code,
+.revenue-panel .ent-warning > code {
+  display: block;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.revenue-entry-heading {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.revenue-entry-heading > span {
+  font-variant-numeric: tabular-nums;
+}
+.revenue-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.revenue-evidence {
+  font-size: 12px;
+  color: #7388a6;
+  white-space: pre-wrap;
+}
+.revenue-panel .ent-warning > .ent-button,
+.revenue-reverse .ent-button {
+  margin: 10px 7px 0 0;
+}
+.revenue-success {
+  background: #edf8f2;
+  color: #438468;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.revenue-history {
+  margin: 16px 0;
+  font-size: 12px;
+}
+.revenue-history summary {
+  cursor: pointer;
+}
+.revenue-materials > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 15px 0;
+  border-bottom: 1px solid #e6ecf4;
+}
+.revenue-materials > li > div {
+  flex: 1;
+  min-width: 0;
+}
+.revenue-materials strong {
+  font-size: 13px;
+}
+.revenue-materials p {
+  font-size: 11px;
+  color: #8192aa;
+}
+.revenue-upload {
+  margin-top: 20px;
+}
+.revenue-panel .ent-error {
+  margin: 12px 0;
+}
+@media (max-width: 620px) {
+  .revenue-form-grid,
+  .revenue-ledgers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .revenue-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .revenue-metrics strong {
+    font-size: 17px;
+  }
+  .revenue-metrics > div {
+    padding: 11px;
+  }
+  .revenue-panel .ent-panel-title {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .revenue-panel .ent-button {
+    white-space: normal;
+  }
+  .revenue-materials > li {
+    flex-wrap: wrap;
+  }
+  .revenue-materials > li > div {
+    flex-basis: 100%;
+  }
+}

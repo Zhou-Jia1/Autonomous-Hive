@@ -23,9 +23,9 @@ class CapabilityPackage(Contract):
 
 
 def check_name(store, principal, name, builtins, excluding=None, task=None):
-    if name.startswith(("mcp.", "security.", "enterprise.", "assistant.")) or any(item["name"] == name for item in builtins):
+    if name.startswith("mcp.") or any(item["name"] == name for item in builtins):
         raise ValueError("Capability name is reserved")
-    from hive.access import capability_visible
+    from hive.enterprise.tool_capabilities import capability_visible
 
     existing = [item for item in store.query("capabilities", principal, filters={"name": name}, limit=5000)
                 if capability_visible(store, principal, task, item)]
@@ -34,6 +34,9 @@ def check_name(store, principal, name, builtins, excluding=None, task=None):
 
 
 def register_candidate(store, principal, body, builtins, task=None):
+    from hive.enterprise.tool_capabilities import protected_capability_task
+
+    protected = protected_capability_task(store, principal, task)
     check_name(store, principal, body.name, builtins, task=task)
     if body.configuration.get("credential_id"):
         store.get("credentials", body.configuration["credential_id"], principal)
@@ -46,8 +49,11 @@ def register_candidate(store, principal, body, builtins, task=None):
             "evaluations": [],
         },
         principal,
-        f"capability-name:{body.name}",
-        scope=body.scope,
+        f"capability-name:{protected['_bridge_root_id'] + ':' if protected else ''}{body.name}",
+        scope="private" if protected else body.scope,
+        task_id=protected["id"] if protected else None,
+        guard={"task_id": protected["id"], "lease_epoch": protected.get("lease_epoch", 0),
+               "status": protected["status"]} if protected else None,
     )
     if not created:
         raise ConflictError("This capability name has already been registered")

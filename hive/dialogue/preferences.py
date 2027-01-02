@@ -4,7 +4,7 @@ import re
 import unicodedata
 from collections import Counter
 
-from hive.access import lock_key, stable_id
+from hive.transaction_primitives import lock_key, stable_id
 from hive.store import AccessError, ConflictError
 
 PREFERENCES = "chat_preferences"

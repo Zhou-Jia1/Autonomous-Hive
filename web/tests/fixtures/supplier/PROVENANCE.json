@@ -1,0 +1,31 @@
+{
+  "description": "Four unmodified actual synthetic SQLite/PostgreSQL supplier service responses, consumer fixtures only; runtime does not import these samples. Existing semantic assertions retained, original evidence never rewritten.",
+  "files": [
+    {
+      "path": "web/tests/fixtures/supplier/DTO-sqlite.json",
+      "origin": "Synthetic integration test / DTO-sqlite.json",
+      "sha256": "86358d3fd6195c9333006d6db7e064961429e0a0825ed2ff31a1719dbc7c7406"
+    },
+    {
+      "path": "web/tests/fixtures/supplier/DTO-postgres.json",
+      "origin": "Synthetic integration test / DTO-postgres.json",
+      "sha256": "0663a15f97448b7cdb9f8c662e3d654c7fdcf6becbbb666ff8e76d3851bf7d85"
+    },
+    {
+      "path": "web/tests/fixtures/supplier/actual-exit-scope-0.json",
+      "origin": "Synthetic integration test / actual-scope-A-closed-B-debt-summary.json",
+      "sha256": "96ca9b547bddf8b9cfe198d1c782483e1fc0eadc7a86b7534b5df1096221a6fd",
+      "previous_test_pin": "96ca9b547bddf8b9cfe198d1c782483e1fc0eadc7a86b7534b5df1096221a6fd",
+      "byte_equal_to_previous_pin": true,
+      "note": "Actual retained synthetic backend sample; changed pin if necessary, no claim of byte-equivalence to old stage."
+    },
+    {
+      "path": "web/tests/fixtures/supplier/actual-exit-scope-1.json",
+      "origin": "Synthetic integration test / actual-scope-A-closed-B-debt-summary.json",
+      "sha256": "fdb65dfb52cf773aeb76dcd79c7da3d741a54ca97d1b4180937fdeb8708418db",
+      "previous_test_pin": "fdb65dfb52cf773aeb76dcd79c7da3d741a54ca97d1b4180937fdeb8708418db",
+      "byte_equal_to_previous_pin": true,
+      "note": "Actual retained synthetic backend sample; changed pin if necessary, no claim of byte-equivalence to old stage."
+    }
+  ]
+}

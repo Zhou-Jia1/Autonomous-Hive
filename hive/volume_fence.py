@@ -36,18 +36,18 @@ class VolumeFence:
 
     def _verify(self, row):
         if not row:
-            raise StorageDiverged("Shared storage checkpoint missing. Automatic reconstruction is disabled")
+            raise StorageDiverged("共享存储检查点缺失，禁止自动重建")
         try:
             for folder in self.directories:
                 path = folder / str(row["epoch"] % 2)
                 if path.is_symlink() or not path.is_file():
-                    raise StorageDiverged("Shared storage checkpoint unavailable")
+                    raise StorageDiverged("共享存储检查点不可用")
                 with path.open("rb") as handle:
                     proof = handle.read(33)
                 if len(proof) != 32 or sha256(proof).hexdigest() != row["digest"]:
-                    raise StorageDiverged("Shared storage checkpoint differs from the database")
+                    raise StorageDiverged("共享存储检查点与数据库不一致")
         except OSError:
-            raise StorageDiverged("Could not read the shared storage checkpoint") from None
+            raise StorageDiverged("共享存储检查点读取失败") from None
         return row["epoch"]
 
     def current(self, c):
@@ -83,7 +83,7 @@ class VolumeFence:
                     directory.mkdir(exist_ok=True)
                 self._store(directory, str(epoch % 2), value)
         except OSError:
-            raise StorageDiverged("Could not write the shared storage checkpoint") from None
+            raise StorageDiverged("共享存储检查点写入失败") from None
         self._verify({"epoch": epoch, "digest": digest})
         return digest
 

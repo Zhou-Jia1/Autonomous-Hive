@@ -167,7 +167,7 @@ def test_http_wildcards_and_ambiguous_domain_input():
     assert host_matches("www.agency.gov", "*")
     assert host_matches("api.agency.gov", "*.agency.gov")
     assert not host_matches("agency.gov.evil.example", "*.agency.gov")
-    with pytest.raises(ValueError, match="not wildcards"):
+    with pytest.raises(ValueError, match="不是有效通配符"):
         GrantCreate(name="Misleading", domains=["所有的"])
 
 
@@ -176,7 +176,7 @@ async def test_empty_search_is_an_explicit_failure_not_fabricated_results():
     async def request(*args, **kwargs):
         return {"content_bytes": b"<rss><channel/></rss>"}
 
-    with pytest.raises(ValueError, match="No usable public results"):
+    with pytest.raises(ValueError, match="未返回可用结果"):
         await WebResearch(request).search({}, {"query": "unlikely query"}, "empty")
 
 
@@ -253,7 +253,7 @@ async def test_search_does_not_accept_zero_topic_overlap_as_success():
             }
         return {"content_bytes": b"<html><title>Search</title>No results</html>"}
 
-    with pytest.raises(ValueError, match="No usable public results"):
+    with pytest.raises(ValueError, match="未返回可用结果"):
         await WebResearch(request).search({}, {"query": "deposit insurance regulation"}, "unrelated")
 
 

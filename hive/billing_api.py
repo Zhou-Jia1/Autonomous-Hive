@@ -25,7 +25,7 @@ def install_billing_routes(app, store, principal):
             origin = request.headers.get("origin")
             if (origin and origin != f"{request.url.scheme}://{request.url.netloc}") or (
                     not origin and not request.headers.get("x-expected-user-id")):
-                raise HTTPException(403, "Submit billing requests from the signed-in page.")
+                raise HTTPException(403, "账单操作须来自当前登录页面。")
 
     @app.post(root + "/import/{provider_id}")
     def import_bill(provider_id: str, request: Request, file: UploadFile, user=Depends(principal)):

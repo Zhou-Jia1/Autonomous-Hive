@@ -12,7 +12,13 @@ import venv
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB, CONSOLE = ROOT / "web" / "dist", ROOT / "console" / "dist-hive"
-PAGES = (CONSOLE / "index.html", *(WEB / f"{entry}.html" for entry in ("index", "coding", "report", "work-screen")))
+PAGES = (
+    CONSOLE / "index.html", CONSOLE / "zh/index.html",
+    *(WEB / f"{entry}.html" for entry in (
+        "index", "coding", "report", "work-screen", "assistant", "enterprise", "security", "platform",
+        "zh-index", "zh-coding", "zh-report", "zh-work-screen",
+    )),
+)
 
 
 def local_env() -> dict[str, str]:
@@ -64,6 +70,8 @@ def run(args):
         print("Hive is ready. Run python scripts/start.py to serve it.")
         return 0
     base = f"http://127.0.0.1:{args.port}"
+    print(f"Assistant / {base}/assistant/\nOperations / {base}/platform/\nEnterprise / {base}/enterprise/\n"
+          f"Security / {base}/security/\nCoding / {base}/coding/\nChinese console / {base}/console/zh/", flush=True)
     print(f"Hive / {base}/console/\nWorkspace / {base}/legacy/\nReports / {base}/report/\n"
           f"Work screen / {base}/work-screen/\nLocal data / {env['HIVE_DATA_DIR']}", flush=True)
     return subprocess.call([str(python), "-m", "hive.cli", "serve", "--port", str(args.port),

@@ -43,7 +43,7 @@ def test_visual_guide_is_reproducible_and_self_contained(tmp_path):
             english, chinese = item[field]
             assert english and not re.search(r"[\u4e00-\u9fff]", english)
             assert re.search(r"[\u4e00-\u9fff]", chinese)
-    assert any("hive/swarm_publication.py" in row["refs"][0] for row in data["features"])
+    assert any("hive/enterprise/swarm_publication.py" in row["refs"][0] for row in data["features"])
 
 
 def test_english_entry_points_keep_their_original_urls():

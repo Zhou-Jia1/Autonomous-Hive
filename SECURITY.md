@@ -16,3 +16,10 @@ Include the version, time, affected entry point, minimal steps to reproduce, exp
 - MCP stdio servers and coding runners can start processes. Choose trusted implementations and isolate them. Coding containers have dedicated working directories and resource limits. Review network access, images and mounts in your deployment.
 - Multiple nodes require dedicated PostgreSQL storage, a trusted shared volume and matching keys. Confirm the node and volume identities and database settings. Use a disposable database for tests. Keep production databases and data directories from other versions separate.
 - Before offering a service to other people, configure HTTPS, a trusted reverse proxy, access controls, key management and backups. Verify isolation and recovery under the expected load.
+
+## Connected applications
+
+- A platform administrator must grant business roles and assignments separately. Test requester and reviewer flows with different accounts. Check access again after a role change or account switch.
+- A desktop or media adapter may expose files, terminal access or provider requests. Enable only the needed capabilities. The included desktop integration ships source and setup instructions. Run it in an isolated environment you control.
+- For defensive reviews, use only approved projects and scopes. Keep raw evidence, headers, HAR captures and internal business documents outside public reports. Do not upload logs or the local workspace to a public issue.
+- Read the [application guide](docs/platform.md) and [download checks](docs/releases.md) before using an archive.

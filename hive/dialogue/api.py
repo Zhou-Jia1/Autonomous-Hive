@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import StreamingResponse
 from pydantic import Field, ValidationError
 
-from hive.http_boundary import _same_origin
+from hive.platform_v1.api import _same_origin
 from hive.models import Contract
 from hive.store import AccessError
 

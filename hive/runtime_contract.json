@@ -1,6 +1,28 @@
 {
   "schema_version": 1,
   "capabilities": [
-    "member-states-v1"
+    "member-states-v1",
+    "enterprise-materials-v1",
+    "enterprise-revenue-v1",
+    "enterprise-decimal-v1",
+    "enterprise-fulfillment-v1",
+    "enterprise-project-cost-v1",
+    "enterprise-reconciliation-v1",
+    "enterprise-project-execution-v1",
+    "enterprise-project-review-v1",
+    "enterprise-procurement-operations-v1",
+    "enterprise-procurement-command-pointers-v1",
+    "enterprise-procurement-sourcing-v1",
+    "enterprise-procurement-planning-v1",
+    "enterprise-procurement-settlement-v1",
+    "enterprise-procurement-purpose-corrections-v1",
+    "enterprise-supplier-governance-v1",
+    "enterprise-tool-bridge-v1",
+    "enterprise-proposal-runtime-v1",
+    "enterprise-proposal-handover-acceptance-v1",
+    "enterprise-proposal-success-memory-v1",
+    "enterprise-work-items-v1",
+    "enterprise-work-views-v1",
+    "enterprise-workforce-privacy-v1"
   ]
 }

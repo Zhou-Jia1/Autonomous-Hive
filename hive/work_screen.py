@@ -18,11 +18,11 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict
 
-from hive.http_boundary import PlatformRoute
-from hive.redaction import redact
+from hive.platform_v1.api import PlatformRoute
+from hive.security_workbench.evidence import redact
 from hive.store import AccessError, NotFoundError
 
-Engine = Literal["all", "hive", "coding"]
+Engine = Literal["all", "hive", "assistant", "coding", "security"]
 STAGES = ("queued", "running", "collaborating", "attention", "completed", "cancelled")
 SHANGHAI = timezone(timedelta(hours=8))
 PREVIEW = 24
@@ -76,8 +76,12 @@ def _instant(value):
 
 def _engine(task):
     kind = task.get("execution_engine") or task.get("engine") or ""
+    if task.get("security_project_id") or kind == "security":
+        return "security"
     if kind == "swarm" or task.get("coding_run_id"):
         return "coding"
+    if kind.startswith("assistant") or task.get("assistant_session_id"):
+        return "assistant"
     return "hive"
 
 
@@ -143,8 +147,12 @@ class WorkScreen:
             "step",
             "goal_version",
             "parent_goal_version",
+            "security_generation",
+            "security_project_id",
+            "security_run_id",
             "execution_engine",
             "engine",
+            "assistant_session_id",
             "coding_run_id",
             "tokens_used",
             "is_verifier",
@@ -213,7 +221,7 @@ class WorkScreen:
 
     def snapshot(self, actor, engine="all", search=""):
         if engine not in {"all", "hive", "assistant", "coding", "security"} or len(search) > 100:
-            raise ValueError("Invalid work scope or query.")
+            raise ValueError("工作范围或检索内容不符合契约。")
         now = time.time()
         with self.store._read_snapshot() as c:
             actor = self.store._read_actor(c, actor)
@@ -264,10 +272,26 @@ class WorkScreen:
                 )
             missions.sort(key=lambda row: (row["created_at"], row["id"]), reverse=True)
             deliveries, delivery_count = [], 0
-            for kind in ("artifacts",):
+            for kind in ("artifacts", "security_reports"):
                 for row in self._scan(c, actor, kind):
                     task_id = row.get("task_id")
-                    if task_id not in selected:
+                    if kind == "security_reports" and row.get("run_id"):
+                        try:
+                            run = self.store._get(c, "security_runs", row["run_id"], actor)
+                            task_id = run.get("task_id")
+                        except (AccessError, NotFoundError):
+                            continue
+                    if kind == "security_reports" and not row.get("run_id"):
+                        if engine not in {"all", "security"}:
+                            continue
+                        project = self.store._get(c, "security_projects", row["project_id"], actor)
+                        if (
+                            search.strip()
+                            and search.strip().casefold()
+                            not in (str(row.get("title", "")) + str(project.get("name", ""))).casefold()
+                        ):
+                            continue
+                    elif task_id not in selected:
                         continue
                     if kind == "artifacts" and selected[task_id].get("is_verifier"):
                         continue
@@ -277,11 +301,13 @@ class WorkScreen:
                             "id": row["id"],
                             "kind": kind,
                             "task_id": task_id,
-                            "title": _text(row.get("title") or row.get("summary") or "Work artifact", 120),
+                            "title": _text(row.get("title") or row.get("summary") or "工作产物", 120),
                             "summary": _text(row.get("summary"), 200),
                             "status": row.get("status") or "archived",
                             "created_at": row["created_at"],
-                            "engine": _engine(tasks[self._root(task_id, tasks)]),
+                            "engine": "security"
+                            if kind == "security_reports"
+                            else _engine(tasks[self._root(task_id, tasks)]),
                         }
                     )
                     deliveries.sort(key=lambda item: (item["created_at"], item["id"]), reverse=True)
@@ -290,7 +316,7 @@ class WorkScreen:
                 {
                     "id": row["id"],
                     "title": row["title"],
-                    "reason": row["error"] or row["blocked_reason"] or "Waiting for recovery or action",
+                    "reason": row["error"] or row["blocked_reason"] or "等待恢复或处理",
                     "status": row["status"],
                     "updated_at": row["updated_at"],
                 }
@@ -312,7 +338,7 @@ class WorkScreen:
                 "viewer_key": f"{actor.tenant_id}:{actor.user_id}",
                 "engine": engine,
                 "search": search,
-                "scope": "Tasks visible to the current account",
+                "scope": "当前账号可见任务",
                 "complete_counts": True,
                 "preview_limit": PREVIEW,
                 "mission_total": len(missions),
@@ -411,7 +437,7 @@ class WorkScreen:
                         item = {
                             "id": row["id"],
                             "kind": kind,
-                            "title": _text(row.get("summary") or "Work artifact", 200),
+                            "title": _text(row.get("summary") or "工作产物", 200),
                             "status": row.get("status"),
                             "created_at": row["created_at"],
                         }
@@ -432,28 +458,38 @@ class WorkScreen:
             }
 
     def artifact(self, actor, identifier, kind):
-        if kind != "artifacts":
-            raise ValueError("Unsupported artifact type.")
+        if kind not in {"artifacts", "security_reports"}:
+            raise ValueError("不支持的成果类型。")
         with self.store._read_snapshot() as c:
             actor = self.store._read_actor(c, actor)
             row = self.store._get(c, kind, identifier, actor)
             task_id = row.get("task_id")
-            content = row.get("output") or row.get("summary") or ""
-            if isinstance(content, dict):
-                body = next(
-                    (
-                        content[key]
-                        for key in ("content", "report", "markdown")
-                        if isinstance(content.get(key), str)
-                    ),
-                    None,
+            if kind == "security_reports":
+                security = getattr(self.runtime, "security_workbench", None) or getattr(
+                    self.store, "_security_service", None
                 )
-                content = body if body is not None else content
-            if not isinstance(content, str):
-                content = json.dumps(content, ensure_ascii=False, indent=2)
+                if security is None:
+                    raise AccessError("安全报告读取服务尚未加载。")
+                content = security.report_content(actor, identifier).decode("utf-8")
+                if row.get("run_id"):
+                    task_id = self.store._get(c, "security_runs", row["run_id"], actor).get("task_id")
+            else:
+                content = row.get("output") or row.get("summary") or ""
+                if isinstance(content, dict):
+                    body = next(
+                        (
+                            content[key]
+                            for key in ("content", "report", "markdown")
+                            if isinstance(content.get(key), str)
+                        ),
+                        None,
+                    )
+                    content = body if body is not None else content
+                if not isinstance(content, str):
+                    content = json.dumps(content, ensure_ascii=False, indent=2)
             return {
                 "id": identifier,
-                "title": _text(row.get("title") or row.get("summary") or "Deliverable", 200),
+                "title": _text(row.get("title") or row.get("summary") or "工作成果", 200),
                 "content": content[:100000],
                 "truncated": len(content) > 100000,
                 "task_id": task_id,
@@ -463,15 +499,15 @@ class WorkScreen:
 
 def install_work_screen(app, runtime, principal):
     service = app.state.work_screen = WorkScreen(runtime)
-    router = APIRouter(prefix="/api/platform/v1/work-screen", tags=["Work screen"], route_class=PlatformRoute)
+    router = APIRouter(prefix="/api/platform/v1/work-screen", tags=["工作大屏"], route_class=PlatformRoute)
 
     def invoke(method, *args, **kwargs):
         try:
             return method(*args, **kwargs)
         except AccessError as error:
-            raise HTTPException(403, "This task or source is no longer readable.") from error
+            raise HTTPException(403, "当前任务或来源已不可读取。") from error
         except NotFoundError as error:
-            raise HTTPException(404, "Task or artifact not found.") from error
+            raise HTTPException(404, "任务或成果不存在。") from error
 
     @router.get("", response_model=WorkSnapshot)
     def snapshot(request: Request, engine: Engine = "all", search: str = Query("", max_length=100)):
@@ -483,7 +519,7 @@ def install_work_screen(app, runtime, principal):
 
     @router.get("/artifacts/{identifier}")
     def artifact(
-        identifier: str, request: Request, kind: Literal["artifacts"] = "artifacts"
+        identifier: str, request: Request, kind: Literal["artifacts", "security_reports"] = "artifacts"
     ):
         return invoke(service.artifact, principal(request), identifier, kind)
 
@@ -498,7 +534,7 @@ def install_work_screen(app, runtime, principal):
         root = Path(os.environ.get("HIVE_WEB_DIR", Path(__file__).resolve().parent.parent / "web/dist"))
         entry = root / "work-screen.html"
         if not entry.is_file():
-            raise HTTPException(503, "The work screen has not been built yet.")
+            raise HTTPException(503, "工作大屏尚未构建。")
         return FileResponse(entry, headers={"Cache-Control": "no-store"})
 
     return service

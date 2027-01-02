@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 
 from hive.api import create_app
 from hive.models import TaskCreate
-from hive.store import AccessError
 
 
 @pytest.fixture
@@ -89,8 +88,7 @@ def test_more_than_one_sql_batch_and_search_do_not_truncate_counts(screen):
 
 def test_attachment_storage_is_not_an_executing_mission_and_order_is_stable(screen):
     app, actor, _ = screen
-    with pytest.raises(AccessError):
-        task(screen, "会话附件", execution_engine="assistant_workspace")
+    placeholder = task(screen, "会话附件", execution_engine="assistant_workspace")
     first, second = task(screen, "Earlier"), task(screen, "Later")
     before = app.state.work_screen.snapshot(actor)
     app.state.store.update(
@@ -99,7 +97,7 @@ def test_attachment_storage_is_not_an_executing_mission_and_order_is_stable(scre
     after = app.state.work_screen.snapshot(actor)
     assert before["metrics"]["missions"] == after["metrics"]["missions"] == 2
     assert [row["id"] for row in before["missions"]] == [row["id"] for row in after["missions"]]
-    assert "会话附件" not in str(after)
+    assert placeholder["id"] not in str(after)
     assert after["missions"][0]["id"] == second["id"]
 
 
@@ -126,11 +124,50 @@ def test_private_delivery_and_event_do_not_leak_through_shared_task(screen):
     assert "PRIVATE" not in str(data)
 
 
-def test_rejects_an_unavailable_workspace_at_the_projector_boundary(screen):
+def test_security_revocation_closes_dashboard_and_detail(screen):
+    from hive.platform_v1.identity import IdentityService
+
     app, actor, _ = screen
+    store, service = app.state.store, app.state.runtime.security_workbench
+    grant = store.create("grants", {"name": "Lab", "tools": ["security.*"], "domains": []}, actor)
+    platform = store._security_platform_repository
+    assignment = IdentityService(platform).bootstrap(actor, {"company_name": "屏幕权限测试"})["assignment"]
+    project = service.create_project(
+        actor,
+        {"name": "Lab", "environment": "lab", "grant_id": grant["id"], "assignment_id": assignment["id"]},
+        "project",
+    )
+    run = service.create_run(actor, project["id"], {}, "run")
+    # Another principal's private security project must never appear, even to an admin.
+    other, _ = app.state.auth.register(
+        "outsider@example.test", "screen-password-123", "同事", invite_token=app.state.auth.invite(actor)
+    )
+    assert app.state.work_screen.snapshot(actor, engine="security")["metrics"]["missions"] == 1
+    assert app.state.work_screen.snapshot(other, engine="security")["metrics"]["missions"] == 0
+    assert app.state.work_screen.task(actor, run["task_id"])["task"]["id"] == run["task_id"]
+    from hive.store import AccessError
+
     with pytest.raises(AccessError):
-        task(screen, "Workspace only", security_project_id="outside")
-    assert app.state.work_screen.snapshot(actor)["metrics"]["missions"] == 0
+        app.state.work_screen.task(other, run["task_id"])
+    report = service.create_report(actor, project["id"], {"run_id": run["id"]}, "report")
+    assert app.state.work_screen.snapshot(actor)["metrics"]["deliveries"] == 1
+    with platform.transaction() as c:
+        platform.replace(
+            c,
+            "org_assignments",
+            actor.tenant_id,
+            assignment["id"],
+            {**assignment, "status": "ended"},
+            expected_version=assignment["data_version"],
+        )
+    data = app.state.work_screen.snapshot(actor)
+    assert data["metrics"]["missions"] == data["metrics"]["deliveries"] == 0
+    assert not data["events"]
+    with pytest.raises(AccessError):
+        app.state.work_screen.task(actor, run["task_id"])
+    with pytest.raises(AccessError):
+        app.state.work_screen.artifact(actor, report["id"], "security_reports")
+
 
 def test_raw_provider_keys_arguments_and_thoughts_never_enter_screen_projection(screen):
     app, actor, _ = screen

@@ -1,20 +1,10 @@
 # Swarm 并行编码接入
 
-[English](swarm-integration.md) · [项目首页](../README.zh-CN.md)
-
 本模块采用 `macong0420/swarm-mvp` 的 MIT 源码，固定版本为 `633eab4696cc977f7a489350544a006a4a725395`。源代码保存在 `integrations/swarm`，原始文件摘要保存在 `upstream.json`。蜂巢继续管理账户、长期授权、任务和模型账本，Swarm 在独立容器中完成编码规划、并行工蜂、Git 集成和命令验收。
-
-## 使用随附的英文命令行界面
-
-蜂巢工作空间和独立运行的 Swarm 命令行工具分别管理配置。在蜂巢里提交任务，直接按下文操作。独立使用时，参考[随附版本的安装说明](../integrations/swarm/README.md#use-the-version-bundled-with-hive)。
-
-- `swarm config` 打开配置页。选择规划模型、执行模型和任务路由。点 **Check configuration** 检查配置，点 **Save** 保存。
-- `swarm viz` 打开运行视图。在 **Attempt timeline** 和 **Events** 中查看合并、重试和升级处理的任务。
-- 现有配置键、任务原文、日志与决策记录保持不变。未设置单价的模型在本地估算中按零计入。
 
 ## 使用入口
 
-启动后访问 `/coding/`。原版工作空间提供并行编码入口。该页面使用蜂巢真实登录会话。
+启动后访问 `/legacy/coding.html`。原工作空间导航与新版平台账户菜单均提供“并行编码”链接。该页面使用蜂巢真实登录会话。
 
 1. 在模型连接中配置支持 OpenAI Chat Completions 和工具调用的模型。
 2. 在长期授权中勾选“蜂巢并行编码”，或通过 API 授予 `coding.run`、`coding.status`、`coding.cancel`。`coding.*` 表示这三个工具。
@@ -35,14 +25,13 @@ docker build --tag hive-swarm:633eab4 integrations/swarm
 通过现有 `python -m hive.cli` 启动命令运行时，按实际 API 端口设置容器可达的模型中继地址。也可使用已安装的 `hive serve` 命令。原生启动读取导出的环境变量。
 
 ```powershell
-$env:HIVE_CODING_WORKER_ENABLED = 'true'
 $env:HIVE_CODING_RELAY_BASE_URL = 'http://host.docker.internal:8001/api/coding/relay'
 python -m hive.cli serve --host 127.0.0.1 --port 8001 --data-dir '<已有数据目录>'
 ```
 
-Docker 内必须能连接上述地址。Windows Docker Desktop 的转发模式因环境而异，部署时应从容器实际验证。Linux 需要提供可解析的主机地址及正确的文件权限。API 自身也部署在容器时，还需要专门配置执行器及宿主机可见的工作目录；默认不开启编码队列。
+Docker 内必须能连接上述地址。Windows Docker Desktop 的转发模式因环境而异，部署时应从容器实际验证。Linux 需要提供可解析的主机地址及正确的文件权限。API 自身也部署在容器时，还需要专门配置执行器及宿主机可见的工作目录；现有 `compose.yaml` 尚未提供 Docker 执行权限。
 
-API 以 `--no-workers` 运行时，可设置 `HIVE_CODING_WORKER_ENABLED=true` 仅启用编码队列。正常启用工蜂的运行时自动维护编码队列。停止 API 后独立容器继续保留执行现场，重新启动后按持久状态恢复观察。通过任务的 Stop task 按钮终止执行。
+API 以 `--no-workers` 运行时，可设置 `HIVE_CODING_WORKER_ENABLED=true` 仅启用编码队列。正常启用工蜂的运行时自动维护编码队列。停止 API 后独立容器继续保留执行现场，重新启动后按持久状态恢复观察。通过任务的“停止任务”按钮终止执行。
 
 ## 数据与授权
 

@@ -1,0 +1,10 @@
+{
+  "name": "衡远协同平台",
+  "short_name": "衡远协同",
+  "start_url": "./platform.html#/",
+  "display": "standalone",
+  "background_color": "#f5f6f9",
+  "theme_color": "#141a2b",
+  "lang": "zh-CN",
+  "icons": []
+}
